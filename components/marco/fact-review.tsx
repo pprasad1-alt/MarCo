@@ -30,13 +30,19 @@ export function FactReview({
   snapshotId,
   facts,
   returnTo = null,
+  profile,
 }: {
   brandId: string;
   snapshotId: string;
   facts: Fact[];
   /** Where to go after saving (e.g. back to a report). Defaults to the focus area picker. */
   returnTo?: string | null;
+  /** Company profile used to write the discovery questions (editable). */
+  profile?: { name: string; category: string; competitors: string[] };
 }) {
+  const [name, setName] = useState(profile?.name ?? "");
+  const [category, setCategory] = useState(profile?.category ?? "");
+  const [competitors, setCompetitors] = useState((profile?.competitors ?? []).join(", "));
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>(() =>
     facts.map((fact) => ({ fact, decision: initialDecision(fact), value: fact.value, editing: false })),
@@ -56,13 +62,29 @@ export function FactReview({
   async function save() {
     setError(null);
     if (rows.some((r) => !r.value.trim())) return setError("A fact can't be empty. Fix it or reject it.");
-    if (counts.confirm === 0) return setError("Confirm at least one fact so MarCo has something to check AI answers against.");
+    if (counts.confirm === 0)
+      return setError("Confirm at least one fact so MarCo has something to check AI answers against.");
     setSaving(true);
     try {
       const res = await fetch(`/api/brands/${brandId}/facts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decisions: rows.map((r) => ({ id: r.fact.id, decision: r.decision, value: r.value.trim() })) }),
+        body: JSON.stringify({
+          decisions: rows.map((r) => ({ id: r.fact.id, decision: r.decision, value: r.value.trim() })),
+          ...(profile
+            ? {
+                profile: {
+                  name: name.trim(),
+                  category: category.trim(),
+                  competitors: competitors
+                    .split(",")
+                    .map((c) => c.trim())
+                    .filter(Boolean)
+                    .slice(0, 3),
+                },
+              }
+            : {}),
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "We couldn't save your facts. Please try again.");
@@ -74,15 +96,18 @@ export function FactReview({
   }
 
   if (rows.length === 0) {
-    return <p className="rounded-xl border p-6 text-slate-600">We didn&apos;t find any facts on your website to review.</p>;
+    return (
+      <p className="rounded-xl border p-6 text-slate-600">We didn&apos;t find any facts on your website to review.</p>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
-          <span className="font-mono">{counts.confirm}</span> confirmed · <span className="font-mono">{counts.reject}</span> rejected ·{" "}
-          <span className="font-mono">{counts.skip}</span> not reviewed
+          <span className="font-mono">{counts.confirm}</span> confirmed ·{" "}
+          <span className="font-mono">{counts.reject}</span> rejected · <span className="font-mono">{counts.skip}</span>{" "}
+          not reviewed
         </p>
         <Button
           variant="outline"
@@ -90,9 +115,47 @@ export function FactReview({
           onClick={() => setRows((rs) => rs.map((r) => (r.decision === "skip" ? { ...r, decision: "confirm" } : r)))}
           disabled={counts.skip === 0}
         >
-          Confirm all not reviewed
+          Confirm all remaining
         </Button>
       </div>
+
+      {profile && (
+        <fieldset className="space-y-3 rounded-xl border bg-slate-50 p-4 sm:p-5">
+          <legend className="px-1 text-sm font-semibold text-slate-700">Your company profile</legend>
+          <p className="text-sm text-slate-600">
+            Used to write the buyer questions. Questions that don&apos;t name you use the category and competitors.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-sm">
+              <span className="font-medium text-slate-700">Company name</span>
+              <input
+                value={name}
+                maxLength={80}
+                onChange={(e) => setName(e.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="font-medium text-slate-700">Category buyers search for</span>
+              <input
+                value={category}
+                maxLength={120}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+              />
+            </label>
+          </div>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium text-slate-700">Main competitors (up to 3, separated by commas)</span>
+            <input
+              value={competitors}
+              maxLength={200}
+              onChange={(e) => setCompetitors(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+            />
+          </label>
+        </fieldset>
+      )}
 
       <ul className="space-y-3">
         {rows.map((r) => {
@@ -140,13 +203,20 @@ export function FactReview({
                   />
                 </div>
               ) : (
-                <p className={cn("text-base text-slate-900", r.decision === "reject" && "text-slate-500 line-through")}>{r.value}</p>
+                <p className={cn("text-base text-slate-900", r.decision === "reject" && "text-slate-500 line-through")}>
+                  {r.value}
+                </p>
               )}
 
               <p className="text-sm break-all text-slate-500">
                 Found on:{" "}
                 {href ? (
-                  <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 hover:underline">
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-indigo-600 hover:underline"
+                  >
                     {r.fact.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}
                   </a>
                 ) : (
@@ -160,7 +230,9 @@ export function FactReview({
                   size="sm"
                   variant={r.decision === "confirm" ? "default" : "outline"}
                   aria-pressed={r.decision === "confirm"}
-                  onClick={() => update(r.fact.id, { decision: r.decision === "confirm" ? "skip" : "confirm", editing: false })}
+                  onClick={() =>
+                    update(r.fact.id, { decision: r.decision === "confirm" ? "skip" : "confirm", editing: false })
+                  }
                 >
                   <Check aria-hidden="true" /> {r.decision === "confirm" ? "Confirmed" : "Confirm"}
                 </Button>
@@ -171,7 +243,9 @@ export function FactReview({
                   size="sm"
                   variant="outline"
                   aria-pressed={r.decision === "reject"}
-                  onClick={() => update(r.fact.id, { decision: r.decision === "reject" ? "skip" : "reject", editing: false })}
+                  onClick={() =>
+                    update(r.fact.id, { decision: r.decision === "reject" ? "skip" : "reject", editing: false })
+                  }
                 >
                   <X aria-hidden="true" /> {r.decision === "reject" ? "Undo reject" : "Reject"}
                 </Button>
@@ -189,7 +263,9 @@ export function FactReview({
       )}
 
       <div className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">Facts you don&apos;t confirm stay unconfirmed, and findings about them stay “potential”.</p>
+        <p className="text-sm text-slate-500">
+          Facts you don&apos;t confirm stay unconfirmed, and findings about them stay “potential”.
+        </p>
         <Button size="lg" onClick={save} disabled={saving}>
           {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
           {returnTo ? "Save and return to the report" : "Save and choose a focus area"}

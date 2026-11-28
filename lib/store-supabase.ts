@@ -169,5 +169,17 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
     async setSampleBrandId(brandId) {
       await writeIndex(brandId, ["sample"]);
     },
+
+    async backupBrandIds() {
+      const rows = await json<{ brand_id: string }[]>(
+        await call("marco_index?key=like.backup%3A*&select=brand_id", { headers: headers() }),
+        "listing backups",
+      );
+      return [...new Set(rows.map((r) => r.brand_id))];
+    },
+
+    async markBackup(brandId, auditId) {
+      await writeIndex(brandId, [`backup:${auditId}`]);
+    },
   };
 }

@@ -15,16 +15,19 @@
 import { randomUUID } from "node:crypto";
 import { AnswerAnalysis, classifyAnswer } from "@/lib/classify";
 import { diagnose } from "@/lib/diagnose";
-import { extractWebsite, NotConnectedError } from "@/lib/extract";
+import { extractWebsite, NotConnectedError, ThinSiteError } from "@/lib/extract";
+import { GEMINI_ERROR_MESSAGES, GeminiError } from "@/lib/gemini";
+import { TavilyError } from "@/lib/tavily";
 import { extractFacts, toUnconfirmedFacts } from "@/lib/facts";
 import { getMode, modeInfoFor, type ModeInfo } from "@/lib/mode";
+import { liveAnalysis, liveAnswer, type LiveAnswer } from "@/lib/live";
 import { MOCK_DEEP_AREAS, MOCK_ERROR_HOST, MOCK_FIXTURE, mockAnswerFor, mockDelay } from "@/lib/mock";
 import { DEEP_RUNS_PER_QUESTION, fillPrompt, getDeepPrompts, getPrompt, getSnapshotPrompts } from "@/lib/prompts";
 import { readStore, updateStore, type StoreData } from "@/lib/store";
 import { validateUrl } from "@/lib/url";
-import { FOCUS_AREA_LABELS, type Audit, type AuditRun, type Brand, type FocusArea, type Prompt, type RawCitation, type SnapshotProgress } from "@/lib/types";
+import { FOCUS_AREA_LABELS, type Audit, type AuditRun, type Brand, type Fact, type FocusArea, type Prompt, type SnapshotProgress } from "@/lib/types";
 
-export type SnapshotStatus = Pick<SnapshotProgress, "auditId" | "step" | "index" | "totalQuestions" | "status" | "error">;
+export type SnapshotStatus = Pick<SnapshotProgress, "auditId" | "step" | "index" | "totalQuestions" | "status" | "error" | "errorCode">;
 
 export class SnapshotNotFoundError extends Error {}
 
@@ -33,8 +36,8 @@ function now(): string {
 }
 
 function toStatus(p: SnapshotProgress): SnapshotStatus {
-  const { auditId, step, index, totalQuestions, status, error } = p;
-  return { auditId, step, index, totalQuestions, status, error };
+  const { auditId, step, index, totalQuestions, status, error, errorCode } = p;
+  return { auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null };
 }
 
 // ---------------------------------------------------------------------------
@@ -49,21 +52,20 @@ export async function startSnapshot(
   const checked = validateUrl(inputUrl);
   if (!checked.ok) return checked;
 
-  // MOCK: the profile comes from the FlowOps fixture, whatever URL was entered.
-  // Live mode will derive name/category/competitors from the extracted facts.
-  if (mode.mode !== "MOCK") {
-    return { ok: false, error: new NotConnectedError("Live audits").message };
-  }
-
   const brandId = randomUUID();
   const auditId = randomUUID();
   const createdAt = now();
+  const live = mode.mode !== "MOCK";
+  // MOCK: the profile comes from the FlowOps fixture, whatever URL was entered.
+  // Live: the audit is of the company's site (its homepage, even if a deeper page was entered);
+  // name, category and competitors are filled in from its pages at the "Extracting facts" step.
+  const host = new URL(checked.url).hostname.replace(/^www\./, "");
   const brand: Brand = {
     id: brandId,
-    url: checked.url,
-    name: MOCK_FIXTURE.brand.name,
-    category: MOCK_FIXTURE.brand.category,
-    competitors: MOCK_FIXTURE.brand.competitors,
+    url: live ? new URL(checked.url).origin + "/" : checked.url,
+    name: live ? host.split(".")[0].replace(/^./, (c) => c.toUpperCase()) : MOCK_FIXTURE.brand.name,
+    category: live ? "software" : MOCK_FIXTURE.brand.category,
+    competitors: live ? [] : MOCK_FIXTURE.brand.competitors,
     ownerId: null,
     createdAt,
   };
@@ -98,8 +100,7 @@ export async function startDeepAudit(
   requestedMode: ModeInfo = getMode(),
 ): Promise<{ ok: true; auditId: string } | { ok: false; error: string }> {
   const mode = await inheritedMode(snapshotId, requestedMode);
-  if (mode.mode !== "MOCK") return { ok: false, error: new NotConnectedError("Live audits").message };
-  if (!MOCK_DEEP_AREAS.includes(focusArea)) {
+  if (mode.mode === "MOCK" && !MOCK_DEEP_AREAS.includes(focusArea)) {
     return {
       ok: false,
       error: `Sample data for “${FOCUS_AREA_LABELS[focusArea]}” isn't available in mock mode. Choose another focus area.`,
@@ -129,7 +130,6 @@ export async function startReAudit(
   requestedMode: ModeInfo = getMode(),
 ): Promise<{ ok: true; auditId: string } | { ok: false; error: string }> {
   const mode = await inheritedMode(auditId, requestedMode);
-  if (mode.mode !== "MOCK") return { ok: false, error: new NotConnectedError("Live audits").message };
   const newId = randomUUID();
   const createdAt = now();
   return updateStore({ auditId }, (data) => {
@@ -163,8 +163,8 @@ async function askAI(
   prompt: Prompt,
   promptText: string,
   ctx: { mode: ModeInfo; brandUrl: string; userRetries: number; index: number; runNumber: number; isSnapshot: boolean; isReaudit: boolean },
-): Promise<{ answer: string; citations: RawCitation[]; modelId: string }> {
-  if (ctx.mode.mode !== "MOCK") throw new NotConnectedError("Gemini audits");
+): Promise<LiveAnswer> {
+  if (ctx.mode.mode !== "MOCK") return liveAnswer(promptText, ctx.mode);
   await mockDelay();
   // Demo of the error state: fails on question 4 until the user presses "Try again".
   if (ctx.isSnapshot && new URL(ctx.brandUrl).hostname === MOCK_ERROR_HOST && ctx.index === 3 && ctx.userRetries === 0) {
@@ -172,20 +172,74 @@ async function askAI(
   }
   const fixture = mockAnswerFor(prompt.id, ctx.runNumber, ctx.isReaudit);
   if (!fixture) throw new Error(`No mock answer for question ${prompt.id}.`);
-  void promptText;
-  return { answer: fixture.answer, citations: fixture.citations, modelId: "mock-fixture" };
+  return {
+    answer: fixture.answer,
+    citations: fixture.citations,
+    modelId: ctx.isReaudit ? MOCK_FIXTURE.reauditModelId : "mock-fixture",
+    groundingSettings: {},
+    generationSettings: {},
+    groundingMetadata: null,
+  };
 }
 
-async function analyzeAnswer(run: AuditRun, prompt: Prompt, mode: ModeInfo, brandId: string, isReaudit: boolean): Promise<AnswerAnalysis> {
-  if (mode.mode !== "MOCK") throw new NotConnectedError("Answer classification (Gemini)");
-  const fixture = mockAnswerFor(prompt.id, run.runNumber, isReaudit);
-  if (!fixture) throw new Error(`No mock analysis for question ${prompt.id}.`);
-  // Fixture fact keys -> this brand's stored fact ids.
+/** The mock fixture's analysis for one run, with fixture fact keys mapped to this brand's fact ids. */
+function mockAnalysis(promptId: string, runNumber: number, brandId: string, isReaudit: boolean): AnswerAnalysis | null {
+  const fixture = mockAnswerFor(promptId, runNumber, isReaudit);
+  if (!fixture) return null;
   const id = (key: string) => `${brandId}-${key}`;
   return AnswerAnalysis.parse({
     claims: fixture.analysis.claims.map((c) => ({ ...c, factId: c.factId ? id(c.factId) : null })),
     relevantFactIds: fixture.analysis.relevantFactIds.map(id),
   });
+}
+
+async function analyzeAnswer(
+  run: AuditRun,
+  prompt: Prompt,
+  mode: ModeInfo,
+  brandId: string,
+  isReaudit: boolean,
+  live: { brandName: string; facts: Fact[] },
+): Promise<AnswerAnalysis> {
+  if (mode.mode !== "MOCK") {
+    return liveAnalysis({ question: run.promptText, answer: run.answer ?? "", brandName: live.brandName, facts: live.facts });
+  }
+  const analysis = mockAnalysis(prompt.id, run.runNumber, brandId, isReaudit);
+  if (!analysis) throw new Error(`No mock analysis for question ${prompt.id}.`);
+  return analysis;
+}
+
+/**
+ * After the customer reviews their facts, re-apply the labelling rules to the
+ * brand's snapshot answers: a confirmed contradiction becomes "Inaccurate"
+ * (no longer "potential"), and a claim about a rejected fact becomes
+ * "Unverifiable". Uses the analysis saved with each answer; no new AI calls.
+ * Deep audits are not relabelled (that would regenerate their drafts); they
+ * get a "fact changed" flag instead.
+ */
+export function reclassifySnapshots(data: StoreData, brandId: string): number {
+  const brand = data.brands.find((b) => b.id === brandId);
+  if (!brand) return 0;
+  const facts = data.facts.filter((f) => f.brandId === brandId);
+  const snapshotIds = new Set(data.audits.filter((a) => a.brandId === brandId && a.type === "snapshot").map((a) => a.id));
+  let updated = 0;
+  for (const run of data.auditRuns.filter((r) => snapshotIds.has(r.auditId) && r.status === "completed")) {
+    const analysis = run.analysis ?? (run.mode === "MOCK" ? mockAnalysis(run.promptId, run.runNumber, brandId, false) : null);
+    if (!analysis) continue;
+    const { claims, gaps } = classifyAnswer({
+      run,
+      prompt: getPrompt(run.promptId),
+      brandName: brand.name,
+      facts,
+      analysis,
+      factsReviewed: Boolean(brand.factsReviewedAt),
+    });
+    data.claims = data.claims.filter((c) => c.auditRunId !== run.id).concat(claims);
+    data.gaps = data.gaps.filter((g) => g.auditRunId !== run.id).concat(gaps);
+    run.analysis = analysis;
+    updated += 1;
+  }
+  return updated;
 }
 
 // ---------------------------------------------------------------------------
@@ -235,9 +289,17 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
       }
       case "facts": {
         const pages = snapshot.pages ?? (await extractWebsite(brand.url, mode));
-        const facts = toUnconfirmedFacts(brand.id, await extractFacts(pages, mode));
+        const extracted = await extractFacts(pages, mode);
+        const facts = toUnconfirmedFacts(brand.id, extracted.facts);
         return (data, p) => {
           data.facts = data.facts.filter((f) => f.brandId !== brand.id).concat(facts);
+          // Live: the company's name, category and competitors come from its own pages (editable later).
+          const b = data.brands.find((x) => x.id === brand.id);
+          if (b && extracted.profile) {
+            b.name = extracted.profile.name;
+            b.category = extracted.profile.category;
+            b.competitors = extracted.profile.competitors.slice(0, 3);
+          }
           p.step = "asking";
           p.index = 0;
         };
@@ -264,8 +326,9 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
           runNumber,
           mode: mode.mode,
           modelId: result.modelId,
-          groundingSettings: mode.mode === "GEMINI_AUDIT" ? { googleSearch: true } : {},
-          generationSettings: {},
+          groundingSettings: result.groundingSettings,
+          generationSettings: result.generationSettings,
+          groundingMetadata: result.groundingMetadata,
           timestamp: now(),
           answer: result.answer,
           rawCitations: result.citations,
@@ -285,7 +348,10 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
         const run = snapshot.runs[progress.index];
         if (!run) throw new Error("An AI answer is missing, so it can't be classified.");
         const prompt = getPrompt(run.promptId);
-        const analysis = await analyzeAnswer(run, prompt, mode, brand.id, audit.type === "re_audit");
+        const analysis = await analyzeAnswer(run, prompt, mode, brand.id, audit.type === "re_audit", {
+          brandName: brand.name,
+          facts: snapshot.facts,
+        });
         const { claims, gaps } = classifyAnswer({
           run,
           prompt,
@@ -298,6 +364,9 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
         return (data, p) => {
           data.claims = data.claims.filter((c) => c.auditRunId !== run.id).concat(claims);
           data.gaps = data.gaps.filter((g) => g.auditRunId !== run.id).concat(gaps);
+          // Keep the analysis so labels can be re-applied if the customer's facts change.
+          const stored = data.auditRuns.find((r) => r.id === run.id);
+          if (stored) stored.analysis = analysis;
           p.index += 1;
           if (p.index >= snapshot.runs.length) {
             p.index = 0;
@@ -345,7 +414,8 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
       apply = await work();
     } catch (err) {
       failure = err;
-      if (err instanceof NotConnectedError) break; // retrying won't help
+      // Live calls already retried busy/slow responses inside; a second round won't help.
+      if (err instanceof NotConnectedError || err instanceof GeminiError || err instanceof TavilyError || err instanceof ThinSiteError) break;
     }
   }
 
@@ -355,11 +425,19 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
       apply(data, p);
       if (p.status !== "done") p.status = "running";
       p.error = null;
+      p.errorCode = null;
       p.attempts = 0;
     } else {
       p.status = "failed";
       p.attempts += 1;
       p.error = friendlyError(failure);
+      p.errorCode =
+        failure instanceof GeminiError && failure.kind === "grounding_unavailable"
+          ? "grounding_unavailable"
+          : failure instanceof ThinSiteError
+            ? "thin_site"
+            : null;
+      if (failure) console.error(`audit ${auditId} step ${p.step} failed:`, failure);
     }
     p.updatedAt = now();
     return toStatus(p);
@@ -367,10 +445,47 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
 }
 
 function friendlyError(err: unknown): string {
-  if (err instanceof NotConnectedError) return err.message;
+  if (err instanceof NotConnectedError || err instanceof ThinSiteError) return err.message;
+  if (err instanceof GeminiError) return GEMINI_ERROR_MESSAGES[err.kind];
+  if (err instanceof TavilyError) {
+    return err.status === 401 || err.status === 403
+      ? "MarCo couldn't read the website: the Tavily API key was rejected."
+      : "MarCo couldn't read the website just now (the page reader is busy or the site didn't respond). Your progress is saved, so please try again.";
+  }
   const detail = err instanceof Error ? err.message : "";
   const base = "Something went wrong while running your snapshot. Your progress is saved, so you can try again.";
   return detail ? `${base} Details: ${detail}` : base;
+}
+
+/**
+ * The customer chose "Run as simulation instead" after grounding was unavailable.
+ * The audit switches to SIMULATION (labelled everywhere), its answers so far are
+ * discarded so every answer comes from the same mode, and it carries on asking.
+ * Only ever called from that explicit button; MarCo never switches modes on its own.
+ */
+export async function switchToSimulation(auditId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!process.env.TAVILY_API_KEY?.trim()) return { ok: false, error: "Simulation needs a Tavily API key, which isn't set." };
+  return updateStore({ auditId }, (data) => {
+    const audit = data.audits.find((a) => a.id === auditId);
+    const p = data.progress.find((x) => x.auditId === auditId);
+    if (!audit || !p) return { ok: false as const, error: "We couldn't find that audit." };
+    if (audit.mode !== "GEMINI_AUDIT") return { ok: false as const, error: "Only a Gemini audit can switch to simulation." };
+    const runIds = new Set(data.auditRuns.filter((r) => r.auditId === auditId).map((r) => r.id));
+    data.auditRuns = data.auditRuns.filter((r) => !runIds.has(r.id));
+    data.claims = data.claims.filter((c) => !runIds.has(c.auditRunId));
+    data.gaps = data.gaps.filter((g) => !runIds.has(g.auditRunId));
+    audit.mode = "SIMULATION";
+    if (p.step === "asking" || p.step === "classifying" || p.step === "diagnosing") {
+      p.step = "asking";
+      p.index = 0;
+    }
+    p.status = "running";
+    p.error = null;
+    p.errorCode = null;
+    p.attempts = 0;
+    p.updatedAt = now();
+    return { ok: true as const };
+  });
 }
 
 // One step at a time per snapshot, even if the browser sends duplicate requests.

@@ -20,12 +20,22 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold tracking-tight">Confirm your facts</h1>
         <p className="text-slate-600">
-          These are the facts MarCo read on your website. Confirm the ones that are right, fix any that are worded badly,
-          and reject anything wrong. MarCo only calls an AI answer <em>inaccurate</em> when it contradicts a fact you
-          confirmed.
+          These are the facts MarCo read on your website. Confirm the ones that are right, fix any that are worded
+          badly, and reject anything wrong. MarCo only calls an AI answer <em>inaccurate</em> when it contradicts a fact
+          you confirmed.
         </p>
       </header>
-      <FactReview brandId={bundle.brand.id} snapshotId={id} facts={bundle.facts} returnTo={returnTo} />
+      <FactReview
+        brandId={bundle.brand.id}
+        snapshotId={id}
+        facts={bundle.facts}
+        returnTo={returnTo}
+        profile={
+          bundle.audit.mode && bundle.audit.mode !== "MOCK"
+            ? { name: bundle.brand.name, category: bundle.brand.category, competitors: bundle.brand.competitors }
+            : undefined
+        }
+      />
     </div>
   );
 }

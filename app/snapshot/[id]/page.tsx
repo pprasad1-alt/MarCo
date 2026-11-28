@@ -12,7 +12,7 @@ export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[
   if (!bundle?.progress || !bundle.brand) notFound();
   if (bundle.progress.status === "done") redirect(`/snapshot/${id}/results`);
 
-  const { auditId, step, index, totalQuestions, status, error } = bundle.progress;
+  const { auditId, step, index, totalQuestions, status, error, errorCode } = bundle.progress;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <JourneySteps current="Snapshot" />
@@ -21,7 +21,7 @@ export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[
         <p className="break-all text-sm text-slate-500">{bundle.brand.url}</p>
         <p className="text-slate-600">We ask one question at a time and save progress as we go. This usually takes under a minute.</p>
       </div>
-      <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error }} />
+      <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null }} />
     </div>
   );
 }

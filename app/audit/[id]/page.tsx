@@ -14,7 +14,7 @@ export default async function AuditProgressPage(props: PageProps<"/audit/[id]">)
   if (bundle.audit.type === "snapshot") redirect(`/snapshot/${id}`);
   if (bundle.progress.status === "done") redirect(`/audit/${id}/report`);
 
-  const { auditId, step, index, totalQuestions, status, error } = bundle.progress;
+  const { auditId, step, index, totalQuestions, status, error, errorCode } = bundle.progress;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <JourneySteps current={bundle.audit.type === "re_audit" ? "Re-audit" : "Deep audit"} />
@@ -29,7 +29,7 @@ export default async function AuditProgressPage(props: PageProps<"/audit/[id]">)
           Each question is asked 3 separate times, with a fresh answer every time. We save progress as we go.
         </p>
       </div>
-      <SnapshotProgress auditType={bundle.audit.type} initial={{ auditId, step, index, totalQuestions, status, error }} />
+      <SnapshotProgress auditType={bundle.audit.type} initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null }} />
     </div>
   );
 }
