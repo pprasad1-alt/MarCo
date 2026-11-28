@@ -81,7 +81,19 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
   }, [initial.status, run, router, resultsUrl]);
 
   function tryAgain() {
-    setStatus((s) => ({ ...s, status: "running", error: null }));
+    setStatus((s) => ({ ...s, status: "running", error: null, errorCode: null }));
+    void run();
+  }
+
+  // Only after the customer clicks: switch this audit to simulation (never automatic).
+  async function runAsSimulation() {
+    const res = await fetch(`/api/audits/${initial.auditId}/simulate`, { method: "POST" }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    if (!res?.ok) {
+      setStatus((s) => ({ ...s, error: body.error ?? "Couldn't switch to simulation. Please try again." }));
+      return;
+    }
+    setStatus((s) => ({ ...s, step: "asking", index: 0, status: "running", error: null, errorCode: null }));
     void run();
   }
 
@@ -151,11 +163,32 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
             {status.error ?? "Something went wrong. Your progress is saved."}
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button onClick={tryAgain}>Try again</Button>
-            <Button variant="outline" asChild>
-              <Link href="/">Start over</Link>
-            </Button>
+            {status.errorCode === "grounding_unavailable" ? (
+              <>
+                <Button onClick={runAsSimulation}>Run as simulation instead</Button>
+                <Button variant="outline" onClick={tryAgain}>
+                  Try Gemini audit again
+                </Button>
+              </>
+            ) : status.errorCode === "thin_site" ? (
+              <Button asChild>
+                <Link href="/">Try another website</Link>
+              </Button>
+            ) : (
+              <>
+                <Button onClick={tryAgain}>Try again</Button>
+                <Button variant="outline" asChild>
+                  <Link href="/">Start over</Link>
+                </Button>
+              </>
+            )}
           </div>
+          {status.errorCode === "grounding_unavailable" && (
+            <p className="text-sm text-red-900">
+              A simulation answers from web pages MarCo retrieves, and is labelled “Simulation; not a measure of
+              real-world Gemini visibility.” on every screen.
+            </p>
+          )}
         </div>
       )}
     </div>

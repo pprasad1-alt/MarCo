@@ -10,12 +10,16 @@ import { Scorecard } from "@/components/marco/scorecard";
 import { Button } from "@/components/ui/button";
 import { buildSnapshotResults } from "@/lib/results";
 import { LocalDate } from "@/components/marco/local-date";
+import { AuditModeNote } from "@/components/marco/audit-mode-note";
+import { BackupLabel } from "@/components/marco/backup-label";
+import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { getSnapshotBundle } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Your free snapshot · MarCo" };
 
 export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[id]/results">) {
   const { id } = await props.params;
+  const debug = (await props.searchParams).debug === "1";
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.brand) notFound();
   if (bundle.progress?.status !== "done") redirect(`/snapshot/${id}`);
@@ -35,12 +39,16 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         <p className="text-sm text-slate-500">
           Based on {runs.length} AI answers · <LocalDate iso={bundle.audit.createdAt} />
         </p>
-        {isMock && (
+        {isMock ? (
           <SampleNote>
             Sample results for {brand.name}, a fictional company. You entered{" "}
             <span className="break-all">{brand.url}</span>; no real audit was run.
           </SampleNote>
+        ) : (
+          <AuditModeNote mode={bundle.audit.mode} brandName={brand.name} />
         )}
+        {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
+        {debug && <SaveBackupButton auditId={id} saved={Boolean(bundle.audit.savedAsBackupAt)} />}
         {reviewed ? (
           <p
             role="status"

@@ -29,6 +29,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/brands/[id]
     );
     data.facts = data.facts.filter((f) => f.brandId !== id).concat(applied.facts);
     brand.factsReviewedAt = at;
+    if (parsed.data.profile) {
+      brand.name = parsed.data.profile.name;
+      brand.category = parsed.data.profile.category;
+      brand.competitors = parsed.data.profile.competitors;
+    }
     const reopened = reopenDraftsForChangedFacts(data, id, changed);
     // Snapshot findings are re-labelled against the facts as they are now.
     reclassifySnapshots(data, id);

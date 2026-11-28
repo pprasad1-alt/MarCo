@@ -5,9 +5,9 @@ import { ArrowLeft, Clock, Send } from "lucide-react";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { LocalDate } from "@/components/marco/local-date";
 import { ReauditButton } from "@/components/marco/reaudit-button";
-import { SampleNote } from "@/components/marco/sample-note";
 import { getPrompt } from "@/lib/prompts";
 import { bundleFrom, readStore } from "@/lib/store";
+import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Re-audit · MarCo" };
@@ -57,7 +57,7 @@ export default async function ReauditPage(props: PageProps<"/audit/[id]/reaudit"
           A re-audit asks the same {questions.length} questions, 3 fresh times each, and compares the answers with your
           saved baseline.
         </p>
-        {isMock && <SampleNote>Sample data for {brand!.name}, a fictional company.</SampleNote>}
+        <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand!.name} />
       </header>
 
       <section aria-labelledby="baseline" className="space-y-4 rounded-xl border p-5 sm:p-6">

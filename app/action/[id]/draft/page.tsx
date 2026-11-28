@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { DraftEditor } from "@/components/marco/draft-editor";
 import { JourneySteps } from "@/components/marco/journey-steps";
-import { SampleNote } from "@/components/marco/sample-note";
+import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { getActionBundle } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Draft editor · MarCo" };
@@ -36,7 +36,7 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
           <p className="text-sm text-slate-500">Full recommendation: {action.destination}</p>
         )}
         <p className="text-slate-600">Fixes: {issue.observedIssue}</p>
-        {isMock && <SampleNote>Sample data for {bundle.brand!.name}, a fictional company.</SampleNote>}
+        <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={bundle.brand!.name} />
       </header>
       <DraftEditor
         actionId={action.id}

@@ -7,7 +7,6 @@ import { ComparisonView } from "@/components/marco/comparison-view";
 import { DismissButton } from "@/components/marco/dismiss-button";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
-import { SampleNote } from "@/components/marco/sample-note";
 import { Scorecard } from "@/components/marco/scorecard";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
@@ -18,6 +17,9 @@ import { compareAudits } from "@/lib/compare";
 import { buildSnapshotResults, staleIssueIds } from "@/lib/results";
 import { bundleFrom, readStore } from "@/lib/store";
 import { LocalDate } from "@/components/marco/local-date";
+import { AuditModeNote } from "@/components/marco/audit-mode-note";
+import { BackupLabel } from "@/components/marco/backup-label";
+import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { FOCUS_AREA_LABELS, type Action, type Issue, type RawCitation } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Deep audit report · MarCo" };
@@ -78,6 +80,7 @@ function IssueCard({ view, primary, stale, rank }: { view: IssueView; primary: b
 
 export default async function DeepReportPage(props: PageProps<"/audit/[id]/report">) {
   const { id } = await props.params;
+  const debug = (await props.searchParams).debug === "1";
   const data = await readStore({ auditId: id });
   const bundle = bundleFrom(data, id);
   if (!bundle?.brand) notFound();
@@ -138,9 +141,9 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         <p className="text-sm text-slate-500">
           {brand.name} · {runs.length} AI answers (5 questions, 3 runs each) · <LocalDate iso={audit.createdAt} />
         </p>
-        {isMock && (
-          <SampleNote>Sample results for {brand.name}, a fictional company. No real audit was run.</SampleNote>
-        )}
+        <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
+        {audit.savedAsBackupAt && <BackupLabel ranAt={audit.createdAt} />}
+        {debug && <SaveBackupButton auditId={id} saved={Boolean(audit.savedAsBackupAt)} />}
         <p className="text-slate-600">
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.

@@ -88,9 +88,10 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     });
   }
 
-  // Coverage gap: a relevant fact the answer didn't address at all.
+  // Coverage gap: a relevant fact the answer didn't address at all. Only for questions about the
+  // company: a question that doesn't name it can't be expected to cover its details.
   const addressed = new Set(claims.map((c) => c.matchedFactId).filter(Boolean));
-  for (const factId of analysis.relevantFactIds) {
+  for (const factId of prompt.type === "discovery" ? [] : analysis.relevantFactIds) {
     const fact = factById.get(factId);
     if (!fact || addressed.has(factId)) continue;
     gaps.push({

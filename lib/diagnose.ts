@@ -12,7 +12,7 @@
  * clearly?). In mock mode it comes from the fixture; live mode will ask Gemini.
  */
 import { checkDraftClaims, factSentence } from "@/lib/drafts";
-import { NotConnectedError } from "@/lib/extract";
+import { liveContentCheck } from "@/lib/live";
 import { type ModeInfo } from "@/lib/mode";
 import { MOCK_FIXTURE } from "@/lib/mock";
 import { getPrompt } from "@/lib/prompts";
@@ -48,7 +48,7 @@ export async function checkWebsiteContent(
   pages: ExtractedPage[],
   mode: ModeInfo,
 ): Promise<ContentCheck> {
-  if (mode.mode !== "MOCK") throw new NotConnectedError("Website content check (Gemini)");
+  if (mode.mode !== "MOCK") return liveContentCheck(fact, pages);
   const key = fact.id.startsWith(`${brand.id}-`) ? fact.id.slice(brand.id.length + 1) : fact.id;
   const fixture = MOCK_FIXTURE.contentChecks[key];
   if (fixture && fact.version === 1) return fixture;
@@ -193,6 +193,15 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
   });
   ordered.sort((a, b) => b.score - a.score);
 
+  // Live content checks are separate Gemini calls: run them all at once, up front.
+  const checks = new Map<string, Promise<ContentCheck>>();
+  for (const { g, strength } of ordered) {
+    if ((g.kind === "inaccurate" || g.kind === "coverage_gap") && g.fact?.confirmed && strength !== "low" && !checks.has(g.fact.id)) {
+      checks.set(g.fact.id, checkWebsiteContent(g.fact, brand, pages, mode));
+    }
+  }
+  await Promise.all(checks.values());
+
   for (const [n, { g, prompt, relevance, impact, strength }] of ordered.entries()) {
     const first = g.occurrences[0];
     const issueId = `${auditId}-i${n + 1}`;
@@ -243,7 +252,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
         recommendedAction = "Confirm this fact first, then run the audit again.";
         reason = "MarCo only recommends changes based on facts you have confirmed.";
       } else {
-        contentCheck = await checkWebsiteContent(fact, brand, pages, mode);
+        contentCheck = await (checks.get(fact.id) ?? checkWebsiteContent(fact, brand, pages, mode));
         const sources = thirdPartySources(g.occurrences, brand, facts);
         if (strength === "low") {
           outcome = "investigate";

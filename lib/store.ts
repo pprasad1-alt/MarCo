@@ -61,6 +61,9 @@ export interface StoreBackend {
   /** The brand id of the most recent sample report, if any. */
   getSampleBrandId(): Promise<string | null>;
   setSampleBrandId(brandId: string): Promise<void>;
+  /** Brand ids that hold saved demo backups. */
+  backupBrandIds(): Promise<string[]>;
+  markBackup(brandId: string, auditId: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,6 +122,13 @@ const fileBackend: StoreBackend = {
     await this.update({ brandId }, (d) => {
       (d as FileDoc).sampleBrandId = brandId;
     });
+  },
+  async backupBrandIds() {
+    const d = await loadFile();
+    return [...new Set(d.audits.filter((a) => a.savedAsBackupAt).map((a) => a.brandId))];
+  },
+  async markBackup() {
+    // The local file keeps everything in one document: the audit's own flag is enough.
   },
 };
 
@@ -189,6 +199,28 @@ export async function getActionBundle(actionId: string) {
   if (!action || !issue || !bundle) return null;
   const drafts = data.drafts.filter((d) => d.actionId === actionId).sort((a, b) => a.revisionNumber - b.revisionNumber);
   return { action, issue, bundle, drafts, latestDraft: drafts.at(-1) ?? null };
+}
+
+/** Saved demo backups, newest first: audit, brand and when it ran. */
+export async function listBackups() {
+  const backend = storeBackend();
+  const out: { auditId: string; type: string; brandName: string; url: string; createdAt: string; savedAt: string; focusArea: string | null }[] = [];
+  for (const brandId of await backend.backupBrandIds()) {
+    const data = await backend.read({ brandId });
+    for (const a of data.audits.filter((x) => x.savedAsBackupAt && x.brandId === brandId)) {
+      const brand = data.brands.find((b) => b.id === a.brandId);
+      out.push({
+        auditId: a.id,
+        type: a.type,
+        brandName: brand?.name ?? "",
+        url: brand?.url ?? "",
+        createdAt: a.createdAt,
+        savedAt: a.savedAsBackupAt!,
+        focusArea: a.focusArea,
+      });
+    }
+  }
+  return out.sort((x, y) => y.savedAt.localeCompare(x.savedAt));
 }
 
 /** The most recent finished sample snapshot, if any (for "See a sample report"). */

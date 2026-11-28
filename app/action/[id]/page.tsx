@@ -7,11 +7,11 @@ import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
-import { SampleNote } from "@/components/marco/sample-note";
 import { StatusPill } from "@/components/marco/status-pill";
 import { CONTENT_CHECK_LABELS, STRENGTH_LABELS } from "@/lib/findings";
 import { staleIssueIds } from "@/lib/results";
 import { getActionBundle } from "@/lib/store";
+import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Corrective action · MarCo" };
@@ -84,7 +84,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         </p>
         <FindingBadge kind={issue.kind} />
         <h1 className="text-3xl font-semibold tracking-tight text-balance">{issue.observedIssue}</h1>
-        {isMock && <SampleNote>Sample data for {brand.name}, a fictional company.</SampleNote>}
+        <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {stale && (
           <p
             role="note"

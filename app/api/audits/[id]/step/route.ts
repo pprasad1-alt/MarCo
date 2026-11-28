@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
+
 import { advanceSnapshot, SnapshotNotFoundError } from "@/lib/audit";
+
+// Live steps call Gemini and Tavily; allow up to a minute (Vercel limit).
+export const maxDuration = 60;
 
 /** Runs the next step of any audit (one answer at a time) and returns progress. */
 export async function POST(_request: Request, ctx: { params: Promise<{ id: string }> }) {

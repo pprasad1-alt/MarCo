@@ -162,6 +162,8 @@ export const Audit = z.object({
   createdAt: Timestamp,
   /** The mode this audit runs in, fixed at the start so it never switches halfway. */
   mode: Mode.optional(),
+  /** Saved as a demo backup (replayable if live services fail), labelled "Saved result from [date]". */
+  savedAsBackupAt: Timestamp.optional(),
 });
 export type Audit = z.infer<typeof Audit>;
 
@@ -217,6 +219,8 @@ export const AuditRun = z.object({
   status: AuditRunStatus,
   /** Plain-language error if status is "failed". Never replaced by invented results. */
   error: z.string().nullable().optional(),
+  /** Raw grounding metadata exactly as the API returned it (Gemini audit mode). Never edited. */
+  groundingMetadata: z.record(z.string(), z.unknown()).nullable().optional(),
   /** The analysis used to classify this answer, kept so labels can be re-applied when facts change. */
   analysis: AnswerAnalysis.optional(),
 });
@@ -359,6 +363,8 @@ export const SnapshotProgress = z.object({
   status: z.enum(["running", "failed", "done"]),
   /** Plain-language error shown with a "Try again" button. */
   error: z.string().nullable(),
+  /** Machine-readable reason for some errors, e.g. to offer "Run as simulation instead". */
+  errorCode: z.enum(["grounding_unavailable", "thin_site"]).nullable().optional(),
   /** Failed attempts on the current step (used to retry safely). */
   attempts: z.number().int().min(0),
   updatedAt: Timestamp,

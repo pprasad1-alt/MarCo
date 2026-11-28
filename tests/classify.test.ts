@@ -128,3 +128,16 @@ describe("classification rules", () => {
     expect(noCitations.claims.some((c) => c.label === "inaccurate")).toBe(false);
   });
 });
+
+describe("coverage gaps are only for questions about the company", () => {
+  it("a discovery question never produces coverage gaps, even if facts are marked relevant", () => {
+    const out = classifyAnswer({
+      run: run("Popular options include Asana and FlowOps."),
+      prompt: discovery,
+      brandName: "FlowOps",
+      facts: confirmed,
+      analysis: { claims: [], relevantFactIds: ["free", "team"] },
+    });
+    expect(out.gaps.filter((g) => g.type === "coverage")).toHaveLength(0);
+  });
+});

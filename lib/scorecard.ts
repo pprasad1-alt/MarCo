@@ -43,9 +43,11 @@ function hostOf(url: string): string | null {
 /** Does this answer cite the company's own website? (Subdomains count.) */
 export function citesOwnSite(run: AuditRun, ownHosts: string[]): boolean {
   const own = ownHosts.map((h) => h.toLowerCase().replace(/^www\./, ""));
+  const matches = (h: string | null) => Boolean(h) && own.some((o) => h === o || h!.endsWith(`.${o}`));
   return run.rawCitations.some((c) => {
-    const h = hostOf(c.url);
-    return Boolean(h) && own.some((o) => h === o || h!.endsWith(`.${o}`));
+    // Google grounding returns redirect links with the site's domain as the title.
+    const titleHost = c.title && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(c.title.trim()) ? c.title.trim().toLowerCase().replace(/^www\./, "") : null;
+    return matches(hostOf(c.url)) || matches(titleHost);
   });
 }
 

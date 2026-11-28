@@ -205,9 +205,23 @@ describe("audits keep the mode they started in", () => {
     expect((await getSnapshotBundle(r.auditId))!.runs.every((x) => x.mode === "MOCK")).toBe(true);
   });
 
-  it("a live snapshot isn't faked with mock data (not connected yet)", async () => {
+  it("a live snapshot never falls back to mock data: without a website reader it stops with a clear error", async () => {
     const LIVE = resolveMode({ GEMINI_API_KEY: "k" });
-    expect(await startSnapshot("https://acme.com", LIVE)).toMatchObject({ ok: false, error: /isn't connected yet/ });
+    const saved = process.env.TAVILY_API_KEY;
+    delete process.env.TAVILY_API_KEY;
+    try {
+      const s = await startSnapshot("https://acme.com/pricing#plans", LIVE);
+      if (!s.ok) throw new Error(s.error);
+      const status = await runSnapshotToEnd(s.auditId, LIVE);
+      expect(status).toMatchObject({ status: "failed", step: "reading" });
+      expect(status.error).toMatch(/couldn't read the website/i);
+      const b = (await getSnapshotBundle(s.auditId))!;
+      expect(b.brand!.url).toBe("https://acme.com/"); // audits the company's site, not the deep link
+      expect(b.runs).toHaveLength(0);
+      expect(b.facts).toHaveLength(0);
+    } finally {
+      if (saved !== undefined) process.env.TAVILY_API_KEY = saved;
+    }
   });
 });
 
