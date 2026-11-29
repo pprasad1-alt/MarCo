@@ -188,7 +188,7 @@ export default async function StyleguidePage() {
       <Section title="Buttons" description="One primary button per screen; everything else secondary.">
         <div className="flex flex-wrap gap-3">
           <Button>Run free snapshot</Button>
-          <Button variant="outline">See all 10 answers</Button>
+          <Button variant="outline">See all 5 answers</Button>
           <Button variant="ghost">Cancel</Button>
           <Button variant="link" className="px-0">
             How MarCo works
@@ -203,7 +203,7 @@ export default async function StyleguidePage() {
           <p className="text-xl font-semibold tracking-tight">Section heading, 20px semibold</p>
           <p className="text-base">Body text, 16px. Plain language, sentence case.</p>
           <p className="text-sm text-slate-500">Meta text, 14px slate-500</p>
-          <p className="font-mono text-3xl font-semibold">3 of 10</p>
+          <p className="font-mono text-3xl font-semibold">1 of 3</p>
         </div>
       </Section>
 
@@ -212,7 +212,7 @@ export default async function StyleguidePage() {
           <Card>
             <CardHeader>
               <CardTitle>Progress</CardTitle>
-              <CardDescription>Asking AI buyer questions: question 4 of 10</CardDescription>
+              <CardDescription>Asking AI buyer questions: question 4 of 5</CardDescription>
             </CardHeader>
             <CardContent>
               <Progress value={40} aria-label="Snapshot progress" />

@@ -48,6 +48,8 @@ export const AuditType = z.enum(["snapshot", "deep", "re_audit"]);
 export type AuditType = z.infer<typeof AuditType>;
 
 export const Mode = z.enum(["MOCK", "SIMULATION", "GEMINI_AUDIT"]);
+/** Where one answer came from: a MarCo mode, or MANUAL (copied by hand from an assistant's app, for sample reports). */
+export const RunMode = z.enum([...Mode.options, "MANUAL"]);
 
 export const ClaimLabel = z.enum(["accurate", "inaccurate", "unverifiable"]);
 export type ClaimLabel = z.infer<typeof ClaimLabel>;
@@ -232,7 +234,7 @@ export const AuditRun = z.object({
   promptText: z.string().min(1),
   runNumber: z.number().int().min(1),
   /** Which mode produced this answer, so results are always labeled. */
-  mode: Mode,
+  mode: RunMode,
   modelId: z.string().min(1),
   groundingSettings: z.record(z.string(), z.unknown()),
   generationSettings: z.record(z.string(), z.unknown()),
