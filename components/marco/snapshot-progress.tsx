@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Circle, CircleCheck, Loader2, TriangleAlert } from "lucide-react";
+import { Circle, CircleCheck, Hourglass, Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { STEP_LABELS, STEPS_FOR } from "@/lib/steps";
@@ -29,6 +29,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<SnapshotStatus>(initial);
   const [fatal, setFatal] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const running = useRef(false);
   const mounted = useRef(true);
 
@@ -55,6 +56,15 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
           break;
         }
         if (next.status === "failed") break;
+        if (next.status === "waiting") {
+          // Gemini asked us to slow down: wait, counting down, then carry on automatically.
+          const until = Date.now() + (next.waitSeconds ?? 20) * 1000;
+          while (mounted.current && Date.now() < until) {
+            setSecondsLeft(Math.ceil((until - Date.now()) / 1000));
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+          setSecondsLeft(null);
+        }
       }
     } catch {
       setStatus((s) => ({
@@ -71,7 +81,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
     mounted.current = true;
     // Start on the next tick; the cleanup cancels it if React re-mounts (dev mode).
     const timer = setTimeout(() => {
-      if (initial.status === "running") void run();
+      if (initial.status === "running" || initial.status === "waiting") void run();
       if (initial.status === "done") router.replace(resultsUrl);
     }, 0);
     return () => {
@@ -155,6 +165,18 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
           );
         })}
       </ol>
+
+      {status.status === "waiting" && (
+        <p role="status" className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <Hourglass className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span>
+            {status.waitReason === "time_budget" ? "Gemini is slow to answer right now" : "Waiting for Gemini’s rate limit"},
+            retrying in{" "}
+            <span className="font-mono">{secondsLeft ?? status.waitSeconds ?? 0}s</span>. Your progress is saved; you
+            don&apos;t need to do anything.
+          </span>
+        </p>
+      )}
 
       {failed && (
         <div role="alert" className="space-y-4 rounded-lg border border-red-200 bg-red-50 p-4">

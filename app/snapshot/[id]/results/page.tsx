@@ -13,6 +13,7 @@ import { LocalDate } from "@/components/marco/local-date";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
+import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { getSnapshotBundle } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Your free snapshot · MarCo" };
@@ -54,6 +55,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         )}
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(bundle.audit.savedAsBackupAt)} />}
+        {debug && <CostSummaryBox usage={bundle.audit.usage} />}
         {reviewed ? (
           <p
             role="status"

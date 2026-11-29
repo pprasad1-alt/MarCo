@@ -79,6 +79,7 @@ export async function extractFacts(
     return { facts: MOCK_FIXTURE.facts.map(({ id, ...f }) => ({ ...f, key: id })), profile: null };
   }
   const result = await generateJson(LiveFactExtraction, {
+    purpose: "facts",
     system:
       "You extract verifiable facts about a B2B software company from its own website, for an audit of how AI assistants describe it. " +
       DATA_RULE,

@@ -1,4 +1,5 @@
 import { NextResponse, connection } from "next/server";
+import { errorKind, log } from "@/lib/log";
 import { startSnapshot } from "@/lib/audit";
 import { resolveMode } from "@/lib/mode";
 import { MOCK_FIXTURE } from "@/lib/mock";
@@ -16,12 +17,12 @@ export async function GET(request: Request) {
     const done = await findFinishedSample(MOCK_FIXTURE.brand.url);
     if (done) return NextResponse.redirect(new URL(`/snapshot/${done}/results`, request.url), 303);
   } catch (err) {
-    console.error("sample lookup failed", err); // fall through and start a fresh sample
+    log.error({ event: "sample_lookup_failed", route: "sample", kind: errorKind(err), message: (err as Error).message }); // start a fresh sample
   }
   const started = await startSnapshot(MOCK_FIXTURE.brand.url, resolveMode({}));
   if (!started.ok) return NextResponse.redirect(new URL("/", request.url), 303);
   await storeBackend()
     .setSampleBrandId(started.brandId)
-    .catch((err) => console.error("couldn't remember the sample", err));
+    .catch((err) => log.error({ event: "sample_save_failed", route: "sample", kind: errorKind(err), message: (err as Error).message }));
   return NextResponse.redirect(new URL(`/snapshot/${started.auditId}`, request.url), 303);
 }

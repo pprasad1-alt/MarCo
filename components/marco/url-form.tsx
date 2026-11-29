@@ -14,6 +14,7 @@ export function UrlForm() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [capReached, setCapReached] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,7 +31,8 @@ export function UrlForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: checked.url }),
       });
-      const body = (await res.json().catch(() => ({}))) as { auditId?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { auditId?: string; error?: string; capReached?: boolean };
+      setCapReached(Boolean(body.capReached));
       if (!res.ok || !body.auditId) {
         setError(body.error ?? "We couldn't start your snapshot. Please try again.");
         setSubmitting(false);
@@ -75,7 +77,18 @@ export function UrlForm() {
       {error && (
         <p id={errorId} role="alert" className="flex items-start gap-1.5 text-sm text-red-700">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span>
+            {error}
+            {capReached && (
+              <>
+                {" "}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
+                <a href="/sample" className="font-medium text-indigo-600 underline-offset-4 hover:underline">
+            See the sample report
+          </a>
+              </>
+            )}
+          </span>
         </p>
       )}
     </form>

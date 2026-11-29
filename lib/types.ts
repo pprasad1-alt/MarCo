@@ -160,6 +160,29 @@ export const Prompt = z.object({
 });
 export type Prompt = z.infer<typeof Prompt>;
 
+/** One Gemini or Tavily call made for an audit: what it used, and its estimated cost. */
+export const UsageRecord = z.object({
+  /** The audit step it was made in, e.g. "asking". */
+  step: z.string(),
+  at: Timestamp,
+  provider: z.enum(["gemini", "tavily"]),
+  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "other"]),
+  model: z.string().nullable(),
+  /** The answer this call produced, for answer calls. */
+  runId: z.string().nullable().optional(),
+  inputTokens: z.number().int().nonnegative().default(0),
+  outputTokens: z.number().int().nonnegative().default(0),
+  /** Google Search queries Gemini ran for grounding. */
+  searchQueries: z.number().int().nonnegative().default(0),
+  /** Tavily credits. */
+  credits: z.number().nonnegative().default(0),
+  /** True when Tavily didn't report credits and they were estimated from its pricing rules. */
+  creditsEstimated: z.boolean().optional(),
+  /** Estimated cost at paid rates (lib/pricing-rates.ts). Null = rate unknown. */
+  estCostUsd: z.number().nonnegative().nullable(),
+});
+export type UsageRecord = z.infer<typeof UsageRecord>;
+
 /** A question exactly as it is (or will be) asked in an audit. Saved on the audit, reused by re-audits. */
 export const AuditQuestion = z.object({
   promptId: Id,
@@ -191,6 +214,8 @@ export const Audit = z.object({
   savedAsBackupAt: Timestamp.optional(),
   /** Version 2 audits: the exact questions, filled from the company's website. Absent on older audits. */
   questions: z.array(AuditQuestion).optional(),
+  /** Every Gemini and Tavily call made for this audit (cost logging). */
+  usage: z.array(UsageRecord).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
 
@@ -246,6 +271,8 @@ export const AuditRun = z.object({
   status: AuditRunStatus,
   /** Plain-language error if status is "failed". Never replaced by invented results. */
   error: z.string().nullable().optional(),
+  /** Gemini's usageMetadata for the answer call, exactly as returned. */
+  usageMetadata: z.record(z.string(), z.unknown()).nullable().optional(),
   /** Raw grounding metadata exactly as the API returned it (Gemini audit mode). Never edited. */
   groundingMetadata: z.record(z.string(), z.unknown()).nullable().optional(),
   /** The analysis used to classify this answer, kept so labels can be re-applied when facts change. */
@@ -387,7 +414,14 @@ export const SnapshotProgress = z.object({
   index: z.number().int().min(0),
   /** Total answers in this audit: 5 for a snapshot, 15 for a deep audit (5 questions x 3 runs). */
   totalQuestions: z.number().int().min(1),
-  status: z.enum(["running", "failed", "done"]),
+  /** "waiting": paused for a rate limit; the browser calls the step again after waitSeconds. */
+  status: z.enum(["running", "waiting", "failed", "done"]),
+  /** When status is "waiting": when to call the step again (ISO time). */
+  retryAt: Timestamp.nullable().optional(),
+  /** Rate-limit waits in a row, so an endless wait becomes a clear error instead. */
+  waits: z.number().int().nonnegative().optional(),
+  /** Why the step is waiting: Gemini's rate limit, or a slow answer that will be retried. */
+  waitReason: z.enum(["rate_limit", "time_budget"]).nullable().optional(),
   /** Plain-language error shown with a "Try again" button. */
   error: z.string().nullable(),
   /** Machine-readable reason for some errors, e.g. to offer "Run as simulation instead". */

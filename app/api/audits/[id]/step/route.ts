@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { advanceSnapshot, SnapshotNotFoundError } from "@/lib/audit";
+import { errorKind, log } from "@/lib/log";
 
 // Live steps call Gemini and Tavily; allow up to a minute (Vercel limit).
 export const maxDuration = 60;
@@ -14,7 +15,7 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
     if (err instanceof SnapshotNotFoundError) {
       return NextResponse.json({ error: "We couldn't find that audit. Please start a new one." }, { status: 404 });
     }
-    console.error("audit step failed", err);
+    log.error({ event: "step_request_failed", route: "step", auditId: id, kind: errorKind(err), message: (err as Error).message });
     return NextResponse.json({ error: "Something went wrong on our side. Please try again." }, { status: 500 });
   }
 }

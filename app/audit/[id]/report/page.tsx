@@ -20,6 +20,7 @@ import { LocalDate } from "@/components/marco/local-date";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
+import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { FOCUS_AREA_LABELS, type Action, type Issue, type RawCitation } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Deep audit report · MarCo" };
@@ -144,6 +145,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {audit.savedAsBackupAt && <BackupLabel ranAt={audit.createdAt} />}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(audit.savedAsBackupAt)} />}
+        {debug && <CostSummaryBox usage={audit.usage} />}
         <p className="text-slate-600">
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.
