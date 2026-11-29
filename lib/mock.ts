@@ -5,7 +5,7 @@
 import { z } from "zod";
 import raw from "@/fixtures/flowops.json";
 import { AnswerAnalysis } from "@/lib/classify";
-import { DEEP_PROMPT_IDS } from "@/lib/prompts";
+import { DEEP_PROMPT_IDS_V2 } from "@/lib/prompts";
 import { ContentCheckResult, ExtractedFact, ExtractedPage, FOCUS_AREAS, RawCitation, type FocusArea } from "@/lib/types";
 
 const MockAnswer = z.object({
@@ -20,6 +20,8 @@ const Fixture = z.object({
     name: z.string(),
     url: z.url(),
     category: z.string(),
+    buyer: z.string(),
+    useCases: z.array(z.string()),
     competitors: z.array(z.string()),
   }),
   pages: z.array(ExtractedPage),
@@ -37,8 +39,33 @@ export type Fixture = z.infer<typeof Fixture>;
 
 export const MOCK_FIXTURE: Fixture = Fixture.parse(raw);
 
+/**
+ * Version 2 questions answered by the fixture's existing (version 1) answers.
+ * The FlowOps profile fills the v2 slots so the wording matches closely.
+ */
+export const MOCK_ANSWER_ALIASES: Record<string, string> = {
+  "v2-pf-d-best": "pf-discovery-best-tools",
+  "v2-pf-f-main": "pf-fact-main-features",
+  "v2-uc-d-usecase": "uc-discovery-team-size",
+  "v2-uc-d-buyer": "uc-discovery-growing",
+  "v2-uc-f-who": "uc-fact-who-uses",
+  "v2-uc-f-fit": "uc-fact-fit",
+  "v2-uc-f-customers": "uc-fact-customers",
+  "v2-cmp-d-alternatives": "cmp-discovery-alternatives",
+  "v2-cmp-d-head-to-head": "cmp-discovery-head-to-head",
+  "v2-pp-d-free": "pp-discovery-free-plans",
+  "v2-pp-d-affordable": "pp-discovery-affordable",
+  "v2-pp-d-per-user": "pp-discovery-per-user",
+  "v2-pp-f-cost": "pp-fact-cost",
+  "v2-pp-f-plan": "pp-fact-paid-plan",
+  "v2-int-f-integration": "int-fact-integrations",
+  "v2-int-d-best": "int-discovery-engineering",
+  "v2-co-f-founded": "co-fact-founded",
+};
+
 /** The mock answer for a question on a given run (1-based). Re-audits may use different answers. */
-export function mockAnswerFor(promptId: string, runNumber = 1, reaudit = false): MockAnswer | undefined {
+export function mockAnswerFor(id: string, runNumber = 1, reaudit = false): MockAnswer | undefined {
+  const promptId = MOCK_ANSWER_ALIASES[id] ?? id;
   const entry = (reaudit && MOCK_FIXTURE.reauditAnswers[promptId]) || MOCK_FIXTURE.answers[promptId];
   if (!entry) return undefined;
   const list = Array.isArray(entry) ? entry : [entry];
@@ -47,7 +74,7 @@ export function mockAnswerFor(promptId: string, runNumber = 1, reaudit = false):
 
 /** Focus areas with complete mock data for a deep audit. */
 export const MOCK_DEEP_AREAS: FocusArea[] = FOCUS_AREAS.filter((area) =>
-  DEEP_PROMPT_IDS[area].every((id) => MOCK_FIXTURE.answers[id] !== undefined),
+  DEEP_PROMPT_IDS_V2[area].every((id) => mockAnswerFor(id) !== undefined),
 );
 
 /**

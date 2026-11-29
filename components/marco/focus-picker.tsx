@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Loader2, Star } from "lucide-react";
+import { CircleAlert, Loader2, RotateCcw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { FOCUS_AREA_DESCRIPTIONS } from "@/lib/findings";
+import { checkEditedQuestion } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
-import { FOCUS_AREA_LABELS, type FocusArea } from "@/lib/types";
+import { FOCUS_AREA_LABELS, type AuditQuestion, type FocusArea } from "@/lib/types";
 
 type Option = {
   area: FocusArea;
@@ -16,9 +18,11 @@ type Option = {
   recommended: boolean;
   available: boolean;
   unavailableReason?: string;
+  /** The 5 questions MarCo plans to ask for this area (editable). */
+  questions: AuditQuestion[];
 };
 
-export function FocusPicker({ snapshotId, options }: { snapshotId: string; options: Option[] }) {
+export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: string; options: Option[]; brandName: string }) {
   const router = useRouter();
   const firstAvailable =
     options.find((o) => o.recommended)?.area ??
@@ -27,16 +31,32 @@ export function FocusPicker({ snapshotId, options }: { snapshotId: string; optio
   const [selected, setSelected] = useState<FocusArea | null>(firstAvailable);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // The customer's wording, per focus area (starts as MarCo's suggestion).
+  const [edits, setEdits] = useState<Partial<Record<FocusArea, string[]>>>({});
+  const planned = options.find((o) => o.area === selected)?.questions ?? [];
+  const texts = (selected && edits[selected]) || planned.map((q) => q.text);
+  const problems = planned.map((q, i) => checkEditedQuestion({ type: q.type, text: texts[i] ?? "" }, brandName));
+  const setText = (i: number, value: string) => {
+    if (!selected) return;
+    const next = [...texts];
+    next[i] = value;
+    setEdits((e) => ({ ...e, [selected]: next }));
+  };
 
   async function start() {
     if (!selected) return setError("Choose a focus area.");
+    if (problems.some(Boolean)) return setError("Fix the questions marked below first.");
     setError(null);
     setStarting(true);
     try {
       const res = await fetch("/api/audits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ snapshotId, focusArea: selected }),
+        body: JSON.stringify({
+          snapshotId,
+          focusArea: selected,
+          questions: planned.map((q, i) => ({ promptId: q.promptId, text: texts[i] })),
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.auditId) throw new Error(body.error ?? "We couldn't start the deep audit. Please try again.");
@@ -95,6 +115,56 @@ export function FocusPicker({ snapshotId, options }: { snapshotId: string; optio
         ))}
       </fieldset>
 
+      {selected && planned.length > 0 && (
+        <section className="space-y-4" aria-labelledby="planned-questions">
+          <div className="space-y-1">
+            <h2 id="planned-questions" className="text-xl font-semibold tracking-tight">
+              The questions we&apos;ll ask
+            </h2>
+            <p className="text-sm text-slate-500">
+              Written from your website and confirmed facts. Edit the wording if a buyer would put it differently. Re-audits
+              ask exactly these questions again, so results stay comparable.
+            </p>
+          </div>
+          <ol className="space-y-4">
+            {planned.map((q, i) => (
+              <li key={`${selected}-${q.promptId}`} className="space-y-1.5">
+                <label htmlFor={`q-${q.promptId}`} className="block text-sm text-slate-500">
+                  Question {i + 1} ·{" "}
+                  {q.type === "discovery" ? "Doesn't name you (measures whether AI mentions you)" : "About your company"}
+                </label>
+                <Textarea
+                  id={`q-${q.promptId}`}
+                  value={texts[i]}
+                  onChange={(e) => setText(i, e.target.value)}
+                  rows={2}
+                  maxLength={300}
+                  aria-invalid={Boolean(problems[i])}
+                  aria-describedby={problems[i] ? `q-${q.promptId}-error` : undefined}
+                  className="text-base"
+                />
+                {problems[i] && (
+                  <p id={`q-${q.promptId}-error`} className="flex items-start gap-1.5 text-sm text-red-700">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    {problems[i]}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+          {edits[selected] && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEdits((e) => ({ ...e, [selected]: undefined }))}
+            >
+              <RotateCcw aria-hidden="true" />
+              Use the suggested questions
+            </Button>
+          )}
+        </section>
+      )}
+
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-sm text-red-700">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -104,7 +174,7 @@ export function FocusPicker({ snapshotId, options }: { snapshotId: string; optio
 
       <div className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-500">5 buyer questions, each asked 3 times. Takes about a minute.</p>
-        <Button size="lg" onClick={start} disabled={starting || !selected}>
+        <Button size="lg" onClick={start} disabled={starting || !selected || problems.some(Boolean)}>
           {starting && <Loader2 className="animate-spin" aria-hidden="true" />}
           Run deep audit (5 questions, 3 runs each)
         </Button>

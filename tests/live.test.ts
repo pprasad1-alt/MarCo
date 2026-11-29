@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { extractWebsite, ThinSiteError } from "@/lib/extract";
 import { extractFacts } from "@/lib/facts";
 import { generateGrounded, generateJson, GeminiError } from "@/lib/gemini";
-import { liveAnalysis, liveAnswer } from "@/lib/live";
+import { liveAnalysis, liveAnalysisBatch, liveAnswer } from "@/lib/live";
 import { resolveMode } from "@/lib/mode";
 import { cleanPageText, pickKeyPages } from "@/lib/tavily";
 import type { Fact } from "@/lib/types";
@@ -142,7 +142,7 @@ describe("facts and analysis", () => {
     });
     const r = await extractFacts(pages, GEMINI);
     expect(r.profile).toMatchObject({ name: "Snov.io", category: "email outreach software" });
-    expect(r.facts).toEqual([{ factType: "pricing", value: "Starter costs $39 per month", sourceUrl: "https://snov.io/pricing", key: "f1" }]);
+    expect(r.facts).toEqual([{ factType: "pricing", value: "Starter costs $39 per month", sourceUrl: "https://snov.io/pricing", topic: null, key: "f1" }]);
   });
 
   it("keeps only quotes that appear word for word in the answer, and only real fact ids", async () => {
@@ -201,5 +201,49 @@ describe("limits and long pages", () => {
     const out = cleanPageText(page, 3000);
     expect(out).toContain("Starter plan costs $39 per month billed annually");
     expect(out.length).toBeLessThanOrEqual(3010);
+  });
+});
+
+describe("batched analysis", () => {
+  it("reads several answers in ONE call, keeping only verbatim quotes and real fact ids", async () => {
+    const facts: Fact[] = [
+      { id: "b-f1", brandId: "b", factType: "pricing", value: "Starter costs $39 per month", sourceUrl: "https://snov.io/pricing", confirmed: false, version: 1, confirmedAt: null },
+    ];
+    fakeFetch(() =>
+      gemini(
+        JSON.stringify({
+          answers: [
+            { id: "r1", claims: [{ excerpt: "Snov.io starts at $49 per month.", factId: "b-f1", relation: "contradicts" }], relevantFactIds: ["b-f1"] },
+            { id: "r2", claims: [{ excerpt: "Snov.io is free forever.", factId: null, relation: "none" }], relevantFactIds: [] },
+          ],
+        }),
+      ),
+    );
+    const out = await liveAnalysisBatch({
+      brandName: "Snov.io",
+      facts,
+      items: [
+        { id: "r1", question: "How much does Snov.io cost?", answer: "Snov.io starts at $49 per month [1]." },
+        { id: "r2", question: "Best email tools?", answer: "Try Lemlist or Apollo." },
+      ],
+    });
+    expect(calls).toHaveLength(1);
+    expect(out.r1.claims).toEqual([{ excerpt: "Snov.io starts at $49 per month.", factId: "b-f1", relation: "contradicts" }]);
+    expect(out.r2.claims).toEqual([]); // the quote isn't in that answer, so it's dropped
+  });
+
+  it("asks again once if an answer is missing from the reply, then reports an error instead of guessing", async () => {
+    fakeFetch(() => gemini(JSON.stringify({ answers: [{ id: "r1", claims: [], relevantFactIds: [] }] })));
+    await expect(
+      liveAnalysisBatch({
+        brandName: "X",
+        facts: [],
+        items: [
+          { id: "r1", question: "q", answer: "a" },
+          { id: "r2", question: "q", answer: "b" },
+        ],
+      }),
+    ).rejects.toMatchObject({ kind: "invalid_output" });
+    expect(calls).toHaveLength(2);
   });
 });

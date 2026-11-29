@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyActionOp, reopenDraftsForChangedFacts } from "@/lib/actions";
-import { reclassifySnapshots, runSnapshotToEnd, startDeepAudit, startReAudit, startSnapshot } from "@/lib/audit";
+import { deepQuestionsFor, reclassifySnapshots, runSnapshotToEnd, startDeepAudit, startReAudit, startSnapshot } from "@/lib/audit";
 import { findingLabel } from "@/lib/findings";
 import { compareAudits, comparabilityWarnings } from "@/lib/compare";
 import { applyFactReview } from "@/lib/facts";
@@ -72,6 +72,30 @@ describe("re-audit", () => {
     expect(re.runs).toHaveLength(15);
     const qs = (b: typeof base) => b.runs.map((r) => `${r.promptId}@${r.promptVersion}#${r.runNumber}`).sort();
     expect(qs(re)).toEqual(qs(base));
+    // The exact saved wording is reused, word for word.
+    expect(re.audit.questions).toEqual(base.audit.questions);
+    expect(re.runs.map((r) => r.promptText)).toEqual(base.runs.map((r) => r.promptText));
+  });
+
+  it("reuses the customer's edited question text in every re-audit", async () => {
+    const s = await startSnapshot("https://flowops.com", MOCK);
+    if (!s.ok) throw new Error(s.error);
+    await runSnapshotToEnd(s.auditId, MOCK);
+    const brandId = (await getSnapshotBundle(s.auditId))!.brand!.id;
+    await saveReview(brandId, () => ({ decision: "confirm" }));
+    const planned = deepQuestionsFor(
+      (await getSnapshotBundle(s.auditId))!.brand!,
+      (await getSnapshotBundle(s.auditId))!.facts,
+      "pricing_plans",
+    );
+    const edits = planned.map((q) => ({ promptId: q.promptId, text: q.text }));
+    edits[1].text = "What is the cheapest project management software for a team of 12?";
+    const d = await startDeepAudit(s.auditId, "pricing_plans", MOCK, edits);
+    if (!d.ok) throw new Error(d.error);
+    await runSnapshotToEnd(d.auditId, MOCK);
+    const reId = await reAudit(d.auditId);
+    const re = (await getSnapshotBundle(reId))!;
+    expect(re.runs.filter((r) => r.promptText === edits[1].text)).toHaveLength(3);
   });
 
   it("always compares with the original deep audit, even when re-auditing a re-audit", async () => {

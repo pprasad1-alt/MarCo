@@ -4,6 +4,11 @@
     "name": "FlowOps",
     "url": "https://flowops.example.com/",
     "category": "project management software",
+    "buyer": "fast-growing startups",
+    "useCases": [
+      "project management for a startup with 5 to 50 people",
+      "running sprints and roadmaps for software teams"
+    ],
     "competitors": [
       "Asana",
       "ClickUp",
@@ -42,13 +47,15 @@
       "id": "f-features-core",
       "factType": "product_feature",
       "value": "Sprint boards, timelines and a shared roadmap view",
-      "sourceUrl": "https://flowops.example.com/features"
+      "sourceUrl": "https://flowops.example.com/features",
+      "topic": "sprint boards"
     },
     {
       "id": "f-features-time",
       "factType": "product_feature",
       "value": "Built-in time tracking on every task",
-      "sourceUrl": "https://flowops.example.com/features"
+      "sourceUrl": "https://flowops.example.com/features",
+      "topic": "time tracking"
     },
     {
       "id": "f-pricing-free",
@@ -60,13 +67,15 @@
       "id": "f-pricing-team",
       "factType": "pricing",
       "value": "Team plan costs $8 per user per month, billed annually",
-      "sourceUrl": "https://flowops.example.com/pricing"
+      "sourceUrl": "https://flowops.example.com/pricing",
+      "topic": "Team"
     },
     {
       "id": "f-integrations",
       "factType": "integration",
       "value": "Integrates with Slack, GitHub, Google Drive and Figma",
-      "sourceUrl": "https://flowops.example.com/integrations"
+      "sourceUrl": "https://flowops.example.com/integrations",
+      "topic": "GitHub"
     },
     {
       "id": "f-usecase-size",

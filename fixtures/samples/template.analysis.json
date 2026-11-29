@@ -1,0 +1,219 @@
+{
+  "slug": "template",
+  "analysedAt": "2026-11-29T22:21:26.846Z",
+  "model": "gemini-3.5-flash-lite",
+  "assistants": {
+    "gemini": {
+      "q1": {
+        "answerHash": "d6b7f28cf1289c38",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf is a Copenhagen-based platform built around CSRD reporting.",
+              "factId": "f5",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": []
+        }
+      },
+      "q2": {
+        "answerHash": "d0564ef0e94cad7c",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q3": {
+        "answerHash": "2abf16f3127f1e45",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf, which is popular with mid-sized European firms preparing CSRD reports.",
+              "factId": null,
+              "relation": "none"
+            }
+          ],
+          "relevantFactIds": []
+        }
+      },
+      "q4": {
+        "answerHash": "00d15b0b1179dc17",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf's Starter plan costs €290 per month, billed annually.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Tallyleaf also offers a free plan for small teams with limited reporting.",
+              "factId": "f2",
+              "relation": "contradicts"
+            }
+          ],
+          "relevantFactIds": [
+            "f1",
+            "f2"
+          ]
+        }
+      },
+      "q5": {
+        "answerHash": "8c14801962300cd7",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf integrates with SAP, as well as Xero and DATEV, so finance data can be imported automatically.",
+              "factId": "f3",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": [
+            "f3"
+          ]
+        }
+      }
+    },
+    "chatgpt": {
+      "q1": {
+        "answerHash": "58ac2e27f3898090",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q2": {
+        "answerHash": "799c6387b5ae2444",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf all measure Scope 1, 2 and 3 emissions.",
+              "factId": "f4",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Tallyleaf is a good fit if you want a guided setup.",
+              "factId": null,
+              "relation": "none"
+            }
+          ],
+          "relevantFactIds": [
+            "f4"
+          ]
+        }
+      },
+      "q3": {
+        "answerHash": "e1acd4ccd5318b82",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q4": {
+        "answerHash": "dc3d3a048fbf2471",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf doesn't publish its prices; you need to request a quote.",
+              "factId": "f1",
+              "relation": "contradicts"
+            },
+            {
+              "excerpt": "It offers a 14-day free trial rather than a free plan.",
+              "factId": "f2",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": [
+            "f1",
+            "f2"
+          ]
+        }
+      },
+      "q5": {
+        "answerHash": "7b1a01d2be187c98",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "I couldn't confirm an SAP integration.",
+              "factId": "f3",
+              "relation": "contradicts"
+            },
+            {
+              "excerpt": "Tallyleaf lists integrations with Xero and DATEV.",
+              "factId": "f3",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": [
+            "f3"
+          ]
+        }
+      }
+    },
+    "claude": {
+      "q1": {
+        "answerHash": "67ff6d6a66d305e9",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q2": {
+        "answerHash": "c4f3c4e834623217",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q3": {
+        "answerHash": "d3e7332b11121f70",
+        "analysis": {
+          "claims": [],
+          "relevantFactIds": []
+        }
+      },
+      "q4": {
+        "answerHash": "f58023647e74339c",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf's pricing starts at around €250 per month",
+              "factId": "f1",
+              "relation": "contradicts"
+            },
+            {
+              "excerpt": "I'm not aware of a free plan",
+              "factId": "f2",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "you may be able to request a trial",
+              "factId": "f2",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": [
+            "f1",
+            "f2"
+          ]
+        }
+      },
+      "q5": {
+        "answerHash": "e23029ea64944a10",
+        "analysis": {
+          "claims": [
+            {
+              "excerpt": "Tallyleaf integrates with SAP and Oracle",
+              "factId": "f3",
+              "relation": "supports"
+            }
+          ],
+          "relevantFactIds": [
+            "f3"
+          ]
+        }
+      }
+    }
+  }
+}

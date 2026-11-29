@@ -37,6 +37,10 @@ type ExtractedWithKey = ExtractedFact & { key: string };
 export const BrandProfile = z.object({
   name: z.string().trim().min(1).max(80),
   category: z.string().trim().min(3).max(120),
+  /** Who it sells to, e.g. "mid-sized European companies". Empty if the pages don't say. */
+  buyer: z.string().trim().max(120).default(""),
+  /** 2 to 3 main use cases in plain words. */
+  useCases: z.array(z.string().trim().min(3).max(120)).max(5).default([]),
   competitors: z.array(z.string().trim().min(1).max(60)).max(5),
 });
 export type BrandProfile = z.infer<typeof BrandProfile>;
@@ -49,6 +53,7 @@ const LiveFactExtraction = z.object({
         factType: ExtractedFact.shape.factType,
         value: z.string().trim().min(3).max(300),
         sourceUrl: z.string(),
+        topic: z.string().trim().max(60).nullable().optional(),
       }),
     )
     .max(25),
@@ -84,11 +89,15 @@ Rules:
 - One short, specific fact per item (e.g. "Free plan includes 50 credits per month", "Integrates with HubSpot and Pipedrive").
 - factType is one of: product_feature, pricing, integration, competitor_positioning, use_case, customer, company, other.
 - sourceUrl must be exactly the url of the page the fact appears on.
-- Up to 20 facts, prioritising pricing, main features, integrations, who it's for, notable customers and company details.
-- brand.name: the product/company name. brand.category: a short plain category buyers would search for (e.g. "email outreach software").
-- brand.competitors: up to 3 well-known direct competitors buyers would compare it with (from the pages if named; otherwise your best general knowledge).
+- Up to 20 facts. Cover each area where the pages allow: main features, pricing and plans, integrations, use cases, notable customers, company details.
+- topic: 1 to 4 words naming what the fact is about, used to write questions: for a feature, the feature ("time tracking"); for an integration, ONE named tool ("HubSpot"; give each important integration its own fact); for pricing, the plan name if the fact is about a named plan ("Starter"), else null; otherwise null.
+- brand.name: the product/company name.
+- brand.category: a short plain category buyers would search for, in their words (e.g. "carbon accounting software", "email outreach software"). Never include the company name.
+- brand.buyer: who it is for, in plain words (e.g. "mid-sized European companies", "small sales teams"). Empty string if the pages don't say.
+- brand.useCases: 2 to 3 main jobs buyers use it for, phrased to follow "What should I use for …" (e.g. "measuring Scope 3 emissions"). Never include the company name.
+- brand.competitors: 2 to 3 named direct competitors buyers would compare it with, only if the pages name them or they are well known in this category. Leave the list empty if unsure; never guess.
 
-Return JSON: {"brand":{"name":"","category":"","competitors":[""]},"facts":[{"factType":"","value":"","sourceUrl":""}]}
+Return JSON: {"brand":{"name":"","category":"","buyer":"","useCases":[""],"competitors":[""]},"facts":[{"factType":"","value":"","sourceUrl":"","topic":null}]}
 
 ${pagesAsData(pages)}`,
   });
@@ -96,7 +105,13 @@ ${pagesAsData(pages)}`,
   const urls = new Set(pages.map((p) => p.url));
   const facts = result.facts
     .filter((f) => urls.has(f.sourceUrl))
-    .map((f, i) => ({ factType: f.factType, value: f.value.replace(/\.$/, ""), sourceUrl: f.sourceUrl, key: `f${i + 1}` }));
+    .map((f, i) => ({
+      factType: f.factType,
+      value: f.value.replace(/\.$/, ""),
+      sourceUrl: f.sourceUrl,
+      topic: f.topic?.trim() || null,
+      key: `f${i + 1}`,
+    }));
   return { facts, profile: result.brand };
 }
 
@@ -111,6 +126,7 @@ export function toUnconfirmedFacts(brandId: string, extracted: ExtractedWithKey[
     confirmed: false,
     version: 1,
     confirmedAt: null,
+    topic: f.topic ?? null,
   }));
 }
 
@@ -131,6 +147,8 @@ export const FactReview = z.object({
     .object({
       name: z.string().trim().min(1, "Enter the company name.").max(80),
       category: z.string().trim().min(3, "Enter the category buyers search for.").max(120),
+      buyer: z.string().trim().max(120).optional(),
+      useCases: z.array(z.string().trim().min(3, "Write each use case in a few words.").max(120)).max(3).optional(),
       competitors: z.array(z.string().trim().min(1).max(60)).max(3),
     })
     .optional(),

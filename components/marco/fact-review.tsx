@@ -38,9 +38,11 @@ export function FactReview({
   /** Where to go after saving (e.g. back to a report). Defaults to the focus area picker. */
   returnTo?: string | null;
   /** Company profile used to write the discovery questions (editable). */
-  profile?: { name: string; category: string; competitors: string[] };
+  profile?: { name: string; category: string; competitors: string[]; buyer?: string; useCases?: string[] };
 }) {
   const [name, setName] = useState(profile?.name ?? "");
+  const [buyer, setBuyer] = useState(profile?.buyer ?? "");
+  const [useCases, setUseCases] = useState((profile?.useCases ?? []).join("\n"));
   const [category, setCategory] = useState(profile?.category ?? "");
   const [competitors, setCompetitors] = useState((profile?.competitors ?? []).join(", "));
   const router = useRouter();
@@ -76,6 +78,12 @@ export function FactReview({
                 profile: {
                   name: name.trim(),
                   category: category.trim(),
+                  buyer: buyer.trim(),
+                  useCases: useCases
+                    .split("\n")
+                    .map((u) => u.trim())
+                    .filter(Boolean)
+                    .slice(0, 3),
                   competitors: competitors
                     .split(",")
                     .map((c) => c.trim())
@@ -123,7 +131,9 @@ export function FactReview({
         <fieldset className="space-y-3 rounded-xl border bg-slate-50 p-4 sm:p-5">
           <legend className="px-1 text-sm font-semibold text-slate-700">Your company profile</legend>
           <p className="text-sm text-slate-600">
-            Used to write the buyer questions. Questions that don&apos;t name you use the category and competitors.
+            Used to write the buyer questions. Questions that don&apos;t name you use the category, buyer, use cases and
+            competitors. Leave a box empty if it doesn&apos;t apply; MarCo then uses general wording and never invents a
+            competitor.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
@@ -152,6 +162,27 @@ export function FactReview({
               maxLength={200}
               onChange={(e) => setCompetitors(e.target.value)}
               className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+            />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium text-slate-700">Who you sell to (e.g. “mid-sized European companies”)</span>
+            <input
+              value={buyer}
+              maxLength={120}
+              onChange={(e) => setBuyer(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+            />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium text-slate-700">
+              Main use cases (up to 3, one per line, to follow “What should I use for …”)
+            </span>
+            <textarea
+              value={useCases}
+              rows={3}
+              maxLength={400}
+              onChange={(e) => setUseCases(e.target.value)}
+              className="w-full rounded-md border border-input bg-white px-3 py-2 text-base"
             />
           </label>
         </fieldset>

@@ -26,19 +26,23 @@ async function runMockSnapshot(url = "https://flowops.com") {
 }
 
 describe("mock snapshot, end to end", () => {
-  it("asks 10 questions, one run each, and finishes", async () => {
+  it("asks 5 questions (3 that never name the brand, 2 about it), one run each, and finishes", async () => {
     const { status, bundle } = await runMockSnapshot();
     expect(status.status).toBe("done");
-    expect(bundle.runs).toHaveLength(10);
+    expect(bundle.runs).toHaveLength(5);
+    // The filled-in questions are saved with the audit, and are exactly what was asked.
+    const qs = bundle.audit.questions!;
+    expect(qs.map((q) => q.type)).toEqual(["discovery", "discovery", "discovery", "fact_verification", "fact_verification"]);
+    expect(bundle.runs.map((r) => r.promptText)).toEqual(qs.map((q) => q.text));
+    expect(qs.filter((q) => q.type === "discovery").some((q) => /FlowOps/.test(q.text))).toBe(false);
     expect(bundle.runs.every((r) => r.runNumber === 1 && r.mode === "MOCK" && r.status === "completed")).toBe(true);
   });
 
-  it("includes at least one of every finding type, and one answer without citations", async () => {
-    const { results, bundle } = await runMockSnapshot();
+  it("includes at least one of every finding type", async () => {
+    const { results } = await runMockSnapshot();
     for (const kind of ["accurate", "inaccurate", "unverifiable", "visibility_gap", "coverage_gap"] as const) {
       expect(results.counts[kind], kind).toBeGreaterThan(0);
     }
-    expect(bundle.runs.some((r) => r.rawCitations.length === 0)).toBe(true);
   });
 
   it("labels every snapshot finding as potential, and never calls an omission inaccurate", async () => {
@@ -70,17 +74,17 @@ describe("mock snapshot, end to end", () => {
   it("computes a scorecard with counts and rates, and no combined score", async () => {
     const { results } = await runMockSnapshot();
     const byId = Object.fromEntries(results.scorecard.map((m) => [m.id, m]));
-    expect(byId["unaided-mention"]).toMatchObject({ count: 2, total: 5 });
+    expect(byId["unaided-mention"]).toMatchObject({ count: 1, total: 3 });
     // Per competitor, with the brand on the same list.
     expect(results.competitors.map((c) => `${c.name} ${c.count}/${c.total}`)).toEqual([
-      "Asana 5/5",
-      "ClickUp 5/5",
-      "Monday.com 3/5",
-      "FlowOps 2/5",
+      "Asana 3/3",
+      "ClickUp 3/3",
+      "Monday.com 3/3",
+      "FlowOps 1/3",
     ]);
     // Citation rate = answers citing the company's OWN website; "any source" shown separately.
-    expect(byId["citations-discovery"]).toMatchObject({ count: 0, total: 5, secondary: "Any source listed: 4 of 5" });
-    expect(byId["citations-fact"]).toMatchObject({ count: 2, total: 5, secondary: "Any source listed: 5 of 5" });
+    expect(byId["citations-discovery"]).toMatchObject({ count: 0, total: 3, secondary: "Any source listed: 3 of 3" });
+    expect(byId["citations-fact"]).toMatchObject({ count: 1, total: 2, secondary: "Any source listed: 2 of 2" });
     expect(byId["verified-accuracy"]).toMatchObject({ total: 0 }); // N/A until facts are confirmed
     expect(results.scorecard.some((m) => /overall|total score|visibility score/i.test(m.label))).toBe(false);
     expect(results.topFindings).toHaveLength(3);

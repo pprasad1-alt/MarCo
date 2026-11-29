@@ -7,7 +7,7 @@ export const STEP_LABELS: Record<VisibleStep, string> = {
   reading: "Reading your website",
   facts: "Extracting facts",
   asking: "Asking AI buyer questions",
-  classifying: "Classifying answers",
+  classifying: "Reading the answers",
   diagnosing: "Working out what to fix",
 };
 

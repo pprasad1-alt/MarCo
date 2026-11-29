@@ -8,7 +8,8 @@ import { MOCK_DEEP_AREAS } from "@/lib/mock";
 import { buildSnapshotResults } from "@/lib/results";
 import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
-import { FOCUS_AREAS } from "@/lib/types";
+import { deepQuestionsFor } from "@/lib/audit";
+import { FOCUS_AREAS, type AuditQuestion } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Choose a focus area · MarCo" };
 
@@ -25,13 +26,24 @@ export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">
   const base = FOCUS_AREAS.map((area) => {
     const available = !isMock || MOCK_DEEP_AREAS.includes(area);
     const inArea = findings.filter((f) => f.focusArea === area);
+    let questions: AuditQuestion[] = [];
+    try {
+      questions = deepQuestionsFor(bundle.brand!, bundle.facts, area);
+    } catch {
+      questions = []; // e.g. the category names the company; the customer can fix it on Confirm facts
+    }
     return {
       area,
+      questions,
       findings: inArea.length,
       // High priority: buyer relevance x business impact of 6 or more (e.g. a wrong price, or not being named).
       highPriority: inArea.filter((f) => f.priority && f.priority.relevance * f.priority.impact >= 6).length,
-      available,
-      unavailableReason: available ? undefined : "Not in the sample data. Available once Gemini is connected.",
+      available: available && questions.length > 0,
+      unavailableReason: !available
+        ? "Not in the sample data. Available once Gemini is connected."
+        : questions.length === 0
+          ? "We couldn't write questions for this area without naming you. Check your category and competitors on Confirm facts."
+          : undefined,
     };
   });
   const best = [...base]
@@ -54,7 +66,7 @@ export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">
           </Link>
         </p>
       </header>
-      <FocusPicker snapshotId={id} options={options} />
+      <FocusPicker snapshotId={id} options={options} brandName={bundle.brand.name} />
     </div>
   );
 }

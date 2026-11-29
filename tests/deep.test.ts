@@ -107,7 +107,7 @@ describe("deep audit", () => {
 
   it("a question where every answer was accurate gets 'No correction recommended'", async () => {
     const { bundle } = await deep("pricing_plans");
-    const { issue, action } = actionFor(bundle, /paid plan include.*matched your confirmed facts/);
+    const { issue, action } = actionFor(bundle, /plans? (of FlowOps )?include.*matched your confirmed facts/);
     expect(issue).toMatchObject({ kind: "accurate", evidenceStrength: "high" });
     expect(action.outcome).toBe("no_correction");
   });
