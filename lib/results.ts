@@ -87,11 +87,19 @@ function whyItMatters(kind: FindingKind, focusArea: FocusArea, ctx: { competitor
   }
 }
 
-export function buildSnapshotResults(bundle: SnapshotBundle): SnapshotResults {
+export type ResultsInput = Pick<SnapshotBundle, "runs" | "claims" | "gaps" | "facts" | "brand" | "extraction">;
+
+/**
+ * `promptFor` defaults to the prompt library; manually collected samples pass
+ * their own questions.
+ */
+export function buildSnapshotResults(
+  bundle: ResultsInput,
+  promptFor: (run: AuditRun) => Prompt = (r) => getPrompt(r.promptId),
+): SnapshotResults {
   const { runs, claims, gaps, facts, brand } = bundle;
   const competitors = brand?.competitors ?? [];
   const factById = new Map(facts.map((f) => [f.id, f]));
-  const promptFor = (r: AuditRun) => getPrompt(r.promptId);
 
   const answers: AnswerView[] = runs.map((run) => {
     const prompt = promptFor(run);

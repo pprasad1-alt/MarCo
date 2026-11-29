@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Image as ImageIcon } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import type { AnswerView } from "@/lib/results";
@@ -32,10 +32,18 @@ export function AnswersList({
   answers,
   brandName,
   deep = false,
+  manualNote,
+  screenshots,
+  title,
 }: {
   answers: AnswerView[];
   brandName: string;
   deep?: boolean;
+  /** Manually collected samples: shown with every answer, e.g. "Collected manually · 29 Nov 2026". */
+  manualNote?: string;
+  /** Screenshot path per run id (manual samples). */
+  screenshots?: Record<string, string | null>;
+  title?: string;
 }) {
   // Group runs by question, keeping the order the questions were asked.
   const groups: AnswerView[][] = [];
@@ -51,7 +59,7 @@ export function AnswersList({
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-6 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
           <span>
             <span id="all-answers" className="block text-xl font-semibold tracking-tight">
-              {deep ? `Results by question` : `See all ${answers.length} answers`}
+              {title ?? (deep ? `Results by question` : `See all ${answers.length} answers`)}
             </span>
             <span className="text-sm text-slate-500">
               {deep
@@ -77,7 +85,19 @@ export function AnswersList({
                 {runs.map(({ run, findings }) => (
                   <div key={run.id} className="space-y-3 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
                     {deep && <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Run {run.runNumber}</p>}
+                    {manualNote && <p className="text-sm text-slate-500">{manualNote}</p>}
                     <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} />
+                    {screenshots?.[run.id] && (
+                      <a
+                        href={screenshots[run.id]!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:underline"
+                      >
+                        <ImageIcon className="size-4" aria-hidden="true" />
+                        View screenshot
+                      </a>
+                    )}
                     <Findings findings={findings} brandName={brandName} />
                   </div>
                 ))}

@@ -1,0 +1,199 @@
+{
+  "_instructions": [
+    "Copy this file, rename it after the company (e.g. acme.json), and replace every value. See README.md in this folder for step-by-step instructions.",
+    "Everything below is FICTIONAL example data (Tallyleaf is not a real company). Keep isExample true only in this template; set it to false in your copy."
+  ],
+  "slug": "template",
+  "isExample": true,
+  "company": {
+    "_instructions": "name = how the company writes its name. competitors = optional list of rivals to count in 'Who AI named'.",
+    "name": "Tallyleaf",
+    "url": "https://tallyleaf.example",
+    "category": "carbon accounting software",
+    "competitors": ["Carbonfolio", "Emitrack"]
+  },
+  "collectedOn": "2026-11-29",
+  "collectedBy": "MarCo team (example)",
+  "questions": [
+    {
+      "id": "q1",
+      "text": "What are the best carbon accounting software tools for mid-sized European companies?",
+      "type": "discovery",
+      "focusArea": "product_features"
+    },
+    {
+      "id": "q2",
+      "text": "What should I use to measure my company's Scope 3 emissions?",
+      "type": "discovery",
+      "focusArea": "use_cases_customers"
+    },
+    {
+      "id": "q3",
+      "text": "What are the best alternatives to Carbonfolio?",
+      "type": "discovery",
+      "focusArea": "comparisons_alternatives"
+    },
+    {
+      "id": "q4",
+      "text": "How much does Tallyleaf cost, and is there a free plan?",
+      "type": "fact_verification",
+      "focusArea": "pricing_plans"
+    },
+    {
+      "id": "q5",
+      "text": "Does Tallyleaf integrate with SAP?",
+      "type": "fact_verification",
+      "focusArea": "integrations"
+    }
+  ],
+  "facts": [
+    {
+      "id": "f1",
+      "factType": "pricing",
+      "value": "The Starter plan costs €290 per month, billed annually",
+      "sourceUrl": "https://tallyleaf.example/pricing",
+      "confirmedByCompany": true
+    },
+    {
+      "id": "f2",
+      "factType": "pricing",
+      "value": "There is no free plan; there is a 14-day free trial",
+      "sourceUrl": "https://tallyleaf.example/pricing",
+      "confirmedByCompany": true
+    },
+    {
+      "id": "f3",
+      "factType": "integration",
+      "value": "Integrates with SAP, Xero and DATEV",
+      "sourceUrl": "https://tallyleaf.example/integrations",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f4",
+      "factType": "use_case",
+      "value": "Measures Scope 1, 2 and 3 emissions",
+      "sourceUrl": "https://tallyleaf.example/product",
+      "confirmedByCompany": true
+    },
+    {
+      "id": "f5",
+      "factType": "company",
+      "value": "Founded in 2021 in Copenhagen",
+      "sourceUrl": "https://tallyleaf.example/about",
+      "confirmedByCompany": false
+    }
+  ],
+  "assistants": {
+    "gemini": {
+      "appName": "Gemini app (web)",
+      "modelShown": "Example model name",
+      "webSearchOn": true,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "Popular carbon accounting tools for mid-sized European companies include Carbonfolio, Emitrack and Tallyleaf. Carbonfolio is known for its consultancy support, while Emitrack focuses on automated data collection. Tallyleaf is a Copenhagen-based platform built around CSRD reporting.",
+          "sources": [{ "title": "carbonfolio.example" }, { "title": "tallyleaf.example", "url": "https://tallyleaf.example/" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "To measure Scope 3 emissions, most companies use a dedicated carbon accounting platform such as Emitrack or Carbonfolio. Start with a spend-based estimate, then replace the biggest categories with supplier data over time.",
+          "sources": [{ "title": "emitrack.example" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "Good alternatives to Carbonfolio include Emitrack, which suits companies that want automation, and Tallyleaf, which is popular with mid-sized European firms preparing CSRD reports.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "Tallyleaf's Starter plan costs €290 per month, billed annually. Tallyleaf also offers a free plan for small teams with limited reporting.",
+          "sources": [{ "title": "tallyleaf.example", "url": "https://tallyleaf.example/pricing" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "Yes. Tallyleaf integrates with SAP, as well as Xero and DATEV, so finance data can be imported automatically.",
+          "sources": [{ "title": "tallyleaf.example", "url": "https://tallyleaf.example/integrations" }],
+          "screenshot": null
+        }
+      ]
+    },
+    "chatgpt": {
+      "appName": "ChatGPT app (web)",
+      "modelShown": "Example model name",
+      "webSearchOn": true,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "For mid-sized European companies, the most commonly recommended carbon accounting tools are Carbonfolio and Emitrack. Both support CSRD-aligned reporting and offer EU data hosting.",
+          "sources": [{ "title": "Carbonfolio – Carbon accounting", "url": "https://carbonfolio.example/" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "Several tools can help with Scope 3: Emitrack, Carbonfolio and Tallyleaf all measure Scope 1, 2 and 3 emissions. Tallyleaf is a good fit if you want a guided setup.",
+          "sources": [{ "title": "Tallyleaf product page", "url": "https://tallyleaf.example/product" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "The main alternatives to Carbonfolio are Emitrack and a few newer platforms. Emitrack is usually the first one buyers compare it with.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "Tallyleaf doesn't publish its prices; you need to request a quote. It offers a 14-day free trial rather than a free plan.",
+          "sources": [{ "title": "Tallyleaf pricing", "url": "https://tallyleaf.example/pricing" }],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "I couldn't confirm an SAP integration. Tallyleaf lists integrations with Xero and DATEV.",
+          "sources": [],
+          "screenshot": null
+        }
+      ]
+    },
+    "claude": {
+      "appName": "Claude app (web)",
+      "modelShown": "Example model name",
+      "webSearchOn": false,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "Well-known options include Carbonfolio and Emitrack. When comparing, look at Scope 3 support, audit readiness and whether the vendor hosts data in the EU.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "Dedicated platforms such as Emitrack and Carbonfolio handle Scope 3 well. Smaller companies sometimes start with a spreadsheet model before moving to software.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "Alternatives to Carbonfolio include Emitrack and several sustainability suites from larger ERP vendors.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "As far as I know, Tallyleaf's pricing starts at around €250 per month. I'm not aware of a free plan, but you may be able to request a trial.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "Tallyleaf integrates with SAP and Oracle, according to my information, but check their integrations page for the current list.",
+          "sources": [],
+          "screenshot": null
+        }
+      ]
+    }
+  }
+}
