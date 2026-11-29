@@ -89,6 +89,10 @@ export const Brand = z.object({
   name: z.string().min(1),
   category: z.string().min(1),
   competitors: z.array(z.string().min(1)),
+  /** Who the company sells to, in plain words, e.g. "mid-sized European companies". */
+  buyer: z.string().optional(),
+  /** 2 to 3 main use cases, e.g. "measuring Scope 3 emissions". */
+  useCases: z.array(z.string().min(1)).optional(),
   /** User id; null for anonymous free snapshots. */
   ownerId: Id.nullable(),
   createdAt: Timestamp,
@@ -126,11 +130,13 @@ export const Fact = z.object({
   confirmedAt: Timestamp.nullable(),
   /** The customer said this fact is wrong; it is never used to check claims. */
   rejected: z.boolean().optional(),
+  /** Short name of what the fact is about, e.g. "SAP", "Starter", "time tracking". Fills question slots. */
+  topic: z.string().max(60).nullable().optional(),
 });
 export type Fact = z.infer<typeof Fact>;
 
 /** Shape Gemini must return when extracting facts (before ids are assigned). */
-export const ExtractedFact = Fact.pick({ factType: true, value: true, sourceUrl: true });
+export const ExtractedFact = Fact.pick({ factType: true, value: true, sourceUrl: true, topic: true });
 export type ExtractedFact = z.infer<typeof ExtractedFact>;
 
 // ---------------------------------------------------------------------------
@@ -144,8 +150,25 @@ export const Prompt = z.object({
   /** e.g. "What are the best {category} tools for a 20-person startup?" */
   questionTemplate: z.string().min(1),
   version: z.number().int().min(1),
+  /**
+   * Version 2: wording used when a slot in questionTemplate can't be filled from
+   * the company's website (e.g. no competitors found). Uses only {brand} and {category}.
+   */
+  fallbackTemplate: z.string().min(1).optional(),
 });
 export type Prompt = z.infer<typeof Prompt>;
+
+/** A question exactly as it is (or will be) asked in an audit. Saved on the audit, reused by re-audits. */
+export const AuditQuestion = z.object({
+  promptId: Id,
+  promptVersion: z.number().int().min(1),
+  type: QuestionType,
+  focusArea: FocusArea,
+  text: z.string().trim().min(5).max(300),
+  /** True when the fallback wording was used because a slot couldn't be filled. */
+  usedFallback: z.boolean().default(false),
+});
+export type AuditQuestion = z.infer<typeof AuditQuestion>;
 
 // ---------------------------------------------------------------------------
 // audits and audit_runs
@@ -164,6 +187,8 @@ export const Audit = z.object({
   mode: Mode.optional(),
   /** Saved as a demo backup (replayable if live services fail), labelled "Saved result from [date]". */
   savedAsBackupAt: Timestamp.optional(),
+  /** Version 2 audits: the exact questions, filled from the company's website. Absent on older audits. */
+  questions: z.array(AuditQuestion).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
 
@@ -358,7 +383,7 @@ export const SnapshotProgress = z.object({
   step: SnapshotStep,
   /** Index of the next answer to get (asking) or classify (classifying). */
   index: z.number().int().min(0),
-  /** Total answers in this audit: 10 for a snapshot, 15 for a deep audit (5 questions x 3 runs). */
+  /** Total answers in this audit: 5 for a snapshot, 15 for a deep audit (5 questions x 3 runs). */
   totalQuestions: z.number().int().min(1),
   status: z.enum(["running", "failed", "done"]),
   /** Plain-language error shown with a "Try again" button. */

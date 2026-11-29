@@ -25,6 +25,27 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
           you confirmed.
         </p>
       </header>
+      {bundle.audit.questions && (
+        <section className="space-y-3 rounded-xl border p-4 sm:p-5" aria-labelledby="snapshot-questions">
+          <h2 id="snapshot-questions" className="font-semibold text-slate-900">
+            The questions we asked in your snapshot
+          </h2>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+            {bundle.audit.questions.map((q) => (
+              <li key={q.promptId}>
+                {q.text}{" "}
+                <span className="text-slate-500">
+                  ({q.type === "discovery" ? "doesn't name you" : "about your company"})
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-slate-500">
+            Next, you&apos;ll choose a focus area and see the 5 questions the deep audit will ask, written from the facts
+            you confirm here. You can edit them before it runs.
+          </p>
+        </section>
+      )}
       <FactReview
         brandId={bundle.brand.id}
         snapshotId={id}
@@ -32,7 +53,13 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
         returnTo={returnTo}
         profile={
           bundle.audit.mode && bundle.audit.mode !== "MOCK"
-            ? { name: bundle.brand.name, category: bundle.brand.category, competitors: bundle.brand.competitors }
+            ? {
+                name: bundle.brand.name,
+                category: bundle.brand.category,
+                competitors: bundle.brand.competitors,
+                buyer: bundle.brand.buyer,
+                useCases: bundle.brand.useCases,
+              }
             : undefined
         }
       />

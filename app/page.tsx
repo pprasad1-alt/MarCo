@@ -14,7 +14,7 @@ const STEPS = [
   {
     icon: MessagesSquare,
     title: "We ask AI your buyers' questions",
-    body: "Ten questions a buyer might ask Gemini, from “best tools for startups” to “how much does it cost?”",
+    body: "Five questions a buyer might ask Gemini, written for your market: three that don't name you, and two about your company.",
   },
   {
     icon: ShieldCheck,
@@ -74,10 +74,11 @@ export default function Home() {
 
           <p className="text-sm text-slate-600">
             Not ready to try your own site? {/* Plain link (no prefetch): opening it may start a sample run. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
             <a href="/sample" className="font-medium text-indigo-600 hover:underline">
               See a sample report
-            </a>{" "}
-            for FlowOps, a fictional company.
+            </a>
+            .
           </p>
 
           <Suspense>

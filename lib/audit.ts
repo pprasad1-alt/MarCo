@@ -3,11 +3,15 @@
  *
  * Runs ONE small step per call and saves progress after each, so:
  *  - each server request stays short (Vercel time limits),
- *  - the progress screen can show "Question X of 10",
+ *  - the progress screen can show "Question X of 5",
  *  - an error or reload resumes where it stopped instead of starting over.
  *
- * Snapshot:   reading -> facts -> asking (x10) -> classifying (x10) -> done
- * Deep audit: asking (5 questions x 3 runs = 15) -> classifying (x15) -> diagnosing -> done
+ * Snapshot:   reading -> facts -> asking (x5) -> classifying (1 batch of 5) -> done
+ * Deep audit: asking (5 questions x 3 runs = 15) -> classifying (3 batches of 5) -> diagnosing -> done
+ *
+ * Questions (version 2) are filled from the company's website and saved on the
+ * audit; re-audits reuse the exact saved text. Older audits without saved
+ * questions keep using the version 1 library.
  *
  * Failed calls retry once, then surface a plain-language error. Results are
  * never invented to fill a gap.
@@ -20,12 +24,34 @@ import { GEMINI_ERROR_MESSAGES, GeminiError } from "@/lib/gemini";
 import { TavilyError } from "@/lib/tavily";
 import { extractFacts, toUnconfirmedFacts } from "@/lib/facts";
 import { getMode, modeInfoFor, type ModeInfo } from "@/lib/mode";
-import { liveAnalysis, liveAnswer, type LiveAnswer } from "@/lib/live";
+import { liveAnalysisBatch, liveAnswer, type LiveAnswer } from "@/lib/live";
 import { MOCK_DEEP_AREAS, MOCK_ERROR_HOST, MOCK_FIXTURE, mockAnswerFor, mockDelay } from "@/lib/mock";
-import { DEEP_RUNS_PER_QUESTION, fillPrompt, getDeepPrompts, getPrompt, getSnapshotPrompts } from "@/lib/prompts";
+import {
+  buildQuestions,
+  checkEditedQuestion,
+  DEEP_PROMPT_IDS_V2,
+  DEEP_RUNS_PER_QUESTION,
+  fillPrompt,
+  getDeepPrompts,
+  getPrompt,
+  getSnapshotPrompts,
+  SNAPSHOT_PROMPT_IDS_V2,
+  type QuestionContext,
+} from "@/lib/prompts";
 import { readStore, updateStore, type StoreData } from "@/lib/store";
 import { validateUrl } from "@/lib/url";
-import { FOCUS_AREA_LABELS, type Audit, type AuditRun, type Brand, type Fact, type FocusArea, type Prompt, type SnapshotProgress } from "@/lib/types";
+import { FACT_TYPE_FOCUS } from "@/lib/findings";
+import {
+  FOCUS_AREA_LABELS,
+  type Audit,
+  type AuditQuestion,
+  type AuditRun,
+  type Brand,
+  type Fact,
+  type FocusArea,
+  type Prompt,
+  type SnapshotProgress,
+} from "@/lib/types";
 
 export type SnapshotStatus = Pick<SnapshotProgress, "auditId" | "step" | "index" | "totalQuestions" | "status" | "error" | "errorCode">;
 
@@ -66,6 +92,7 @@ export async function startSnapshot(
     name: live ? host.split(".")[0].replace(/^./, (c) => c.toUpperCase()) : MOCK_FIXTURE.brand.name,
     category: live ? "software" : MOCK_FIXTURE.brand.category,
     competitors: live ? [] : MOCK_FIXTURE.brand.competitors,
+    ...(live ? {} : { buyer: MOCK_FIXTURE.brand.buyer, useCases: MOCK_FIXTURE.brand.useCases }),
     ownerId: null,
     createdAt,
   };
@@ -77,7 +104,7 @@ export async function startSnapshot(
       auditId,
       step: "reading",
       index: 0,
-      totalQuestions: getSnapshotPrompts().length,
+      totalQuestions: SNAPSHOT_PROMPT_IDS_V2.length,
       status: "running",
       error: null,
       attempts: 0,
@@ -93,11 +120,56 @@ export async function inheritedMode(auditId: string, fallback: ModeInfo): Promis
   return stored ? modeInfoFor(stored) : fallback;
 }
 
+/** What the version 2 slots are filled from: the brand profile, plus (deep audits) its confirmed facts' topics. */
+export function questionContext(brand: Brand, facts: Fact[] = [], focusArea?: FocusArea): QuestionContext {
+  const confirmed = facts.filter((f) => f.confirmed && !f.rejected && f.topic && (!focusArea || FACT_TYPE_FOCUS[f.factType] === focusArea));
+  const topicsOf = (type: Fact["factType"]) => [...new Set(confirmed.filter((f) => f.factType === type).map((f) => f.topic!.trim()))];
+  return {
+    name: brand.name,
+    category: brand.category,
+    buyer: brand.buyer,
+    useCases: brand.useCases,
+    competitors: brand.competitors,
+    topics: { feature: topicsOf("product_feature"), integration: topicsOf("integration"), plan: topicsOf("pricing") },
+  };
+}
+
+/** The 5 deep audit questions for a focus area, filled from the profile and CONFIRMED facts. */
+export function deepQuestionsFor(brand: Brand, facts: Fact[], focusArea: FocusArea): AuditQuestion[] {
+  return buildQuestions(DEEP_PROMPT_IDS_V2[focusArea], questionContext(brand, facts, focusArea));
+}
+
+/**
+ * Applies the customer's edits to the planned questions. Only the wording can
+ * change (same question slots, same order); discovery questions must never
+ * name the brand.
+ */
+export function applyQuestionEdits(
+  planned: AuditQuestion[],
+  edits: { promptId: string; text: string }[] | undefined,
+  brandName: string,
+): { ok: true; questions: AuditQuestion[] } | { ok: false; error: string } {
+  if (!edits) return { ok: true, questions: planned };
+  if (edits.length !== planned.length || edits.some((e, i) => e.promptId !== planned[i].promptId)) {
+    return { ok: false, error: "The questions changed since this page loaded. Reload the page and try again." };
+  }
+  const questions = planned.map((q, i) => {
+    const text = edits[i].text.trim().replace(/\s+/g, " ");
+    return text === q.text ? q : { ...q, text };
+  });
+  for (const [i, q] of questions.entries()) {
+    const problem = checkEditedQuestion(q, brandName);
+    if (problem) return { ok: false, error: `Question ${i + 1}: ${problem}` };
+  }
+  return { ok: true, questions };
+}
+
 /** Starts a deep audit: 5 questions in one focus area, 3 fresh runs each. Needs reviewed facts. */
 export async function startDeepAudit(
   snapshotId: string,
   focusArea: FocusArea,
   requestedMode: ModeInfo = getMode(),
+  edits?: { promptId: string; text: string }[],
 ): Promise<{ ok: true; auditId: string } | { ok: false; error: string }> {
   const mode = await inheritedMode(snapshotId, requestedMode);
   if (mode.mode === "MOCK" && !MOCK_DEEP_AREAS.includes(focusArea)) {
@@ -113,8 +185,25 @@ export async function startDeepAudit(
     const brand = snapshot && data.brands.find((b) => b.id === snapshot.brandId);
     if (!snapshot || !brand) return { ok: false as const, error: "We couldn't find that snapshot. Please start a new one." };
     if (!brand.factsReviewedAt) return { ok: false as const, error: "Confirm your facts before running a deep audit." };
-    const total = getDeepPrompts(focusArea).length * DEEP_RUNS_PER_QUESTION;
-    data.audits.push({ id: auditId, brandId: brand.id, type: "deep", focusArea, baselineAuditId: null, createdAt, mode: mode.mode });
+    let planned: AuditQuestion[];
+    try {
+      planned = deepQuestionsFor(brand, data.facts.filter((f) => f.brandId === brand.id), focusArea);
+    } catch (err) {
+      return { ok: false as const, error: (err as Error).message };
+    }
+    const edited = applyQuestionEdits(planned, edits, brand.name);
+    if (!edited.ok) return edited;
+    const total = edited.questions.length * DEEP_RUNS_PER_QUESTION;
+    data.audits.push({
+      id: auditId,
+      brandId: brand.id,
+      type: "deep",
+      focusArea,
+      baselineAuditId: null,
+      createdAt,
+      mode: mode.mode,
+      questions: edited.questions,
+    });
     data.progress.push({ auditId, step: "asking", index: 0, totalQuestions: total, status: "running", error: null, attempts: 0, updatedAt: createdAt });
     return { ok: true as const, auditId };
   });
@@ -140,20 +229,44 @@ export async function startReAudit(
     }
     const done = data.progress.find((p) => p.auditId === baseline.id)?.status === "done";
     if (!done) return { ok: false as const, error: "Wait for the deep audit to finish before re-auditing." };
-    const total = getDeepPrompts(baseline.focusArea).length * DEEP_RUNS_PER_QUESTION;
-    data.audits.push({ id: newId, brandId: baseline.brandId, type: "re_audit", focusArea: baseline.focusArea, baselineAuditId: baseline.id, createdAt, mode: mode.mode });
+    // Exactly the same questions as the baseline, word for word.
+    const total = auditPlan(baseline).length;
+    data.audits.push({
+      id: newId,
+      brandId: baseline.brandId,
+      type: "re_audit",
+      focusArea: baseline.focusArea,
+      baselineAuditId: baseline.id,
+      createdAt,
+      mode: mode.mode,
+      ...(baseline.questions ? { questions: baseline.questions.map((q) => ({ ...q })) } : {}),
+    });
     data.progress.push({ auditId: newId, step: "asking", index: 0, totalQuestions: total, status: "running", error: null, attempts: 0, updatedAt: createdAt });
     return { ok: true as const, auditId: newId };
   });
 }
 
-/** Which question to ask, and which run of it, for each answer slot in an audit. */
-export function auditPlan(audit: Pick<Audit, "type" | "focusArea">): { prompt: Prompt; runNumber: number }[] {
+/**
+ * Which question to ask, and which run of it, for each answer slot in an audit.
+ * `text` is the saved question (version 2); older audits fill version 1 templates.
+ */
+export function auditPlan(
+  audit: Pick<Audit, "type" | "focusArea" | "questions">,
+): { prompt: Prompt; runNumber: number; text?: string }[] {
+  const runs = audit.type === "snapshot" ? 1 : DEEP_RUNS_PER_QUESTION;
+  if (audit.questions?.length) {
+    return audit.questions.flatMap((q) =>
+      Array.from({ length: runs }, (_, i) => ({ prompt: getPrompt(q.promptId), runNumber: i + 1, text: q.text })),
+    );
+  }
   if (audit.type === "snapshot" || !audit.focusArea) return getSnapshotPrompts().map((prompt) => ({ prompt, runNumber: 1 }));
   return getDeepPrompts(audit.focusArea).flatMap((prompt) =>
     Array.from({ length: DEEP_RUNS_PER_QUESTION }, (_, i) => ({ prompt, runNumber: i + 1 })),
   );
 }
+
+/** Answers read per analysis call: a snapshot's 5 answers in one call, a deep audit's 15 in three. */
+export const ANALYSIS_BATCH_SIZE = 5;
 
 // ---------------------------------------------------------------------------
 // Asking the AI (mock now; Gemini later, same return type)
@@ -193,20 +306,28 @@ function mockAnalysis(promptId: string, runNumber: number, brandId: string, isRe
   });
 }
 
-async function analyzeAnswer(
-  run: AuditRun,
-  prompt: Prompt,
+/** Reads a batch of answers: one Gemini call for the whole batch (live), or the fixture (mock). */
+async function analyzeBatch(
+  runs: AuditRun[],
   mode: ModeInfo,
   brandId: string,
   isReaudit: boolean,
   live: { brandName: string; facts: Fact[] },
-): Promise<AnswerAnalysis> {
+): Promise<Record<string, AnswerAnalysis>> {
   if (mode.mode !== "MOCK") {
-    return liveAnalysis({ question: run.promptText, answer: run.answer ?? "", brandName: live.brandName, facts: live.facts });
+    return liveAnalysisBatch({
+      brandName: live.brandName,
+      facts: live.facts,
+      items: runs.map((r) => ({ id: r.id, question: r.promptText, answer: r.answer ?? "" })),
+    });
   }
-  const analysis = mockAnalysis(prompt.id, run.runNumber, brandId, isReaudit);
-  if (!analysis) throw new Error(`No mock analysis for question ${prompt.id}.`);
-  return analysis;
+  const out: Record<string, AnswerAnalysis> = {};
+  for (const run of runs) {
+    const analysis = mockAnalysis(run.promptId, run.runNumber, brandId, isReaudit);
+    if (!analysis) throw new Error(`No mock analysis for question ${run.promptId}.`);
+    out[run.id] = analysis;
+  }
+  return out;
 }
 
 /**
@@ -299,14 +420,19 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
             b.name = extracted.profile.name;
             b.category = extracted.profile.category;
             b.competitors = extracted.profile.competitors.slice(0, 3);
+            b.buyer = extracted.profile.buyer || undefined;
+            b.useCases = extracted.profile.useCases.slice(0, 3);
           }
+          // The snapshot's 5 questions, filled from the profile and saved with the audit.
+          const a = data.audits.find((x) => x.id === auditId);
+          if (a && b && !a.questions) a.questions = buildQuestions(SNAPSHOT_PROMPT_IDS_V2, questionContext(b));
           p.step = "asking";
           p.index = 0;
         };
       }
       case "asking": {
-        const { prompt, runNumber } = plan[progress.index];
-        const promptText = fillPrompt(prompt, brand);
+        const { prompt, runNumber, text } = plan[progress.index];
+        const promptText = text ?? fillPrompt(prompt, brand);
         // Every run is a fresh call: audit answers are never cached.
         const result = await askAI(prompt, promptText, {
           mode,
@@ -345,29 +471,35 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
         };
       }
       case "classifying": {
-        const run = snapshot.runs[progress.index];
-        if (!run) throw new Error("An AI answer is missing, so it can't be classified.");
-        const prompt = getPrompt(run.promptId);
-        const analysis = await analyzeAnswer(run, prompt, mode, brand.id, audit.type === "re_audit", {
+        // Read up to 5 answers in one call, then apply the labelling rules to each.
+        const batch = snapshot.runs.slice(progress.index, progress.index + ANALYSIS_BATCH_SIZE);
+        if (batch.length === 0) throw new Error("An AI answer is missing, so it can't be classified.");
+        const analyses = await analyzeBatch(batch, mode, brand.id, audit.type === "re_audit", {
           brandName: brand.name,
           facts: snapshot.facts,
         });
-        const { claims, gaps } = classifyAnswer({
-          run,
-          prompt,
-          brandName: brand.name,
-          facts: snapshot.facts,
-          analysis,
-          // Snapshots run before fact review, so their findings stay "potential".
-          factsReviewed: isSnapshot ? false : Boolean(brand.factsReviewedAt),
+        const labelled = batch.map((run) => {
+          const analysis = analyses[run.id];
+          const { claims, gaps } = classifyAnswer({
+            run,
+            prompt: getPrompt(run.promptId),
+            brandName: brand.name,
+            facts: snapshot.facts,
+            analysis,
+            // Snapshots run before fact review, so their findings stay "potential".
+            factsReviewed: isSnapshot ? false : Boolean(brand.factsReviewedAt),
+          });
+          return { run, analysis, claims, gaps };
         });
         return (data, p) => {
-          data.claims = data.claims.filter((c) => c.auditRunId !== run.id).concat(claims);
-          data.gaps = data.gaps.filter((g) => g.auditRunId !== run.id).concat(gaps);
-          // Keep the analysis so labels can be re-applied if the customer's facts change.
-          const stored = data.auditRuns.find((r) => r.id === run.id);
-          if (stored) stored.analysis = analysis;
-          p.index += 1;
+          for (const { run, analysis, claims, gaps } of labelled) {
+            data.claims = data.claims.filter((c) => c.auditRunId !== run.id).concat(claims);
+            data.gaps = data.gaps.filter((g) => g.auditRunId !== run.id).concat(gaps);
+            // Keep the analysis so labels can be re-applied if the customer's facts change.
+            const stored = data.auditRuns.find((r) => r.id === run.id);
+            if (stored) stored.analysis = analysis;
+          }
+          p.index += batch.length;
           if (p.index >= snapshot.runs.length) {
             p.index = 0;
             if (isSnapshot) {

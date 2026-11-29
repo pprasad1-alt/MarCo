@@ -120,7 +120,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
         ? `Question ${i + 1} of ${status.totalQuestions}`
         : `Question ${Math.floor(i / runsPerQuestion) + 1} of ${status.totalQuestions / runsPerQuestion} · run ${(i % runsPerQuestion) + 1} of ${runsPerQuestion}`
       : status.step === "classifying"
-        ? `Answer ${i + 1} of ${status.totalQuestions}`
+        ? `Answers ${i + 1}–${Math.min(i + 5, status.totalQuestions)} of ${status.totalQuestions}`
         : null;
   const pct = percent(status, steps);
   const failed = status.status === "failed";

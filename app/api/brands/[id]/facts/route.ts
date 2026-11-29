@@ -33,6 +33,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/brands/[id]
       brand.name = parsed.data.profile.name;
       brand.category = parsed.data.profile.category;
       brand.competitors = parsed.data.profile.competitors;
+      if (parsed.data.profile.buyer !== undefined) brand.buyer = parsed.data.profile.buyer || undefined;
+      if (parsed.data.profile.useCases !== undefined) brand.useCases = parsed.data.profile.useCases;
     }
     const reopened = reopenDraftsForChangedFacts(data, id, changed);
     // Snapshot findings are re-labelled against the facts as they are now.

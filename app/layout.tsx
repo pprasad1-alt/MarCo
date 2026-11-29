@@ -37,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <nav aria-label="Main" className="text-sm">
               {/* Plain link (no prefetch): opening it may start a sample run. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
               <a href="/sample" className="font-medium text-slate-600 hover:text-indigo-600">
                 Sample report
               </a>

@@ -39,6 +39,11 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         <p className="text-sm text-slate-500">
           Based on {runs.length} AI answers · <LocalDate iso={bundle.audit.createdAt} />
         </p>
+        {runs.length === 5 && (
+          <p className="text-sm text-slate-600">
+            A quick 5-question sample. The deep audit asks each question 3 times for a steadier picture.
+          </p>
+        )}
         {isMock ? (
           <SampleNote>
             Sample results for {brand.name}, a fictional company. You entered{" "}
@@ -99,8 +104,8 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           </div>
         ) : (
           <p className="rounded-xl border p-6 text-slate-600">
-            No potential issues showed up in this sample of answers. That&apos;s a good sign, but a sample of 10 answers
-            can miss things; the full audit checks more.
+            No potential issues showed up in this sample of answers. That&apos;s a good sign, but a sample of {runs.length}{" "}
+            answers can miss things; the deep audit checks more.
           </p>
         )}
       </section>
