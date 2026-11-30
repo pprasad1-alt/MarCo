@@ -1,15 +1,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* "on-hero:" styles apply to the site header (and things inside it) only on a page with a navy hero
-   under a transparent header (the landing page). The footer's logo is never affected. */
-@custom-variant on-hero {
-  body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header & {
-    @slot;
-  }
-  body:has([data-dark-header]:not([style*="none"]):not([hidden])) &.site-header {
-    @slot;
-  }
+/* The site header on the landing page: dark, with white logo text and links, over the navy hero.
+   Plain CSS (not a Tailwind variant) so a stale build cache can't leave a dark header with dark text.
+   It ignores the hidden copy of the landing page that Next.js keeps after you navigate away. */
+body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header {
+  background-color: rgb(2 6 23 / 0.95);
+  border-color: rgb(255 255 255 / 0.1);
+}
+body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .site-logo-text {
+  color: #fff;
+}
+body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .site-nav-link {
+  color: var(--color-slate-100);
+}
+body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .site-nav-link:hover {
+  color: #fff;
+  background-color: rgb(255 255 255 / 0.1);
 }
 
 /*

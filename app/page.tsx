@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { landingData, type LandingExample, type LandingProof } from "@/lib/landing";
 import { accountsOn } from "@/lib/accounts";
-import { AUDIENCE, faq, freeOffer, JOURNEY_STRIP, SITE_DESCRIPTION, SITE_NAME, siteUrl, WHY_NOW, WONT_DO } from "@/lib/site";
+import { TAGLINE, HOME_TITLE, AUDIENCE, faq, freeOffer, JOURNEY_STRIP, SITE_DESCRIPTION, SITE_NAME, siteUrl, WHY_NOW, WONT_DO } from "@/lib/site";
 
 const STEPS = [
   {
@@ -163,7 +163,7 @@ function ProofStrip({ proof, company }: { proof: LandingProof; company: string }
 }
 
 export const metadata: Metadata = {
-  title: "MarCo: see how AI describes your company",
+  title: HOME_TITLE,
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
 };
@@ -172,7 +172,7 @@ export const metadata: Metadata = {
 function jsonLd(accounts: boolean): string {
   const base = siteUrl();
   const data = [
-    { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: base, logo: `${base}/brand/marco-mark@2x.png`, description: SITE_DESCRIPTION },
+    { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, slogan: TAGLINE, url: base, logo: `${base}/brand/marco-mark@2x.png`, description: SITE_DESCRIPTION },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
@@ -212,7 +212,7 @@ export default function Home() {
             </p>
             <div className="space-y-5">
               <h1 id="hero-title" className="text-[40px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-5xl lg:text-[56px]">
-                See how AI represents your brand. <span className="text-indigo-300">Know what to improve.</span>
+                See what AI says about you. <span className="text-indigo-300">Fix what&apos;s wrong.</span>
               </h1>
               <p className="max-w-xl text-lg text-slate-300">
                 MarCo asks AI assistants the questions your buyers ask, then shows what they get right, what they get
