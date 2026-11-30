@@ -8,8 +8,24 @@ export type JourneyStep = (typeof JOURNEY)[number];
  * Where the customer is in MarCo's flow. Phones get a compact "Step 3 of 5"
  * line with a segmented bar; wider screens show every step's name.
  */
-export function JourneySteps({ current }: { current: JourneyStep }) {
+export function JourneySteps({ current, compact = false }: { current: JourneyStep; compact?: boolean }) {
   const idx = JOURNEY.indexOf(current);
+  if (compact) {
+    // One quiet line on every screen size (reports put the title first).
+    return (
+      <nav aria-label="Your progress" className="flex items-center gap-3 text-sm text-slate-500 print:hidden">
+        <span>
+          Step {idx + 1} of {JOURNEY.length} · <span className="font-medium text-slate-700">{current}</span>
+          {idx < JOURNEY.length - 1 && <> · next: {JOURNEY[idx + 1]}</>}
+        </span>
+        <span className="flex w-24 gap-1" aria-hidden="true">
+          {JOURNEY.map((s, i) => (
+            <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-indigo-600" : "bg-slate-200")} />
+          ))}
+        </span>
+      </nav>
+    );
+  }
   return (
     <nav aria-label="Your progress" className="space-y-2">
       <p className="text-sm text-slate-600 sm:hidden">
