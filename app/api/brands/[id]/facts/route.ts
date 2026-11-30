@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { applyFactReview, FactReview } from "@/lib/facts";
 import { reopenDraftsForChangedFacts } from "@/lib/actions";
 import { reclassifySnapshots } from "@/lib/audit";
+import { guardRoute } from "@/lib/guard";
 import { updateStore } from "@/lib/store";
 
 /** Saves the customer's fact review: confirm, edit or reject each fact. */
 export async function POST(request: Request, ctx: RouteContext<"/api/brands/[id]/facts">) {
   const { id } = await ctx.params;
+  const guard = await guardRoute(request, { brandId: id }, "write");
+  if (!guard.ok) return guard.response;
   const parsed = FactReview.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Something in the form isn't right." }, { status: 400 });

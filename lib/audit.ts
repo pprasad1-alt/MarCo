@@ -21,6 +21,8 @@ import { AnswerAnalysis, classifyAnswer } from "@/lib/classify";
 import { diagnose } from "@/lib/diagnose";
 import { extractWebsite, NotConnectedError, ThinSiteError } from "@/lib/extract";
 import { GEMINI_ERROR_MESSAGES, GeminiError } from "@/lib/gemini";
+import { errorKind, log } from "@/lib/log";
+import { MIN_CALL_MS, runWithStepContext, STEP_BUDGET_MS, stepUsage, timeLeft, WaitAndRetry } from "@/lib/step-context";
 import { TavilyError } from "@/lib/tavily";
 import { extractFacts, toUnconfirmedFacts } from "@/lib/facts";
 import { getMode, modeInfoFor, type ModeInfo } from "@/lib/mode";
@@ -53,7 +55,11 @@ import {
   type SnapshotProgress,
 } from "@/lib/types";
 
-export type SnapshotStatus = Pick<SnapshotProgress, "auditId" | "step" | "index" | "totalQuestions" | "status" | "error" | "errorCode">;
+export type SnapshotStatus = Pick<SnapshotProgress, "auditId" | "step" | "index" | "totalQuestions" | "status" | "error" | "errorCode"> & {
+  /** When status is "waiting": seconds until the browser should call the step again. */
+  waitSeconds?: number;
+  waitReason?: "rate_limit" | "time_budget";
+};
 
 export class SnapshotNotFoundError extends Error {}
 
@@ -63,8 +69,14 @@ function now(): string {
 
 function toStatus(p: SnapshotProgress): SnapshotStatus {
   const { auditId, step, index, totalQuestions, status, error, errorCode } = p;
-  return { auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null };
+  const base = { auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null };
+  if (status !== "waiting") return base;
+  const ms = p.retryAt ? new Date(p.retryAt).getTime() - Date.now() : 0;
+  return { ...base, waitSeconds: Math.max(1, Math.ceil(ms / 1000)), waitReason: p.waitReason ?? "rate_limit" };
 }
+
+/** Rate-limit waits in a row before MarCo stops and shows an error instead. */
+export const MAX_WAITS_IN_A_ROW = 6;
 
 // ---------------------------------------------------------------------------
 // Start
@@ -74,6 +86,7 @@ function toStatus(p: SnapshotProgress): SnapshotStatus {
 export async function startSnapshot(
   inputUrl: string,
   mode: ModeInfo = getMode(),
+  owner: { ownerId?: string | null; ownerTokenHash?: string | null; visibility?: "private" | "public" } = {},
 ): Promise<{ ok: true; auditId: string; brandId: string } | { ok: false; error: string }> {
   const checked = validateUrl(inputUrl);
   if (!checked.ok) return checked;
@@ -93,7 +106,9 @@ export async function startSnapshot(
     category: live ? "software" : MOCK_FIXTURE.brand.category,
     competitors: live ? [] : MOCK_FIXTURE.brand.competitors,
     ...(live ? {} : { buyer: MOCK_FIXTURE.brand.buyer, useCases: MOCK_FIXTURE.brand.useCases }),
-    ownerId: null,
+    ownerId: owner.ownerId ?? null,
+    ownerTokenHash: owner.ownerId ? null : (owner.ownerTokenHash ?? null),
+    visibility: owner.visibility ?? "private",
     createdAt,
   };
 
@@ -292,6 +307,7 @@ async function askAI(
     groundingSettings: {},
     generationSettings: {},
     groundingMetadata: null,
+    usageMetadata: null,
   };
 }
 
@@ -392,6 +408,10 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
   // An audit keeps the mode it started in (e.g. the mock sample report stays mock when keys are added).
   const mode = audit.mode ? modeInfoFor(audit.mode) : requestedMode;
   if (progress.status === "done") return toStatus(progress);
+  // Called before a rate-limit wait is over (e.g. a reload): just say how long is left.
+  if (progress.status === "waiting" && progress.retryAt && new Date(progress.retryAt).getTime() - Date.now() > 1000) {
+    return toStatus(progress);
+  }
 
   const plan = auditPlan(audit);
   const isSnapshot = audit.type === "snapshot";
@@ -455,6 +475,7 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
           groundingSettings: result.groundingSettings,
           generationSettings: result.generationSettings,
           groundingMetadata: result.groundingMetadata,
+          usageMetadata: result.usageMetadata,
           timestamp: now(),
           answer: result.answer,
           rawCitations: result.citations,
@@ -539,37 +560,70 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
     }
   };
 
-  let apply: Apply | null = null;
-  let failure: unknown = null;
-  for (let attempt = 0; attempt < 2 && !apply; attempt++) {
-    try {
-      apply = await work();
-    } catch (err) {
-      failure = err;
-      // Live calls already retried busy/slow responses inside; a second round won't help.
-      if (err instanceof NotConnectedError || err instanceof GeminiError || err instanceof TavilyError || err instanceof ThinSiteError) break;
+  // The work runs inside a time budget, so the request ends well before Vercel's 60-second limit.
+  const outcome = await runWithStepContext(STEP_BUDGET_MS, async () => {
+    let apply: Apply | null = null;
+    let failure: unknown = null;
+    for (let attempt = 0; attempt < 2 && !apply; attempt++) {
+      try {
+        apply = await work();
+      } catch (err) {
+        failure = err;
+        if (err instanceof WaitAndRetry) break;
+        // Live calls already retried busy/slow responses inside; a second round won't help.
+        if (err instanceof NotConnectedError || err instanceof GeminiError || err instanceof TavilyError || err instanceof ThinSiteError) break;
+        if (timeLeft() < MIN_CALL_MS) break;
+      }
     }
-  }
+    return { apply, failure, usage: stepUsage() };
+  });
+  const { apply, failure } = outcome;
+  const step = progress.step;
+  const answerRunId = step === "asking" ? `${auditId}-r${progress.index + 1}` : null;
 
   return updateStore({ auditId }, (data) => {
-    const { progress: p } = load(data, auditId);
+    const { progress: p, audit: a } = load(data, auditId);
+    // Cost logging: every call made in this step, whether or not the step finished.
+    if (outcome.usage.length) {
+      const at = now();
+      a.usage = [
+        ...(a.usage ?? []),
+        ...outcome.usage.map((u) => ({ ...u, step, at, ...(u.purpose === "answer" && answerRunId ? { runId: answerRunId } : {}) })),
+      ];
+    }
     if (apply) {
       apply(data, p);
       if (p.status !== "done") p.status = "running";
       p.error = null;
       p.errorCode = null;
       p.attempts = 0;
+      p.waits = 0;
+      p.retryAt = null;
+    } else if (failure instanceof WaitAndRetry && (p.waits ?? 0) < MAX_WAITS_IN_A_ROW) {
+      // Progress is kept; the browser calls again after the wait.
+      p.status = "waiting";
+      p.waits = (p.waits ?? 0) + 1;
+      p.retryAt = new Date(Date.now() + failure.waitMs).toISOString();
+      p.waitReason = failure.reason;
+      p.error = null;
+      p.errorCode = null;
+      log.warn({ event: "step_waiting", auditId, step, kind: failure.reason, waitSeconds: Math.ceil(failure.waitMs / 1000) });
     } else {
       p.status = "failed";
       p.attempts += 1;
-      p.error = friendlyError(failure);
+      p.waits = 0;
+      p.retryAt = null;
+      p.error =
+        failure instanceof WaitAndRetry
+          ? GEMINI_ERROR_MESSAGES[failure.reason === "rate_limit" ? "quota" : "timeout"]
+          : friendlyError(failure);
       p.errorCode =
         failure instanceof GeminiError && failure.kind === "grounding_unavailable"
           ? "grounding_unavailable"
           : failure instanceof ThinSiteError
             ? "thin_site"
             : null;
-      if (failure) console.error(`audit ${auditId} step ${p.step} failed:`, failure);
+      if (failure) log.error({ event: "step_failed", auditId, step, kind: errorKind(failure), message: (failure as Error).message });
     }
     p.updatedAt = now();
     return toStatus(p);

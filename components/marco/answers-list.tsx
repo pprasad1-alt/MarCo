@@ -1,15 +1,20 @@
 import { ChevronDown, Image as ImageIcon } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
+import { FindingFeedback } from "@/components/marco/finding-feedback";
 import type { AnswerView } from "@/lib/results";
+import type { FeedbackReason } from "@/lib/types";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 
-function Findings({ findings, brandName }: { findings: AnswerView["findings"]; brandName: string }) {
+type FeedbackProps = { auditId: string; byFinding: Record<string, { verdict: "yes" | "no"; reason: FeedbackReason | null }> };
+
+function Findings({ findings, brandName, feedback }: { findings: AnswerView["findings"]; brandName: string; feedback?: FeedbackProps }) {
   if (findings.length === 0) return <p className="text-sm text-slate-500">No findings for this answer.</p>;
   return (
     <ul className="space-y-2">
       {findings.map((f) => (
-        <li key={f.id} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
+        <li key={f.id} className="space-y-1.5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
           <FindingBadge kind={f.kind} potential={f.potential} className="self-start" />
           <span className="text-sm text-slate-700">
             {f.kind === "visibility_gap"
@@ -18,6 +23,8 @@ function Findings({ findings, brandName }: { findings: AnswerView["findings"]; b
                 ? `Left out: ${f.fact?.value ?? "a relevant fact"}.`
                 : `“${f.quote}”`}
           </span>
+          </div>
+          {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
         </li>
       ))}
     </ul>
@@ -35,6 +42,7 @@ export function AnswersList({
   manualNote,
   screenshots,
   title,
+  feedback,
 }: {
   answers: AnswerView[];
   brandName: string;
@@ -44,6 +52,8 @@ export function AnswersList({
   /** Screenshot path per run id (manual samples). */
   screenshots?: Record<string, string | null>;
   title?: string;
+  /** Show "Is this finding right?" on every finding (signed-in owners only). */
+  feedback?: FeedbackProps;
 }) {
   // Group runs by question, keeping the order the questions were asked.
   const groups: AnswerView[][] = [];
@@ -98,7 +108,7 @@ export function AnswersList({
                         View screenshot
                       </a>
                     )}
-                    <Findings findings={findings} brandName={brandName} />
+                    <Findings findings={findings} brandName={brandName} feedback={feedback} />
                   </div>
                 ))}
               </li>

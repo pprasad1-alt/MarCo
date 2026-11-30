@@ -3,11 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { SnapshotProgress } from "@/components/marco/snapshot-progress";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { getSnapshotBundle } from "@/lib/store";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Running your snapshot · MarCo" };
 
 export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[id]">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "read", `/snapshot/${id}`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.progress || !bundle.brand) notFound();
   if (bundle.progress.status === "done") redirect(`/snapshot/${id}/results`);

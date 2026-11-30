@@ -15,7 +15,11 @@
  *  - Until facts are confirmed, every finding is "potential".
  *  - Citations play no part in the label: no citations = "citation evidence
  *    unavailable", never "inaccurate".
+ *  - Number double check (lib/numbers.ts): a "contradiction" whose numbers actually
+ *    match the fact ("$49" vs "$49 per month") is never called inaccurate; it becomes
+ *    unverifiable and is flagged "needs verification".
  */
+import { compareNumbers } from "@/lib/numbers";
 import { mentionsBrand } from "@/lib/prompts";
 import { AnswerAnalysis, type AuditRun, type Claim, type Fact, type Gap, type Prompt } from "@/lib/types";
 
@@ -54,14 +58,19 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
   const claims: Claim[] = analysis.claims.map((c, i) => {
     const fact = c.factId ? factById.get(c.factId) : undefined;
     let label: Claim["label"];
+    let needsVerification = false;
     if (!fact || c.relation === "none") {
       label = "unverifiable"; // nothing to check it against
     } else if (c.relation === "supports") {
       label = "accurate";
+    } else if (compareNumbers(c.excerpt, fact.value) === "match") {
+      // The reading said "contradicts", but the numbers agree: don't accuse; ask for a human check.
+      label = "unverifiable";
+      needsVerification = true;
     } else {
       label = "inaccurate"; // contradicts a fact: shown as "Potential inaccuracy" until confirmed
     }
-    const matched = label === "unverifiable" ? undefined : fact;
+    const matched = label === "unverifiable" && !needsVerification ? undefined : fact;
     return {
       id: `${run.id}-c${i + 1}`,
       auditRunId: run.id,
@@ -71,6 +80,7 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
       matchedFactId: matched?.id ?? null,
       matchedFactVersion: matched?.version ?? null,
       verifiedSourceUrl: matched?.confirmed ? matched.sourceUrl : null,
+      ...(needsVerification ? { needsVerification: true } : {}),
     };
   });
 

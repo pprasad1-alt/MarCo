@@ -31,6 +31,7 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
   const [selected, setSelected] = useState<FocusArea | null>(firstAvailable);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [capReached, setCapReached] = useState(false);
   // The customer's wording, per focus area (starts as MarCo's suggestion).
   const [edits, setEdits] = useState<Partial<Record<FocusArea, string[]>>>({});
   const planned = options.find((o) => o.area === selected)?.questions ?? [];
@@ -59,6 +60,7 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
         }),
       });
       const body = await res.json().catch(() => ({}));
+      setCapReached(Boolean(body.capReached));
       if (!res.ok || !body.auditId) throw new Error(body.error ?? "We couldn't start the deep audit. Please try again.");
       router.push(`/audit/${body.auditId}`);
     } catch (err) {
@@ -168,7 +170,18 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-sm text-red-700">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span>
+            {error}
+            {capReached && (
+              <>
+                {" "}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
+                <a href="/sample" className="font-medium text-indigo-600 underline-offset-4 hover:underline">
+            See the sample report
+          </a>
+              </>
+            )}
+          </span>
         </p>
       )}
 

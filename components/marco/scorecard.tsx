@@ -22,12 +22,15 @@ const GROUPS: { title: string; description: string; ids: string[] }[] = [
 /** Who was named in discovery answers, one row each, with the brand on the same list. */
 export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
   if (rows.length === 0) return null;
-  const total = rows[0].total;
+  const total = rows.find((r) => r.isBrand)?.total ?? rows[0].total;
   return (
     <div className="space-y-3 rounded-xl border bg-card p-6">
       <div>
         <h4 className="text-sm font-medium text-slate-600">Who AI named</h4>
-        <p className="text-sm text-slate-500">In {total} discovery answers that don&apos;t name you.</p>
+        <p className="text-sm text-slate-500">
+          In {total} discovery answers that don&apos;t name you. A competitor named in the question itself isn&apos;t
+          counted for that answer.
+        </p>
       </div>
       <ul className="space-y-2">
         {rows.map((r) => (

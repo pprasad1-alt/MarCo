@@ -13,12 +13,20 @@ import { LocalDate } from "@/components/marco/local-date";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
+import { CostSummaryBox } from "@/components/marco/cost-summary";
+import { ShareButton } from "@/components/marco/share-button";
+import { feedbackByFinding } from "@/lib/feedback";
+import { MOCK_FIXTURE } from "@/lib/mock";
 import { getSnapshotBundle } from "@/lib/store";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Your free snapshot · MarCo" };
 
 export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[id]/results">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "read", `/snapshot/${id}/results`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const debug = (await props.searchParams).debug === "1";
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.brand) notFound();
@@ -27,6 +35,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
   const { brand, runs } = bundle;
   const reviewed = Boolean(brand.factsReviewedAt);
   const results = buildSnapshotResults(bundle);
+  // "Is this finding right?": for the signed-in owner (or an admin), not on shared samples.
+  const canFeedback = Boolean(guard.viewer.user && (brand.ownerId === guard.viewer.user.id || guard.viewer.admin) && brand.visibility !== "public");
+  const feedbackMap = canFeedback ? await feedbackByFinding(id, guard.viewer.user!.id) : {};
   // Label by the mode that actually produced these answers.
   const isMock = runs.some((r) => r.mode === "MOCK");
 
@@ -53,7 +64,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           <AuditModeNote mode={bundle.audit.mode} brandName={brand.name} />
         )}
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
+        {guard.viewer.user && brand.ownerId === guard.viewer.user.id && <ShareButton auditId={id} />}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(bundle.audit.savedAsBackupAt)} />}
+        {debug && <CostSummaryBox usage={bundle.audit.usage} />}
         {reviewed ? (
           <p
             role="status"
@@ -99,7 +112,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} />
+              <FindingCard key={f.id} finding={f} feedback={canFeedback ? { auditId: id, initial: feedbackMap[f.id] } : undefined} />
             ))}
           </div>
         ) : (
@@ -110,7 +123,11 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         )}
       </section>
 
-      <AnswersList answers={results.answers} brandName={brand.name} />
+      <AnswersList
+        answers={results.answers}
+        brandName={brand.name}
+        feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
+      />
 
       <section className="space-y-4 rounded-xl border bg-slate-50 p-6">
         <div className="space-y-1">
@@ -120,11 +137,35 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
             can review and publish yourself.
           </p>
         </div>
-        <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
-          <Link href={`/signup?snapshot=${encodeURIComponent(id)}`}>
-            Create a free account to see the full audit and get your first correction
-          </Link>
-        </Button>
+        {guard.brand.visibility === "public" ? (
+          <>
+            <p className="text-sm text-slate-500">
+              This sample is shared and read-only. Try the rest of the flow on your own copy of it, or run a snapshot
+              of your own company.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {brand.url === MOCK_FIXTURE.brand.url && (
+                <Button asChild size="lg">
+                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- starts a private copy; not prefetched */}
+                  <a href="/sample/flowops/start">Try the full flow with this sample</a>
+                </Button>
+              )}
+              <Button asChild size="lg" variant="outline">
+                <Link href="/">Run your own free snapshot</Link>
+              </Button>
+            </div>
+          </>
+        ) : guard.viewer.user ? (
+          <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
+            <Link href={`/snapshot/${id}/facts`}>Continue: confirm your facts</Link>
+          </Button>
+        ) : (
+          <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
+            <Link href={`/signin?next=${encodeURIComponent(`/snapshot/${id}/facts`)}`}>
+              Create a free account to see the full audit and get your first correction
+            </Link>
+          </Button>
+        )}
       </section>
     </div>
   );

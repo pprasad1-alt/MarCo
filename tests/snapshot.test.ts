@@ -77,7 +77,7 @@ describe("mock snapshot, end to end", () => {
     expect(byId["unaided-mention"]).toMatchObject({ count: 1, total: 3 });
     // Per competitor, with the brand on the same list.
     expect(results.competitors.map((c) => `${c.name} ${c.count}/${c.total}`)).toEqual([
-      "Asana 3/3",
+      "Asana 2/2", // the "alternatives to Asana" question doesn't count for Asana
       "ClickUp 3/3",
       "Monday.com 3/3",
       "FlowOps 1/3",

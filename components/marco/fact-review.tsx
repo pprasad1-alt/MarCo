@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { FACT_TYPE_LABELS } from "@/lib/findings";
 import { cn } from "@/lib/utils";
 import type { Fact } from "@/lib/types";
+import { AddFactForm } from "@/components/marco/add-fact-form";
 
 type Decision = "confirm" | "reject" | "skip";
 type Row = { fact: Fact; decision: Decision; value: string; editing: boolean };
 
-function safeHref(url: string): string | null {
+function safeHref(url: string | null | undefined): string | null {
+  if (!url) return null;
   try {
     const u = new URL(url);
     return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
@@ -103,9 +105,17 @@ export function FactReview({
     }
   }
 
+  const addRow = (fact: Fact) => setRows((rs) => [...rs, { fact, decision: "confirm", value: fact.value, editing: false }]);
+
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border p-6 text-slate-600">We didn&apos;t find any facts on your website to review.</p>
+      <div className="space-y-4">
+        <p className="rounded-xl border p-6 text-slate-600">
+          We didn&apos;t find any facts on your website to review. Add the key facts yourself so MarCo can check AI answers
+          against them.
+        </p>
+        <AddFactForm brandId={brandId} onAdded={addRow} />
+      </div>
     );
   }
 
@@ -240,7 +250,7 @@ export function FactReview({
               )}
 
               <p className="text-sm break-all text-slate-500">
-                Found on:{" "}
+                {r.fact.addedByFounder && !href ? "Added by you · no source (confirmed by you)" : r.fact.addedByFounder ? "Added by you: " : "Found on: "}
                 {href ? (
                   <a
                     href={href}
@@ -248,9 +258,9 @@ export function FactReview({
                     rel="noopener noreferrer nofollow"
                     className="text-indigo-600 hover:underline"
                   >
-                    {r.fact.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}
+                    {href.replace(/^https?:\/\/(www\.)?/, "")}
                   </a>
-                ) : (
+                ) : r.fact.addedByFounder ? null : (
                   r.fact.sourceUrl
                 )}
                 {r.value !== r.fact.value && <span className="text-slate-500"> · edited</span>}
@@ -285,6 +295,8 @@ export function FactReview({
           );
         })}
       </ul>
+
+      <AddFactForm brandId={brandId} onAdded={addRow} />
 
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-sm text-red-700">

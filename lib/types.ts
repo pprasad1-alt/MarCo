@@ -48,6 +48,8 @@ export const AuditType = z.enum(["snapshot", "deep", "re_audit"]);
 export type AuditType = z.infer<typeof AuditType>;
 
 export const Mode = z.enum(["MOCK", "SIMULATION", "GEMINI_AUDIT"]);
+/** Where one answer came from: a MarCo mode, or MANUAL (copied by hand from an assistant's app, for sample reports). */
+export const RunMode = z.enum([...Mode.options, "MANUAL"]);
 
 export const ClaimLabel = z.enum(["accurate", "inaccurate", "unverifiable"]);
 export type ClaimLabel = z.infer<typeof ClaimLabel>;
@@ -93,8 +95,12 @@ export const Brand = z.object({
   buyer: z.string().optional(),
   /** 2 to 3 main use cases, e.g. "measuring Scope 3 emissions". */
   useCases: z.array(z.string().min(1)).optional(),
-  /** User id; null for anonymous free snapshots. */
+  /** The account that owns it (a Supabase user id); null until claimed. */
   ownerId: Id.nullable(),
+  /** Anonymous snapshots: SHA-256 of the browser's private owner token (the token itself is never stored). */
+  ownerTokenHash: z.string().nullable().optional(),
+  /** "public": the sample report and saved demo backups, viewable by anyone, read-only. */
+  visibility: z.enum(["private", "public"]).optional(),
   createdAt: Timestamp,
   /** When the customer finished reviewing facts. Until then, every finding is "potential". */
   factsReviewedAt: Timestamp.nullable().optional(),
@@ -122,8 +128,10 @@ export const Fact = z.object({
   brandId: Id,
   factType: FactType,
   value: z.string().min(1),
-  /** Page the fact was extracted from. */
-  sourceUrl: HttpUrl,
+  /** Page the fact was extracted from. Null only for a fact the founder added without a source. */
+  sourceUrl: HttpUrl.nullable(),
+  /** Added by the founder on Confirm facts (not read from the website). Never shown on share links. */
+  addedByFounder: z.boolean().optional(),
   /** Only confirmed facts can make a claim "inaccurate". */
   confirmed: z.boolean(),
   version: z.number().int().min(1),
@@ -136,7 +144,7 @@ export const Fact = z.object({
 export type Fact = z.infer<typeof Fact>;
 
 /** Shape Gemini must return when extracting facts (before ids are assigned). */
-export const ExtractedFact = Fact.pick({ factType: true, value: true, sourceUrl: true, topic: true });
+export const ExtractedFact = Fact.pick({ factType: true, value: true, topic: true }).extend({ sourceUrl: HttpUrl });
 export type ExtractedFact = z.infer<typeof ExtractedFact>;
 
 // ---------------------------------------------------------------------------
@@ -157,6 +165,29 @@ export const Prompt = z.object({
   fallbackTemplate: z.string().min(1).optional(),
 });
 export type Prompt = z.infer<typeof Prompt>;
+
+/** One Gemini or Tavily call made for an audit: what it used, and its estimated cost. */
+export const UsageRecord = z.object({
+  /** The audit step it was made in, e.g. "asking". */
+  step: z.string(),
+  at: Timestamp,
+  provider: z.enum(["gemini", "tavily"]),
+  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "other"]),
+  model: z.string().nullable(),
+  /** The answer this call produced, for answer calls. */
+  runId: z.string().nullable().optional(),
+  inputTokens: z.number().int().nonnegative().default(0),
+  outputTokens: z.number().int().nonnegative().default(0),
+  /** Google Search queries Gemini ran for grounding. */
+  searchQueries: z.number().int().nonnegative().default(0),
+  /** Tavily credits. */
+  credits: z.number().nonnegative().default(0),
+  /** True when Tavily didn't report credits and they were estimated from its pricing rules. */
+  creditsEstimated: z.boolean().optional(),
+  /** Estimated cost at paid rates (lib/pricing-rates.ts). Null = rate unknown. */
+  estCostUsd: z.number().nonnegative().nullable(),
+});
+export type UsageRecord = z.infer<typeof UsageRecord>;
 
 /** A question exactly as it is (or will be) asked in an audit. Saved on the audit, reused by re-audits. */
 export const AuditQuestion = z.object({
@@ -189,6 +220,8 @@ export const Audit = z.object({
   savedAsBackupAt: Timestamp.optional(),
   /** Version 2 audits: the exact questions, filled from the company's website. Absent on older audits. */
   questions: z.array(AuditQuestion).optional(),
+  /** Every Gemini and Tavily call made for this audit (cost logging). */
+  usage: z.array(UsageRecord).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
 
@@ -232,7 +265,7 @@ export const AuditRun = z.object({
   promptText: z.string().min(1),
   runNumber: z.number().int().min(1),
   /** Which mode produced this answer, so results are always labeled. */
-  mode: Mode,
+  mode: RunMode,
   modelId: z.string().min(1),
   groundingSettings: z.record(z.string(), z.unknown()),
   generationSettings: z.record(z.string(), z.unknown()),
@@ -244,6 +277,8 @@ export const AuditRun = z.object({
   status: AuditRunStatus,
   /** Plain-language error if status is "failed". Never replaced by invented results. */
   error: z.string().nullable().optional(),
+  /** Gemini's usageMetadata for the answer call, exactly as returned. */
+  usageMetadata: z.record(z.string(), z.unknown()).nullable().optional(),
   /** Raw grounding metadata exactly as the API returned it (Gemini audit mode). Never edited. */
   groundingMetadata: z.record(z.string(), z.unknown()).nullable().optional(),
   /** The analysis used to classify this answer, kept so labels can be re-applied when facts change. */
@@ -267,6 +302,8 @@ export const Claim = z.object({
   matchedFactVersion: z.number().int().min(1).nullable(),
   /** A source verified as supporting/contradicting the claim (separate from raw citations). */
   verifiedSourceUrl: HttpUrl.nullable(),
+  /** The reading said this contradicts a fact, but the numbers match: a person should check it. */
+  needsVerification: z.boolean().optional(),
 });
 export type Claim = z.infer<typeof Claim>;
 
@@ -331,6 +368,8 @@ export const Action = z.object({
   recommendedAction: z.string().min(1),
   reason: z.string().min(1),
   status: ActionStatus,
+  /** True once this correction's draft has used the account's free draft allowance. */
+  draftCounted: z.boolean().optional(),
 });
 export type Action = z.infer<typeof Action>;
 
@@ -340,6 +379,10 @@ export const ClaimCheck = z.object({
   factId: Id.nullable(),
   sourceUrl: HttpUrl.nullable(),
   supported: z.boolean(),
+  /** Based on a fact the founder added without a source: needs their explicit confirmation. */
+  needsAcknowledgement: z.boolean().optional(),
+  /** The founder ticked "I confirm this myself (no public source)". */
+  confirmedByYou: z.boolean().optional(),
 });
 export type ClaimCheck = z.infer<typeof ClaimCheck>;
 
@@ -385,7 +428,14 @@ export const SnapshotProgress = z.object({
   index: z.number().int().min(0),
   /** Total answers in this audit: 5 for a snapshot, 15 for a deep audit (5 questions x 3 runs). */
   totalQuestions: z.number().int().min(1),
-  status: z.enum(["running", "failed", "done"]),
+  /** "waiting": paused for a rate limit; the browser calls the step again after waitSeconds. */
+  status: z.enum(["running", "waiting", "failed", "done"]),
+  /** When status is "waiting": when to call the step again (ISO time). */
+  retryAt: Timestamp.nullable().optional(),
+  /** Rate-limit waits in a row, so an endless wait becomes a clear error instead. */
+  waits: z.number().int().nonnegative().optional(),
+  /** Why the step is waiting: Gemini's rate limit, or a slow answer that will be retried. */
+  waitReason: z.enum(["rate_limit", "time_budget"]).nullable().optional(),
   /** Plain-language error shown with a "Try again" button. */
   error: z.string().nullable(),
   /** Machine-readable reason for some errors, e.g. to offer "Run as simulation instead". */
@@ -395,3 +445,58 @@ export const SnapshotProgress = z.object({
   updatedAt: Timestamp,
 });
 export type SnapshotProgress = z.infer<typeof SnapshotProgress>;
+
+// ---------------------------------------------------------------------------
+// share_links and account usage
+// ---------------------------------------------------------------------------
+
+/** A "Share this snapshot" link. `id` is the SHA-256 of the secret token in the link. */
+export const ShareLink = z.object({
+  id: Id,
+  brandId: Id,
+  auditId: Id,
+  ownerId: Id,
+  createdAt: Timestamp,
+  expiresAt: Timestamp,
+  revokedAt: Timestamp.nullable(),
+});
+export type ShareLink = z.infer<typeof ShareLink>;
+
+/** Free-account allowances used so far. */
+export const AccountUsage = z.object({
+  deepAudits: z.number().int().nonnegative(),
+  drafts: z.number().int().nonnegative(),
+  reaudits: z.number().int().nonnegative(),
+});
+export type AccountUsage = z.infer<typeof AccountUsage>;
+export type Allowance = keyof AccountUsage;
+
+// ---------------------------------------------------------------------------
+// finding_feedback ("Is this finding right? Yes / No")
+// ---------------------------------------------------------------------------
+
+export const FEEDBACK_REASONS = ["wrong_fact", "wrong_label", "not_relevant", "other"] as const;
+export const FeedbackReason = z.enum(FEEDBACK_REASONS);
+export type FeedbackReason = z.infer<typeof FeedbackReason>;
+
+export const FindingFeedback = z.object({
+  id: Id,
+  ownerId: Id,
+  brandId: Id,
+  auditId: Id,
+  /** A claim or gap id (snapshot findings) or an issue id (deep audits). */
+  findingId: Id,
+  findingType: z.enum(["finding", "issue"]),
+  label: FindingKind,
+  potential: z.boolean(),
+  verdict: z.enum(["yes", "no"]),
+  reason: FeedbackReason.nullable(),
+  note: z.string().max(500).nullable(),
+  modelId: z.string().nullable(),
+  promptId: z.string().nullable(),
+  promptVersion: z.number().int().nullable(),
+  /** Which version of the answer-reading prompt produced the evidence. */
+  analysisPromptVersion: z.string().nullable(),
+  createdAt: Timestamp,
+});
+export type FindingFeedback = z.infer<typeof FindingFeedback>;

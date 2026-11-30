@@ -33,7 +33,7 @@ type Props = {
 function linksFrom(draft: Draft): ClaimLink[] {
   return draft.claimChecks
     .filter((c) => c.factId || c.sourceUrl)
-    .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl }));
+    .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl, ...(c.confirmedByYou ? { confirmedByYou: true } : {}) }));
 }
 
 /** Link one unsupported sentence to a confirmed fact or a source URL. */
@@ -127,7 +127,7 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
               text: text.trim(),
               links: checks
                 .filter((c) => c.supported)
-                .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl })),
+                .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl, ...(c.confirmedByYou ? { confirmedByYou: true } : {}) })),
             }
           : { op },
       ),
@@ -241,10 +241,14 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
                       <p className="text-slate-900">{c.claimText}</p>
                       <p className={c.supported ? "text-slate-500" : "font-medium text-amber-800"}>
                         {c.supported
-                          ? fact
-                            ? `Linked to confirmed fact: ${fact.value}`
-                            : `Linked to source: ${c.sourceUrl}`
-                          : "Unsupported: edit or remove (or link it to a confirmed fact or source below)."}
+                          ? c.confirmedByYou
+                            ? `Confirmed by you (no public source): ${fact?.value ?? ""}`
+                            : fact
+                              ? `Linked to confirmed fact: ${fact.value}`
+                              : `Linked to source: ${c.sourceUrl}`
+                          : c.needsAcknowledgement
+                            ? `Based on a fact you added without a source (${fact?.value ?? ""}). Add a source link below, or confirm it yourself.`
+                            : "Unsupported: edit or remove (or link it to a confirmed fact or source below)."}
                       </p>
                       {c.supported && links.some((l) => l.claimText === c.claimText) && !published && (
                         <button
@@ -257,6 +261,22 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
                       )}
                     </div>
                   </div>
+                  {!c.supported && c.needsAcknowledgement && !published && (
+                    <label className="mt-2 flex items-start gap-2 text-sm text-slate-800">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 accent-indigo-600"
+                        onChange={(e) =>
+                          e.target.checked &&
+                          setLinks((ls) => [
+                            ...ls.filter((x) => x.claimText !== c.claimText),
+                            { claimText: c.claimText, factId: c.factId, confirmedByYou: true },
+                          ])
+                        }
+                      />
+                      I confirm this myself (no public source)
+                    </label>
+                  )}
                   {!c.supported && !published && (
                     <LinkControls
                       facts={confirmed}

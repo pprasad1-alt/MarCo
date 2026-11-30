@@ -5,6 +5,8 @@
  * Every sentence in a draft is treated as a claim. A sentence is supported when:
  *  - it states a CONFIRMED fact (found automatically), or
  *  - the customer linked it to a confirmed fact or to an http(s) source.
+ * A fact the founder added WITHOUT a source supports a sentence only once the founder
+ * ticks "I confirm this myself (no public source)" for it, or links a source instead.
  * Anything else blocks approval.
  *
  * Pure functions: used by the editor (live feedback) and the server (final check).
@@ -12,7 +14,7 @@
 import type { ClaimCheck, Fact } from "@/lib/types";
 
 /** A manual link the customer added for one sentence. */
-export type ClaimLink = { claimText: string; factId?: string | null; sourceUrl?: string | null };
+export type ClaimLink = { claimText: string; factId?: string | null; sourceUrl?: string | null; confirmedByYou?: boolean };
 
 export function splitSentences(text: string): string[] {
   return text
@@ -78,15 +80,23 @@ function isHttpUrl(u: string | null | undefined): u is string {
 /** Checks every sentence of a draft against confirmed facts and manual links. */
 export function checkDraftClaims(text: string, facts: Fact[], links: ClaimLink[] = []): ClaimCheck[] {
   const confirmed = facts.filter((f) => f.confirmed && !f.rejected);
-  return splitSentences(text).map((claimText) => {
+  return splitSentences(text).map((claimText): ClaimCheck => {
     const link = links.find((l) => l.claimText === claimText);
+    const fromFact = (fact: Fact): ClaimCheck => {
+      if (fact.sourceUrl) return { claimText, factId: fact.id, sourceUrl: fact.sourceUrl, supported: true };
+      // Founder's own fact with no public source: only with their explicit confirmation.
+      return link?.confirmedByYou
+        ? { claimText, factId: fact.id, sourceUrl: null, supported: true, confirmedByYou: true }
+        : { claimText, factId: fact.id, sourceUrl: null, supported: false, needsAcknowledgement: true };
+    };
+    if (isHttpUrl(link?.sourceUrl)) return { claimText, factId: link?.factId ?? null, sourceUrl: link!.sourceUrl!, supported: true };
     if (link?.factId) {
       const fact = confirmed.find((f) => f.id === link.factId);
-      if (fact) return { claimText, factId: fact.id, sourceUrl: fact.sourceUrl, supported: true };
+      if (fact) return fromFact(fact);
     }
-    if (isHttpUrl(link?.sourceUrl)) return { claimText, factId: null, sourceUrl: link.sourceUrl, supported: true };
-    const fact = confirmed.find((f) => sentenceMatchesFact(claimText, f));
-    if (fact) return { claimText, factId: fact.id, sourceUrl: fact.sourceUrl, supported: true };
+    // Prefer a sourced fact when several match.
+    const matches = confirmed.filter((f) => sentenceMatchesFact(claimText, f)).sort((a, b) => Number(!a.sourceUrl) - Number(!b.sourceUrl));
+    if (matches[0]) return fromFact(matches[0]);
     return { claimText, factId: null, sourceUrl: null, supported: false };
   });
 }

@@ -2,7 +2,9 @@
  * Tavily client (server-side only): maps a site's pages, extracts their text,
  * and (Simulation mode) searches the web. Retries busy/slow responses, then errors.
  */
-import type { ExtractedPage } from "@/lib/types";
+import { TAVILY_CREDIT_RULES, tavilyCost } from "@/lib/pricing-rates";
+import { MIN_CALL_MS, recordUsage, timeLeft, WaitAndRetry } from "@/lib/step-context";
+import type { ExtractedPage, UsageRecord } from "@/lib/types";
 
 const BASE = "https://api.tavily.com";
 
@@ -25,8 +27,11 @@ async function post<T>(path: string, body: unknown, timeoutMs = 40000): Promise<
   const pauses = isTest() ? [0] : [2000];
   let last: TavilyError | null = null;
   for (let attempt = 0; attempt <= pauses.length; attempt++) {
+    const left = timeLeft();
+    // Not enough time left in this audit step: continue in the next request.
+    if (left < MIN_CALL_MS) throw new WaitAndRetry(1000, "time_budget");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, left - 1000));
     try {
       const res = await fetch(`${BASE}${path}`, {
         method: "POST",
@@ -40,6 +45,7 @@ async function post<T>(path: string, body: unknown, timeoutMs = 40000): Promise<
       last = new TavilyError(`Tavily HTTP ${res.status}: ${text.slice(0, 300)}`, res.status);
       if (res.status !== 429 && res.status < 500) throw last;
     } catch (err) {
+      if (err instanceof WaitAndRetry) throw err;
       if (err instanceof TavilyError && err.status && err.status !== 429 && err.status < 500) throw err;
       last =
         err instanceof TavilyError
@@ -53,10 +59,30 @@ async function post<T>(path: string, body: unknown, timeoutMs = 40000): Promise<
   throw last ?? new TavilyError("Tavily request failed");
 }
 
+/** Records Tavily credits: as reported by Tavily when it says, otherwise estimated from its pricing rules. */
+function logCredits(purpose: UsageRecord["purpose"], reported: number | undefined, estimate: number) {
+  const credits = typeof reported === "number" ? reported : estimate;
+  recordUsage({
+    provider: "tavily",
+    purpose,
+    model: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    searchQueries: 0,
+    credits,
+    ...(typeof reported === "number" ? {} : { creditsEstimated: true }),
+    estCostUsd: tavilyCost(credits),
+  });
+}
+
+type Usage = { usage?: { credits?: number } };
+
 /** The site's own pages (same host), as Tavily found them from the homepage. */
 export async function mapSite(homepage: string): Promise<string[]> {
-  const res = await post<{ results?: string[] }>("/map", { url: homepage, max_depth: 1, limit: 60 });
-  return res.results ?? [];
+  const res = await post<{ results?: string[] } & Usage>("/map", { url: homepage, max_depth: 1, limit: 60, include_usage: true });
+  const pages = res.results ?? [];
+  logCredits("site_map", res.usage?.credits, Math.max(1, Math.ceil(pages.length / TAVILY_CREDIT_RULES.mapPagesPerCredit)));
+  return pages;
 }
 
 const KEY_PAGES: { kind: string; pattern: RegExp; guesses: string[] }[] = [
@@ -132,11 +158,14 @@ export function cleanPageText(raw: string, maxChars = 14000): string {
 }
 
 export async function extractPages(urls: string[]): Promise<ExtractedPage[]> {
-  const res = await post<{ results?: { url: string; raw_content?: string; title?: string }[] }>("/extract", {
+  const res = await post<{ results?: { url: string; raw_content?: string; title?: string }[] } & Usage>("/extract", {
     urls,
     extract_depth: "basic",
     format: "markdown",
+    include_usage: true,
   });
+  const ok = res.results?.length ?? 0;
+  logCredits("page_read", res.usage?.credits, ok ? Math.ceil(ok / TAVILY_CREDIT_RULES.extractUrlsPerCredit) : 0);
   return (res.results ?? []).map((r) => {
     const content = cleanPageText(r.raw_content ?? "");
     const title = r.title || content.match(/^#\s+(.+)$/m)?.[1] || new URL(r.url).pathname;
@@ -148,10 +177,12 @@ export type SearchResult = { url: string; title: string; content: string };
 
 /** Web search used by Simulation mode (never Google results scraping). */
 export async function searchWeb(query: string, maxResults = 5): Promise<SearchResult[]> {
-  const res = await post<{ results?: { url: string; title?: string; content?: string }[] }>("/search", {
+  const res = await post<{ results?: { url: string; title?: string; content?: string }[] } & Usage>("/search", {
     query,
     max_results: maxResults,
     search_depth: "basic",
+    include_usage: true,
   });
+  logCredits("web_search", res.usage?.credits, TAVILY_CREDIT_RULES.searchPerRequest);
   return (res.results ?? []).map((r) => ({ url: r.url, title: r.title ?? r.url, content: (r.content ?? "").slice(0, 1500) }));
 }

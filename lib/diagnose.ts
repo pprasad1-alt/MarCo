@@ -114,7 +114,7 @@ function hostOf(url: string): string | null {
 
 /** Third-party sites the AI cited in these answers (not the brand's own site). */
 function thirdPartySources(occurrences: Occurrence[], brand: Brand, facts: Fact[]): string[] {
-  const own = new Set([brand.url, ...facts.map((f) => f.sourceUrl)].map(hostOf).filter(Boolean));
+  const own = new Set([brand.url, ...facts.flatMap((f) => (f.sourceUrl ? [f.sourceUrl] : []))].map(hostOf).filter(Boolean));
   const hosts = occurrences.flatMap((o) => o.run.rawCitations.map((c) => hostOf(c.url)));
   return [...new Set(hosts.filter((h): h is string => Boolean(h) && !own.has(h)))];
 }
@@ -188,7 +188,13 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     const prompt = getPrompt(g.promptId);
     const relevance = buyerRelevance(g.kind, prompt.focusArea);
     const impact = businessImpact(g.kind, prompt.focusArea);
-    const strength = evidenceStrength(g.occurrences.length);
+    const strength = evidenceStrength({
+      occurrences: g.occurrences.length,
+      needsFact: g.kind !== "visibility_gap",
+      confirmedFact: Boolean(g.fact?.confirmed),
+      cited: g.occurrences.some((o) => o.run.rawCitations.length > 0),
+      needsVerification: g.occurrences.some((o) => o.claim?.needsVerification),
+    });
     return { g, prompt, relevance, impact, strength, score: priorityScore({ relevance, impact, evidenceStrength: strength }) };
   });
   ordered.sort((a, b) => b.score - a.score);
@@ -366,7 +372,12 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
       evidenceExcerpt: accurate[0].answerExcerpt,
       relevance: FOCUS_RELEVANCE_FOR_ACCURATE[prompt.focusArea],
       impact: 1,
-      evidenceStrength: evidenceStrength(promptRuns.length),
+      evidenceStrength: evidenceStrength({
+        occurrences: promptRuns.length,
+        needsFact: true,
+        confirmedFact: accurate.every((c) => !c.potential),
+        cited: promptRuns.some((r) => r.rawCitations.length > 0),
+      }),
       rejectedByUser: false,
     });
     actions.push({

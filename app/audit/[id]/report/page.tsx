@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight, RotateCw, TriangleAlert } from "lucide-react";
+import { ArrowRight, RotateCw, TriangleAlert, ShieldQuestion } from "lucide-react";
 import { AnswersList } from "@/components/marco/answers-list";
 import { ComparisonView } from "@/components/marco/comparison-view";
-import { DismissButton } from "@/components/marco/dismiss-button";
+import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { feedbackByFinding } from "@/lib/feedback";
+import type { FeedbackReason } from "@/lib/types";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { Scorecard } from "@/components/marco/scorecard";
@@ -20,7 +22,12 @@ import { LocalDate } from "@/components/marco/local-date";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
+import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { FOCUS_AREA_LABELS, type Action, type Issue, type RawCitation } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { EvidenceRuleTip } from "@/components/marco/info-tip";
+import { guardPage } from "@/lib/guard";
+import { EVIDENCE_RULE } from "@/lib/priority";
 
 export const metadata: Metadata = { title: "Deep audit report · MarCo" };
 
@@ -30,9 +37,22 @@ type IssueView = {
   question: string;
   seenIn: string;
   sources: RawCitation[];
+  needsVerification: boolean;
 };
 
-function IssueCard({ view, primary, stale, rank }: { view: IssueView; primary: boolean; stale: boolean; rank: number }) {
+function IssueCard({
+  view,
+  primary,
+  stale,
+  rank,
+  feedback,
+}: {
+  view: IssueView;
+  primary: boolean;
+  stale: boolean;
+  rank: number;
+  feedback?: { verdict: "yes" | "no"; reason: FeedbackReason | null };
+}) {
   const { issue, action } = view;
   return (
     <article className="space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
@@ -57,13 +77,21 @@ function IssueCard({ view, primary, stale, rank }: { view: IssueView; primary: b
           The fact behind this finding changed after this audit. Run a re-audit to check it again.
         </p>
       )}
+      {view.needsVerification && (
+        <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
+          <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match your website, so it
+          isn&apos;t labelled inaccurate.
+        </p>
+      )}
       <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <OutcomeBadge outcome={action.outcome} />
         <span className="text-slate-500">
           Priority: buyer relevance <span className="font-mono text-slate-800">{issue.relevance}/3</span>, business
           impact <span className="font-mono text-slate-800">{issue.impact}/3</span>, evidence:{" "}
-          <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span>
+          <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span>{" "}
+          <EvidenceRuleTip rule={EVIDENCE_RULE} />
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -72,14 +100,16 @@ function IssueCard({ view, primary, stale, rank }: { view: IssueView; primary: b
             Open action card <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
-        <DismissButton issueId={issue.id} dismissed={issue.rejectedByUser} />
       </div>
+      <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedback} />
     </article>
   );
 }
 
 export default async function DeepReportPage(props: PageProps<"/audit/[id]/report">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/audit/${id}/report`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const debug = (await props.searchParams).debug === "1";
   const data = await readStore({ auditId: id });
   const bundle = bundleFrom(data, id);
@@ -99,6 +129,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
     .filter((a) => data.progress.find((p) => p.auditId === a.id)?.status === "done");
   const snapshotId = data.audits.find((a) => a.brandId === brand.id && a.type === "snapshot")?.id;
   const stale = staleIssueIds(bundle);
+  const feedbackMap = await feedbackByFinding(id, guard.viewer.user?.id);
   const isMock = runs.some((r) => r.mode === "MOCK");
   // Evidence for each issue: its question, how often it showed up, and the sources of the first answer.
   const withAction: IssueView[] = issues.flatMap((issue) => {
@@ -121,6 +152,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         question: firstRun?.promptText ?? "",
         seenIn: perQuestion ? `Seen in ${count} of ${pool} runs` : `Seen in ${count} of ${pool} answers`,
         sources: firstRun?.rawCitations ?? [],
+        needsVerification: bundle.claims.some((c) => issue.claimIds.includes(c.id) && c.needsVerification),
       },
     ];
   });
@@ -144,6 +176,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {audit.savedAsBackupAt && <BackupLabel ranAt={audit.createdAt} />}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(audit.savedAsBackupAt)} />}
+        {debug && <CostSummaryBox usage={audit.usage} />}
         <p className="text-slate-600">
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.
@@ -197,6 +230,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
                 primary={view.issue.id === primaryId}
                 stale={stale.has(view.issue.id)}
                 rank={n + 1}
+                feedback={feedbackMap[view.issue.id]}
               />
             ))}
           </div>
@@ -241,7 +275,13 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
                       <span className="block text-slate-500">Your reason: “{issue.rejectionReason}”</span>
                     )}
                   </span>
-                  <DismissButton issueId={issue.id} dismissed />
+                  <FindingFeedback
+                    auditId={issue.auditId}
+                    findingId={issue.id}
+                    kind="issue"
+                    compact
+                    initial={feedbackMap[issue.id] ?? { verdict: "no", reason: null }}
+                  />
                 </li>
               ))}
             </ul>

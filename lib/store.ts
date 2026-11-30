@@ -3,10 +3,11 @@
  *
  * Two backends, same data shapes (lib/types.ts):
  *  - Supabase (when SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY are set):
- *    each brand is one JSON document in `marco_brands`; `marco_index` maps audit,
- *    action and issue ids to their brand. Writes use optimistic locking (a version
- *    number), so two servers saving at once never overwrite each other.
- *    Schema: supabase/schema.sql. Server-side only: the secret key never reaches the browser.
+ *    relational tables (brands, facts, audits, audit_runs, claims, gaps, issues,
+ *    actions, drafts, ...) with row-level security; one brand's records are saved
+ *    together in one transaction with optimistic locking (a version number), so two
+ *    servers saving at once never overwrite each other.
+ *    Schema: supabase/schema.sql + supabase/phase2.sql. Server-side only: the secret key never reaches the browser.
  *  - Local JSON file (.data/marco-store.json) for development and tests.
  *
  * Callers pass a StoreKey saying which brand they need, so Supabase only loads
@@ -15,7 +16,23 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createSupabaseBackend } from "@/lib/store-supabase";
-import type { Action, Audit, AuditRun, Brand, Claim, Draft, ExtractedPage, Fact, Gap, Issue, SnapshotProgress } from "@/lib/types";
+import type {
+  AccountUsage,
+  Action,
+  Allowance,
+  Audit,
+  AuditRun,
+  Brand,
+  Claim,
+  Draft,
+  ExtractedPage,
+  Fact,
+  FindingFeedback,
+  Gap,
+  Issue,
+  ShareLink,
+  SnapshotProgress,
+} from "@/lib/types";
 
 export type StoreData = {
   brands: Brand[];
@@ -64,6 +81,24 @@ export interface StoreBackend {
   /** Brand ids that hold saved demo backups. */
   backupBrandIds(): Promise<string[]>;
   markBackup(brandId: string, auditId: string): Promise<void>;
+  /** Brands owned by an account, newest first. */
+  brandIdsOwnedBy(userId: string): Promise<string[]>;
+  /** Unclaimed brands started in a browser holding this owner token (hash). */
+  brandIdsWithToken(tokenHash: string): Promise<string[]>;
+  createShareLink(link: ShareLink): Promise<void>;
+  getShareLink(id: string): Promise<ShareLink | null>;
+  listShareLinks(ownerId: string): Promise<ShareLink[]>;
+  /** Revokes a link if it belongs to `ownerId`. Returns false if not found or not theirs. */
+  revokeShareLink(id: string, ownerId: string): Promise<boolean>;
+  /** Uses one free allowance if below `limit` (atomically). Returns false at the limit. */
+  useAllowance(userId: string, kind: Allowance, limit: number): Promise<boolean>;
+  refundAllowance(userId: string, kind: Allowance): Promise<void>;
+  getUsage(userId: string): Promise<AccountUsage>;
+  /** Deletes every brand (and everything in it), share link and usage record an account owns. */
+  deleteUserData(userId: string): Promise<number>;
+  /** Saves (or replaces) one account's feedback on one finding. */
+  saveFeedback(feedback: FindingFeedback): Promise<void>;
+  listFeedback(auditId: string, ownerId: string): Promise<FindingFeedback[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,7 +111,14 @@ function dataFile(): string {
   return path.join(dir, "marco-store.json");
 }
 
-type FileDoc = StoreData & { sampleBrandId?: string | null };
+type FileDoc = StoreData & {
+  sampleBrandId?: string | null;
+  shareLinks?: ShareLink[];
+  usage?: Record<string, AccountUsage>;
+  feedback?: FindingFeedback[];
+};
+
+const ZERO_USAGE: AccountUsage = { deepAudits: 0, drafts: 0, reaudits: 0 };
 
 async function loadFile(): Promise<FileDoc> {
   try {
@@ -129,6 +171,89 @@ const fileBackend: StoreBackend = {
   },
   async markBackup() {
     // The local file keeps everything in one document: the audit's own flag is enough.
+  },
+  async brandIdsOwnedBy(userId) {
+    const d = await this.read({ brandId: "" });
+    return d.brands.filter((b) => b.ownerId === userId).map((b) => b.id).reverse();
+  },
+  async brandIdsWithToken(tokenHash) {
+    const d = await this.read({ brandId: "" });
+    return d.brands.filter((b) => !b.ownerId && b.ownerTokenHash === tokenHash).map((b) => b.id);
+  },
+  async createShareLink(link) {
+    await this.update({ brandId: link.brandId }, (d) => {
+      const doc = d as FileDoc;
+      doc.shareLinks = [...(doc.shareLinks ?? []), link];
+    });
+  },
+  async getShareLink(id) {
+    return ((await this.read({ brandId: "" })) as FileDoc).shareLinks?.find((l) => l.id === id) ?? null;
+  },
+  async listShareLinks(ownerId) {
+    return (((await this.read({ brandId: "" })) as FileDoc).shareLinks ?? []).filter((l) => l.ownerId === ownerId).reverse();
+  },
+  async revokeShareLink(id, ownerId) {
+    return this.update({ brandId: "" }, (d) => {
+      const link = (d as FileDoc).shareLinks?.find((l) => l.id === id && l.ownerId === ownerId && !l.revokedAt);
+      if (!link) return false;
+      link.revokedAt = new Date().toISOString();
+      return true;
+    });
+  },
+  async useAllowance(userId, kind, limit) {
+    return this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      const u = { ...ZERO_USAGE, ...doc.usage?.[userId] };
+      if (u[kind] >= limit) return false;
+      doc.usage = { ...doc.usage, [userId]: { ...u, [kind]: u[kind] + 1 } };
+      return true;
+    });
+  },
+  async refundAllowance(userId, kind) {
+    await this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      const u = { ...ZERO_USAGE, ...doc.usage?.[userId] };
+      doc.usage = { ...doc.usage, [userId]: { ...u, [kind]: Math.max(0, u[kind] - 1) } };
+    });
+  },
+  async getUsage(userId) {
+    return { ...ZERO_USAGE, ...((await this.read({ brandId: "" })) as FileDoc).usage?.[userId] };
+  },
+  async deleteUserData(userId) {
+    return this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      const owned = new Set(doc.brands.filter((b) => b.ownerId === userId).map((b) => b.id));
+      const audits = new Set(doc.audits.filter((a) => owned.has(a.brandId)).map((a) => a.id));
+      const runs = new Set(doc.auditRuns.filter((r) => audits.has(r.auditId)).map((r) => r.id));
+      const issues = new Set(doc.issues.filter((i) => audits.has(i.auditId)).map((i) => i.id));
+      const actions = new Set(doc.actions.filter((a) => issues.has(a.issueId)).map((a) => a.id));
+      const urls = new Set(doc.brands.filter((b) => owned.has(b.id)).map((b) => b.url));
+      const stillUsed = new Set(doc.brands.filter((b) => !owned.has(b.id)).map((b) => b.url));
+      doc.brands = doc.brands.filter((b) => !owned.has(b.id));
+      doc.facts = doc.facts.filter((f) => !owned.has(f.brandId));
+      doc.audits = doc.audits.filter((a) => !audits.has(a.id));
+      doc.auditRuns = doc.auditRuns.filter((r) => !runs.has(r.id));
+      doc.claims = doc.claims.filter((c) => !runs.has(c.auditRunId));
+      doc.gaps = doc.gaps.filter((g) => !runs.has(g.auditRunId));
+      doc.issues = doc.issues.filter((i) => !issues.has(i.id));
+      doc.actions = doc.actions.filter((a) => !actions.has(a.id));
+      doc.drafts = doc.drafts.filter((x) => !actions.has(x.actionId));
+      doc.progress = doc.progress.filter((p) => !audits.has(p.auditId));
+      for (const u of urls) if (!stillUsed.has(u)) delete doc.extractionCache[u];
+      doc.shareLinks = (doc.shareLinks ?? []).filter((l) => l.ownerId !== userId && !owned.has(l.brandId));
+      if (doc.usage) delete doc.usage[userId];
+      doc.feedback = (doc.feedback ?? []).filter((f) => f.ownerId !== userId);
+      return owned.size;
+    });
+  },
+  async saveFeedback(feedback) {
+    await this.update({ brandId: feedback.brandId }, (d) => {
+      const doc = d as FileDoc;
+      doc.feedback = [...(doc.feedback ?? []).filter((f) => !(f.ownerId === feedback.ownerId && f.findingId === feedback.findingId)), feedback];
+    });
+  },
+  async listFeedback(auditId, ownerId) {
+    return (((await this.read({ brandId: "" })) as FileDoc).feedback ?? []).filter((f) => f.auditId === auditId && f.ownerId === ownerId);
   },
 };
 
@@ -229,7 +354,8 @@ export async function findFinishedSample(sampleUrl: string): Promise<string | nu
   const brandId = backend.name === "file" ? null : await backend.getSampleBrandId();
   if (backend.name === "supabase" && !brandId) return null;
   const data = await backend.read(brandId ? { brandId } : { brandId: "" });
-  const sampleBrands = new Set(data.brands.filter((b) => b.url === sampleUrl).map((b) => b.id));
+  // Only the public sample, never someone's private "try the full flow" copy.
+  const sampleBrands = new Set(data.brands.filter((b) => b.url === sampleUrl && b.visibility === "public").map((b) => b.id));
   const done = data.audits
     .filter((a) => a.type === "snapshot" && sampleBrands.has(a.brandId))
     .filter((a) => data.progress.find((p) => p.auditId === a.id)?.status === "done")

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { runSnapshotToEnd, startSnapshot } from "@/lib/audit";
 import { resolveMode } from "@/lib/mode";
+import { summarizeCosts } from "@/lib/costs";
 import { getSnapshotBundle } from "@/lib/store";
 
 let dir: string;
@@ -39,7 +40,13 @@ describe("live snapshot (fake Gemini and Tavily)", () => {
       gemini.push({ model, grounded: Boolean(body.tools) });
       const prompt: string = body.contents[0].parts[0].text;
       const reply = (text: string, extra = {}) => ok({ candidates: [{ content: { parts: [{ text }] }, ...extra }], modelVersion: model });
-      if (body.tools) return reply("Carbonfolio and Emitrack are popular. Tallyleaf is another option.", { groundingMetadata: { groundingChunks: [] } });
+      if (body.tools) {
+        return ok({
+          candidates: [{ content: { parts: [{ text: "Carbonfolio and Emitrack are popular. Tallyleaf is another option." }] }, groundingMetadata: { groundingChunks: [], webSearchQueries: ["q1", "q2"] } }],
+          modelVersion: model,
+          usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 80 },
+        });
+      }
       if (prompt.includes("Extract the company's key facts")) {
         return reply(
           JSON.stringify({
@@ -78,5 +85,16 @@ describe("live snapshot (fake Gemini and Tavily)", () => {
       "What are the main features of Tallyleaf?",
     ]);
     expect(bundle.claims).toHaveLength(5);
+
+    // Cost logging: every call is recorded with the audit, answer calls with their run.
+    const usage = bundle.audit.usage!;
+    expect(usage.filter((u) => u.provider === "gemini")).toHaveLength(7);
+    expect(usage.filter((u) => u.purpose === "answer").map((u) => u.runId)).toEqual(bundle.runs.map((r) => r.id));
+    expect(usage.filter((u) => u.provider === "tavily").map((u) => u.purpose)).toEqual(["site_map", "page_read"]);
+    expect(bundle.runs[0].usageMetadata).toEqual({ promptTokenCount: 120, candidatesTokenCount: 80 });
+    const summary = summarizeCosts(usage);
+    expect(summary.geminiCalls).toBe(7);
+    // These fake models have no known rate, so they're counted as unknown, never guessed.
+    expect(summary.unknownRateCalls).toBe(7);
   });
 });

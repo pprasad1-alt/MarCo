@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { LocalDate } from "@/components/marco/local-date";
+import { cookies } from "next/headers";
+import { NoAccess } from "@/components/marco/no-access";
+import { currentViewer } from "@/lib/access";
+import { isOwnerCookie, OWNER_COOKIE } from "@/lib/owner";
 import { listBackups } from "@/lib/store";
 import { FOCUS_AREA_LABELS, type FocusArea } from "@/lib/types";
 
@@ -9,6 +13,9 @@ export const metadata: Metadata = { title: "Demo backups · MarCo" };
 
 export default async function BackupsPage() {
   await connection();
+  const viewer = await currentViewer();
+  const pass = (await cookies()).get(OWNER_COOKIE)?.value;
+  if (!viewer.admin && !isOwnerCookie(pass)) return <NoAccess signedIn={Boolean(viewer.user)} />;
   const backups = await listBackups();
   return (
     <div className="mx-auto max-w-2xl space-y-6">

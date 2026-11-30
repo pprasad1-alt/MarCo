@@ -218,7 +218,7 @@ export function buildSampleReport(sample: ManualSample, saved: SampleAnalysis | 
         promptVersion: 1,
         promptText: q.text,
         runNumber: 1,
-        mode: "GEMINI_AUDIT",
+        mode: "MANUAL",
         modelId: a.modelShown,
         groundingSettings: { manual: true, webSearchOn: a.webSearchOn },
         generationSettings: {},

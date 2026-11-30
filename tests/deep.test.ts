@@ -87,7 +87,8 @@ describe("deep audit", () => {
   it("recommends investigation, not new content, when the website already states the fact clearly", async () => {
     const { bundle } = await deep("pricing_plans");
     const { issue, action } = actionFor(bundle, /Team plan costs \$8/);
-    expect(issue).toMatchObject({ kind: "inaccurate", evidenceStrength: "medium" });
+    // Seen in 2 runs and based on a confirmed fact: high (rule in lib/priority.ts).
+    expect(issue).toMatchObject({ kind: "inaccurate", evidenceStrength: "high" });
     expect(action.contentCheckResult).toBe("stated_clearly");
     expect(action.outcome).toBe("investigate");
     expect(bundle.drafts.some((d) => d.actionId === action.id)).toBe(false);
@@ -131,8 +132,10 @@ describe("deep audit", () => {
 
   it("asks to confirm a fact first instead of drafting from an unconfirmed one", async () => {
     const { bundle } = await deep("use_cases_customers", (key) => (key === "f-usecase-size" ? "skip" : "confirm"));
-    const { issue, action } = actionFor(bundle, /5 to 50 people/);
+    const { issue, action } = actionFor(bundle, /contradict.*5 to 50 people/);
     expect(issue.kind).toBe("inaccurate");
+    // Based on a fact that isn't confirmed: never "high".
+    expect(issue.evidenceStrength).not.toBe("high");
     expect(action.outcome).toBe("investigate");
     expect(action.recommendedAction).toMatch(/confirm this fact first/i);
   });

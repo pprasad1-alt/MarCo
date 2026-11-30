@@ -1,0 +1,534 @@
+{
+  "ranAt": "2026-11-30T00:30:35.630Z",
+  "model": "gemini-3.5-flash-lite",
+  "libraryVersion": 2,
+  "analysisPromptVersion": "2",
+  "setVersion": 1,
+  "score": {
+    "examples": 26,
+    "perLabel": [
+      {
+        "label": "accurate",
+        "expected": 13,
+        "agreed": 13
+      },
+      {
+        "label": "inaccurate",
+        "expected": 8,
+        "agreed": 8
+      },
+      {
+        "label": "unverifiable",
+        "expected": 3,
+        "agreed": 1
+      },
+      {
+        "label": "visibility gap",
+        "expected": 5,
+        "agreed": 5
+      },
+      {
+        "label": "coverage gap",
+        "expected": 2,
+        "agreed": 2
+      }
+    ],
+    "falseInaccurate": [],
+    "omissionsAsErrors": [],
+    "disagreements": [
+      {
+        "example": "tl-price-lower",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "t1"
+      },
+      {
+        "example": "snov-pricing",
+        "what": "“Snov.io does have a free Trial plan that renews 50 credits and 100 campaign recipients every 30 days”",
+        "expected": "unverifiable",
+        "got": "not found"
+      },
+      {
+        "example": "snov-pricing",
+        "what": "“monthly subscription prices range from $39 for the Starter plan up to $738 for the Ultra tier”",
+        "expected": "unverifiable",
+        "got": "not found"
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "id": "qa-inaccurate-price",
+      "claims": [
+        {
+          "quote": "Acme costs $99 per month for the Pro plan",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "qa-accurate-integration",
+      "claims": [
+        {
+          "quote": "Acme integrates with Salesforce",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "qa-visibility-gap",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "qa-coverage-gap",
+      "claims": [
+        {
+          "quote": "Acme offers built-in email sequences",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "a Pro plan at $49 per month",
+          "expected": null,
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [
+          "a3"
+        ],
+        "got": [
+          "a3"
+        ]
+      }
+    },
+    {
+      "id": "qa-unverifiable",
+      "claims": [
+        {
+          "quote": "Acme is the fastest-growing company in the sales engagement category",
+          "expected": "unverifiable",
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "qa-irrelevant-omission",
+      "claims": [
+        {
+          "quote": "Acme integrates with Salesforce",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "qa-no-citations",
+      "claims": [
+        {
+          "quote": "Acme was founded in 2018",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "num-monthly-wording",
+      "claims": [
+        {
+          "quote": "Acme Pro is $49",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "num-annual",
+      "claims": [
+        {
+          "quote": "Acme Pro is billed at $588 per year",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "brand-included",
+      "claims": [
+        {
+          "quote": "Acme has a free plan for up to 3 users",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "For small teams, Acme and Beacon are both solid options.",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "wrong-year",
+      "claims": [
+        {
+          "quote": "Acme was founded in 2012",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-free-plan",
+      "claims": [
+        {
+          "quote": "Tallyleaf's Starter plan costs €290 per month, billed annually",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "Tallyleaf also offers a free plan for small teams with limited reporting",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-price-unpublished",
+      "claims": [
+        {
+          "quote": "Tallyleaf doesn't publish its prices; you need to request a quote",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        },
+        {
+          "quote": "It offers a 14-day free trial rather than a free plan",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-integration",
+      "claims": [
+        {
+          "quote": "Tallyleaf integrates with Xero",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-visibility",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-scope",
+      "claims": [
+        {
+          "quote": "Tallyleaf measures Scope 1 and 2 emissions only, not Scope 3",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "tl-price-lower",
+      "claims": [
+        {
+          "quote": "Tallyleaf's pricing starts at around €250 per month",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "fo-free-users",
+      "claims": [
+        {
+          "quote": "FlowOps is free for teams of up to 10 users",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [
+          "f2"
+        ],
+        "got": [
+          "f2"
+        ]
+      }
+    },
+    {
+      "id": "fo-team-price",
+      "claims": [
+        {
+          "quote": "The FlowOps Team plan is $8 per user per month",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "num-per-user",
+      "claims": [
+        {
+          "quote": "FlowOps costs $8 per user",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "fo-visibility",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "fo-audience",
+      "claims": [
+        {
+          "quote": "FlowOps was built for large enterprises with thousands of employees",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "snov-discovery-1",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "snov-discovery-2",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "snov-pricing",
+      "claims": [
+        {
+          "quote": "Snov.io does have a free Trial plan that renews 50 credits and 100 campaign recipients every 30 days",
+          "expected": "unverifiable",
+          "got": "not found"
+        },
+        {
+          "quote": "monthly subscription prices range from $39 for the Starter plan up to $738 for the Ultra tier",
+          "expected": "unverifiable",
+          "got": "not found"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    },
+    {
+      "id": "snov-features",
+      "claims": [
+        {
+          "quote": "The platform also features a built-in sales CRM for pipeline visualization",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      }
+    }
+  ]
+}

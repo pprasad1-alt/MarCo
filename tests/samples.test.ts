@@ -92,3 +92,19 @@ describe("manually collected sample reports", () => {
     expect(exactSpan("tallyleaf costs €300", answer)).toBeNull();
   });
 });
+
+describe("competitor inclusion", () => {
+  it("doesn't count a competitor in an answer to a question that names it", () => {
+    const report = buildSampleReport(sample, analysis);
+    const rows = report.assistants[0].results.competitors;
+    // q3 is "What are the best alternatives to Carbonfolio?": Carbonfolio is counted out of 2, Emitrack out of 3.
+    expect(rows.find((r) => r.name === "Carbonfolio")).toMatchObject({ total: 2 });
+    expect(rows.find((r) => r.name === "Emitrack")).toMatchObject({ total: 3 });
+    expect(rows.find((r) => r.isBrand)).toMatchObject({ total: 3 });
+  });
+
+  it("marks hand-collected answers as MANUAL, not as a Gemini audit", () => {
+    const report = buildSampleReport(sample, analysis);
+    expect(report.assistants.flatMap((a) => a.results.answers).every((v) => v.run.mode === "MANUAL")).toBe(true);
+  });
+});

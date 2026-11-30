@@ -10,12 +10,16 @@ import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { deepQuestionsFor } from "@/lib/audit";
 import { FOCUS_AREAS, type AuditQuestion } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Choose a focus area · MarCo" };
 
 export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">) {
   await connection();
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/snapshot/${id}/focus`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.brand || bundle.audit.type !== "snapshot") notFound();
   if (bundle.progress?.status !== "done") redirect(`/snapshot/${id}`);

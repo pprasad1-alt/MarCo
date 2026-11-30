@@ -22,6 +22,8 @@ export const ActionOp = z.discriminatedUnion("op", [
           claimText: z.string().max(2000),
           factId: z.string().nullable().optional(),
           sourceUrl: z.string().max(2048).nullable().optional(),
+          /** "I confirm this myself (no public source)" for a fact the founder added. */
+          confirmedByYou: z.boolean().optional(),
         }),
       )
       .max(200)
@@ -50,7 +52,9 @@ function context(data: StoreData, actionId: string) {
 
 /** Links already on a draft (manual or automatic), reused when re-checking. */
 function linksFrom(draft: Draft): ClaimLink[] {
-  return draft.claimChecks.filter((c) => c.factId || c.sourceUrl).map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl }));
+  return draft.claimChecks
+    .filter((c) => c.factId || c.sourceUrl)
+    .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl, ...(c.confirmedByYou ? { confirmedByYou: true } : {}) }));
 }
 
 export function applyActionOp(actionId: string, input: ActionOp): Promise<ActionResult> {

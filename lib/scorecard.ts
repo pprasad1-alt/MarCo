@@ -51,15 +51,17 @@ export function citesOwnSite(run: AuditRun, ownHosts: string[]): boolean {
   });
 }
 
-/** Each competitor, plus the brand itself, with how many discovery answers named it. */
+/**
+ * Each competitor, plus the brand itself, with how many discovery answers named it.
+ * A competitor named in the question itself ("alternatives to Asana") isn't counted
+ * for that answer: the answer naming it says nothing about whether AI includes it.
+ */
 export function competitorMentions({ runs, promptFor, gaps, competitors, brandName }: ScorecardInput): CompetitorMention[] {
   const discovery = runs.filter((r) => r.status === "completed" && r.answer && promptFor(r).type === "discovery");
-  const rows = competitors.map((name) => ({
-    name,
-    count: discovery.filter((r) => mentionsBrand(r.answer ?? "", name)).length,
-    total: discovery.length,
-    isBrand: false,
-  }));
+  const rows = competitors.map((name) => {
+    const fair = discovery.filter((r) => !mentionsBrand(r.promptText, name));
+    return { name, count: fair.filter((r) => mentionsBrand(r.answer ?? "", name)).length, total: fair.length, isBrand: false };
+  });
   if (brandName) {
     rows.push({
       name: brandName,
