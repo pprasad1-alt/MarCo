@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
   const mode = await inheritedMode(parsed.data.snapshotId, getMode()).catch(() => getMode());
   const live = mode.mode !== "MOCK";
-  const allowance = await spendFreeAllowance(guard.viewer, "deepAudits", live);
+  const allowance = await spendFreeAllowance(guard.viewer, "deepAudits", live, guard.brand.id);
   if (!allowance.ok) return NextResponse.json({ error: allowance.message, limitReached: true }, { status: 403 });
 
   const cap = live && !isOwner(request) && !guard.viewer.admin ? await claimLiveRun("deep", null) : null;

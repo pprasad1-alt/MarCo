@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ProspectForm } from "@/components/marco/admin-prospects";
 import { LocalDate } from "@/components/marco/local-date";
-import { currentViewer } from "@/lib/access";
+import { requireAdminPage } from "@/lib/guard";
 import { storeBackend } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Prospect reports · MarCo admin", robots: { index: false } };
 
 export default async function ProspectsPage() {
   await connection();
-  if (!(await currentViewer()).admin) notFound();
+  await requireAdminPage("/admin/prospects");
   const prospects = await storeBackend().listProspects();
   return (
     <div className="space-y-8">

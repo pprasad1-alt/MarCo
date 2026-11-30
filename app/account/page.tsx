@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { DeleteAccountButton, RevokeLinkButton, SignOutButton } from "@/components/marco/account-actions";
 import { LocalDate } from "@/components/marco/local-date";
 import { currentViewer } from "@/lib/access";
+import { accountsOn } from "@/lib/accounts";
 import { remainingAllowances } from "@/lib/allowances";
 import { companyHistory } from "@/lib/history";
 import { linkStatus } from "@/lib/share";
@@ -22,6 +23,7 @@ const ALLOWANCE_LABELS: Record<Allowance, string> = {
 
 export default async function AccountPage() {
   await connection();
+  if (!accountsOn()) redirect("/");
   const viewer = await currentViewer();
   if (!viewer.user) redirect("/signin?next=/account");
   const user = viewer.user;

@@ -5,6 +5,7 @@ import { ArrowRight, RotateCw, TriangleAlert, ShieldQuestion } from "lucide-reac
 import { AnswersList } from "@/components/marco/answers-list";
 import { ComparisonView } from "@/components/marco/comparison-view";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { BrowserSavedNote } from "@/components/marco/browser-saved-note";
 import { PrintButton } from "@/components/marco/print-button";
 import { PrintHeader } from "@/components/marco/print-header";
 import { SummaryBox } from "@/components/marco/summary-box";
@@ -133,7 +134,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
     .filter((a) => data.progress.find((p) => p.auditId === a.id)?.status === "done");
   const snapshotId = data.audits.find((a) => a.brandId === brand.id && a.type === "snapshot")?.id;
   const stale = staleIssueIds(bundle);
-  const feedbackMap = await feedbackByFinding(id, guard.viewer.user?.id);
+  const feedbackMap = await feedbackByFinding(id, guard.viewer.actorId ?? undefined);
   const isMock = runs.some((r) => r.mode === "MOCK");
   // Evidence for each issue: its question, how often it showed up, and the sources of the first answer.
   const withAction: IssueView[] = issues.flatMap((issue) => {
@@ -189,6 +190,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         <div className="print:hidden">
           <PrintButton />
         </div>
+        <BrowserSavedNote />
       </header>
 
       <SummaryBox summary={{ ...buildSummary(results, { assistant: "Gemini", confirmed: true }), startHereId: open[0]?.issue.id ?? null }} />

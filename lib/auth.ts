@@ -9,9 +9,11 @@
  *   and is never available on a production site without that switch, because
  *   anyone could sign in as any email address with it.
  * - Otherwise, sign-in is off and pages that need an account say so.
+ * - MARCO_ACCOUNTS=off (the default) turns sign-in off whatever is configured (lib/accounts.ts).
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
+import { accountsOn } from "@/lib/accounts";
 
 export type User = { id: string; email: string };
 export type AuthKind = "supabase" | "mock" | "off";
@@ -28,6 +30,8 @@ export function supabaseAuthConfig(): { url: string; anonKey: string } | null {
 }
 
 export function authKind(): AuthKind {
+  // MARCO_ACCOUNTS=off (the default): no sign-in at all; the owner-token browser owns its snapshots.
+  if (!accountsOn()) return "off";
   if (supabaseAuthConfig()) return "supabase";
   if (process.env.NODE_ENV !== "production" || process.env.MARCO_ALLOW_MOCK_SIGNIN === "1") return "mock";
   return "off";

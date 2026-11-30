@@ -62,4 +62,6 @@ jobs:
           BASE_URL: http://localhost:3000
           MARCO_DATA_DIR: /tmp/marco-a11y
           MARCO_ALLOW_MOCK_SIGNIN: "1"
+          # The a11y pages include /signin and /account, which only exist with accounts on.
+          MARCO_ACCOUNTS: "on"
           NEXT_TELEMETRY_DISABLED: "1"

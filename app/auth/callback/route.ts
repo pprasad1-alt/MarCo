@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { BROWSER_TOKEN_COOKIE, claimBrowserBrands, hashToken } from "@/lib/access";
+import { accountsOn } from "@/lib/accounts";
 import { authKind, safeNextPath, supabaseServerClient } from "@/lib/auth";
 import { track } from "@/lib/events";
 import { errorKind, log } from "@/lib/log";
@@ -10,6 +11,7 @@ import { errorKind, log } from "@/lib/log";
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
+  if (!accountsOn()) return NextResponse.redirect(new URL("/", url.origin));
   const next = safeNextPath(url.searchParams.get("next"));
   const fail = (reason: string) => NextResponse.redirect(new URL(`/signin?error=${reason}&next=${encodeURIComponent(next)}`, url.origin));
   if (authKind() !== "supabase") return fail("not_set_up");

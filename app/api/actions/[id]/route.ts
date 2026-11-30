@@ -21,7 +21,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/actions/[id
   const issue = action && data.issues.find((i) => i.id === action.issueId);
   const audit = issue && data.audits.find((a) => a.id === issue.auditId);
   const counts = parsed.data.op !== "publish" && action && !action.draftCounted;
-  const allowance = counts ? await spendFreeAllowance(guard.viewer, "drafts", Boolean(audit?.mode && audit.mode !== "MOCK")) : null;
+  const allowance = counts ? await spendFreeAllowance(guard.viewer, "drafts", Boolean(audit?.mode && audit.mode !== "MOCK"), guard.brand.id) : null;
   if (allowance && !allowance.ok) return NextResponse.json({ error: allowance.message, limitReached: true }, { status: 403 });
 
   const result = await applyActionOp(id, parsed.data);

@@ -6,6 +6,7 @@ import { authKind, currentUser } from "@/lib/auth";
 /** Header: "Account" when signed in, otherwise "Sign in". Render inside <Suspense>. */
 export async function UserNav() {
   await connection();
+  // Also off when MARCO_ACCOUNTS=off (authKind() is "off" then).
   if (authKind() === "off") return null;
   const user = await currentUser();
   return user ? (

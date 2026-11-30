@@ -7,7 +7,8 @@
  * Writes by a signed-in user claim an unclaimed brand they are allowed to continue.
  */
 import { NextResponse } from "next/server";
-import { claimBrand, currentViewer, readAccess, viewerFromRequest, writeAccess, type Viewer } from "@/lib/access";
+import { claimBrand, claimBrandForBrowser, currentViewer, isLegacy, readAccess, viewerFromRequest, writeAccess, type Viewer } from "@/lib/access";
+import { accountsOn } from "@/lib/accounts";
 import { readStore, type StoreKey } from "@/lib/store";
 import type { Brand } from "@/lib/types";
 
@@ -40,6 +41,9 @@ async function decide(key: StoreKey, need: Need, viewer: Viewer) {
   const access = need === "read" ? readAccess(brand, viewer) : writeAccess(brand, viewer);
   if (access === "ok" && need === "write" && viewer.user && !brand.ownerId && brand.visibility !== "public") {
     await claimBrand(brand.id, viewer.user);
+  }
+  if (access === "ok" && need === "write" && !viewer.user && !viewer.admin && viewer.tokenHash && isLegacy(brand)) {
+    await claimBrandForBrowser(brand.id, viewer.tokenHash);
   }
   return { result: access, brand };
 }
@@ -74,4 +78,16 @@ export async function guardPage(key: StoreKey, need: Need, here: string): Promis
   if (result === "login") redirect(`/signin?next=${encodeURIComponent(here)}`);
   if (result === "forbidden") return { denied: true, viewer };
   return { denied: false, viewer, brand: brand! };
+}
+
+/**
+ * Admin-only pages. Not an admin: with accounts off, go to /admin/unlock (then back
+ * here); with accounts on, "not found" as before.
+ */
+export async function requireAdminPage(here: string): Promise<Viewer> {
+  const { notFound, redirect } = await import("next/navigation");
+  const viewer = await currentViewer();
+  if (viewer.admin) return viewer;
+  if (!accountsOn()) redirect(`/admin/unlock?next=${encodeURIComponent(here)}`);
+  return notFound();
 }

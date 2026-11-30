@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { LocalDate } from "@/components/marco/local-date";
-import { currentViewer } from "@/lib/access";
+import { requireAdminPage } from "@/lib/guard";
 import { adminWindows, costPerAudit, evalHistory, feedbackStats, funnel, northStar, priceTest } from "@/lib/admin-metrics";
 import { formatUsd } from "@/lib/costs";
 import { REASON_LABELS } from "@/lib/feedback";
@@ -28,7 +27,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 export default async function AdminPage(props: PageProps<"/admin">) {
   await connection();
-  if (!(await currentViewer()).admin) notFound();
+  await requireAdminPage("/admin");
   const includeSample = (await props.searchParams).sample === "1";
   const { since7, since30 } = adminWindows();
   const backend = storeBackend();
