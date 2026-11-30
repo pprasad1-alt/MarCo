@@ -7,6 +7,7 @@ import { getMode } from "@/lib/mode";
 import { isOwner, readCookie } from "@/lib/owner";
 import { COOKIE, minutesUntilAllowed, parseStarts, SNAPSHOT_LIMIT } from "@/lib/rate-limit";
 import { validateUrl } from "@/lib/url";
+import { track } from "@/lib/events";
 
 // Live steps call Gemini and Tavily; allow up to a minute (Vercel limit).
 export const maxDuration = 60;
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
     await cap?.refund();
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  await track("snapshot_started", { userId: viewer.user?.id, props: { mode: getMode().mode } });
   const res = NextResponse.json({ auditId: result.auditId }, { status: 201 });
   if (!viewer.user && !existingToken) {
     res.cookies.set(BROWSER_TOKEN_COOKIE, browserToken, {

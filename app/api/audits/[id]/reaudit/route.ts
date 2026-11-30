@@ -6,6 +6,7 @@ import { claimLiveRun } from "@/lib/limits";
 import { log } from "@/lib/log";
 import { getMode } from "@/lib/mode";
 import { isOwner } from "@/lib/owner";
+import { track } from "@/lib/events";
 
 /**
  * Starts a re-audit (same 5 questions, 3 fresh runs each). Needs the signed-in owner;
@@ -32,5 +33,6 @@ export async function POST(request: Request, ctx: RouteContext<"/api/audits/[id]
     await Promise.all([cap?.refund(), allowance.refund()]);
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  await track("reaudit_run", { userId: guard.viewer.user?.id, props: { mode: mode.mode } });
   return NextResponse.json({ auditId: result.auditId }, { status: 201 });
 }

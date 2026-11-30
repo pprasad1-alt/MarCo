@@ -3,6 +3,7 @@ import { ActionOp, applyActionOp } from "@/lib/actions";
 import { spendFreeAllowance } from "@/lib/allowances";
 import { guardRoute } from "@/lib/guard";
 import { readStore, updateStore } from "@/lib/store";
+import { track } from "@/lib/events";
 
 /** Draft lifecycle: save, approve, export, or mark as published (customer only). */
 export async function POST(request: Request, ctx: RouteContext<"/api/actions/[id]">) {
@@ -27,6 +28,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/actions/[id
   if (!result.ok) {
     await allowance?.refund();
     return NextResponse.json({ error: result.error }, { status: result.status ?? 400 });
+  }
+  const opEvent = { approve: "draft_approved", export: "exported", publish: "marked_published" } as const;
+  if (parsed.data.op !== "save") {
+    await track(opEvent[parsed.data.op], { userId: guard.viewer.user?.id, props: { mode: audit?.mode ?? null } });
   }
   if (counts) {
     await updateStore({ actionId: id }, (d) => {

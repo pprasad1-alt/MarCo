@@ -112,6 +112,7 @@ describe.skipIf(!PG)("database (Postgres, Supabase roles imitated)", () => {
     // Phase 2: creates the tables and migrates the two brands.
     psql(execFileSync("cat", ["supabase/phase2.sql"], { encoding: "utf8" }));
     psql(execFileSync("cat", ["supabase/phase3.sql"], { encoding: "utf8" }));
+    psql(execFileSync("cat", ["supabase/phase4.sql"], { encoding: "utf8" }));
   }, 120_000);
 
   afterAll(() => {
@@ -213,9 +214,17 @@ describe.skipIf(!PG)("database (Postgres, Supabase roles imitated)", () => {
     expect(psqlFails(asUser(A, `update public.finding_feedback set verdict = 'yes'`))).toMatch(/permission denied/);
   });
 
+  it("the waitlist is private to MarCo's server, and one entry per email and plan", () => {
+    psql(`insert into public.waitlist (email, plan, price_seen, user_id) values ('a@x.com', 'starter', 49, '${B}')`);
+    expect(psqlFails(`insert into public.waitlist (email, plan, price_seen) values ('a@x.com', 'starter', 79)`)).toMatch(/duplicate key/);
+    expect(psqlFails(`begin; set local role anon; select count(*) from public.waitlist; commit;`)).toMatch(/permission denied/);
+    expect(psqlFails(asUser(B, "select count(*) from public.waitlist"))).toMatch(/permission denied/);
+  });
+
   it("deleting an account's data removes everything it owns, and nothing else", () => {
     psql(`insert into public.share_links (id, brand_id, audit_id, owner_id, expires_at) values ('h1', '${brand2}', 'a', '${B}', now() + interval '30 days')`);
     expect(psql(`select public.marco_delete_user_data('${B}')`)).toBe("1");
+    expect(psql(`select count(*) from public.waitlist where user_id = '${B}'`)).toBe("0");
     for (const table of ["brands", "facts", "audits", "audit_runs", "claims", "gaps", "audit_progress", "share_links", "finding_feedback"]) {
       expect(psql(`select count(*) from public.${table} where owner_id = '${B}'`), table).toBe("0");
     }

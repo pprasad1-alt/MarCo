@@ -42,6 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <a href="/sample" className="font-medium text-slate-600 hover:text-indigo-600">
                 Sample report
               </a>
+              <Link href="/pricing" className="font-medium text-slate-600 hover:text-indigo-600">
+                Pricing
+              </Link>
               <Suspense fallback={<span className="w-14" aria-hidden="true" />}>
                 <UserNav />
               </Suspense>

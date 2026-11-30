@@ -10,7 +10,9 @@ import { Logo } from "@/components/marco/logo";
 import { SampleNote } from "@/components/marco/sample-note";
 import { Scorecard } from "@/components/marco/scorecard";
 import { Button } from "@/components/ui/button";
+import { SummaryBox } from "@/components/marco/summary-box";
 import { openSharedSnapshot } from "@/lib/share";
+import { buildSummary } from "@/lib/summary";
 
 export const metadata: Metadata = { title: "Shared snapshot · MarCo", robots: { index: false, follow: false } };
 
@@ -63,6 +65,8 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
           A missing mention is a gap, not an error.
         </p>
       </header>
+
+      <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: false })} />
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <h2 id="scorecard" className="text-xl font-semibold tracking-tight">

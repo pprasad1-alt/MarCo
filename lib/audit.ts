@@ -21,6 +21,7 @@ import { AnswerAnalysis, classifyAnswer } from "@/lib/classify";
 import { diagnose } from "@/lib/diagnose";
 import { extractWebsite, NotConnectedError, ThinSiteError } from "@/lib/extract";
 import { GEMINI_ERROR_MESSAGES, GeminiError } from "@/lib/gemini";
+import { track } from "@/lib/events";
 import { errorKind, log } from "@/lib/log";
 import { MIN_CALL_MS, runWithStepContext, STEP_BUDGET_MS, stepUsage, timeLeft, WaitAndRetry } from "@/lib/step-context";
 import { TavilyError } from "@/lib/tavily";
@@ -581,7 +582,7 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
   const step = progress.step;
   const answerRunId = step === "asking" ? `${auditId}-r${progress.index + 1}` : null;
 
-  return updateStore({ auditId }, (data) => {
+  const status = await updateStore({ auditId }, (data) => {
     const { progress: p, audit: a } = load(data, auditId);
     // Cost logging: every call made in this step, whether or not the step finished.
     if (outcome.usage.length) {
@@ -628,6 +629,11 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
     p.updatedAt = now();
     return toStatus(p);
   });
+  // Funnel: an audit just finished.
+  if (status.status === "done" && audit.type !== "re_audit") {
+    await track(audit.type === "snapshot" ? "snapshot_completed" : "deep_audit_completed", { userId: brand.ownerId, props: { mode: mode.mode } });
+  }
+  return status;
 }
 
 function friendlyError(err: unknown): string {

@@ -1,6 +1,7 @@
 import { ArrowRight, FileSearch, FlaskConical, MessagesSquare, ShieldCheck } from "lucide-react";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
+import { TrackView } from "@/components/marco/track-view";
 import { UrlForm } from "@/components/marco/url-form";
 import { Suspense } from "react";
 import { MockOnly } from "@/components/marco/live-mode";
@@ -57,6 +58,7 @@ function FindingPreview() {
 export default function Home() {
   return (
     <div className="space-y-14">
+      <TrackView name="landing_viewed" />
       <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         <section className="space-y-6">
           <div className="space-y-3">

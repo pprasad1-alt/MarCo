@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BROWSER_TOKEN_COOKIE, claimBrowserBrands, hashToken } from "@/lib/access";
 import { authKind, MOCK_SESSION_COOKIE, mockSessionValue, mockUserId, requestCookies, safeNextPath, supabaseServerClient } from "@/lib/auth";
+import { track } from "@/lib/events";
 import { errorKind, log } from "@/lib/log";
 
 const Body = z.object({
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     });
     const token = requestCookies(request).getAll().find((c) => c.name === BROWSER_TOKEN_COOKIE)?.value;
     await claimBrowserBrands({ id: mockUserId(email), email }, token ? hashToken(token) : null);
+    await track("signup", { userId: mockUserId(email), props: { mock: true } });
     return res;
   }
 

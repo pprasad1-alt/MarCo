@@ -29,6 +29,9 @@ import type {
   Fact,
   FindingFeedback,
   Gap,
+  MarcoEvent,
+  UsageRecord,
+  WaitlistEntry,
   Issue,
   ShareLink,
   SnapshotProgress,
@@ -99,7 +102,21 @@ export interface StoreBackend {
   /** Saves (or replaces) one account's feedback on one finding. */
   saveFeedback(feedback: FindingFeedback): Promise<void>;
   listFeedback(auditId: string, ownerId: string): Promise<FindingFeedback[]>;
+  /** Funnel events (Phase 4). */
+  recordEvent(event: MarcoEvent): Promise<void>;
+  listEvents(since: string): Promise<MarcoEvent[]>;
+  /** Returns false if this email is already on that plan's waitlist. */
+  joinWaitlist(entry: WaitlistEntry): Promise<boolean>;
+  /** Everything the admin page needs, across all companies, since a date. */
+  adminData(since: string): Promise<AdminData>;
+  listProspects(): Promise<{ brandId: string; name: string; url: string; prospectAt: string; snapshotId: string | null }[]>;
 }
+
+export type AdminData = {
+  audits: { id: string; brandId: string; type: Audit["type"]; mode: string | null; createdAt: string; usage: UsageRecord[] }[];
+  publishedDrafts: { brandId: string; publishedAt: string }[];
+  feedback: Pick<FindingFeedback, "verdict" | "reason" | "createdAt">[];
+};
 
 // ---------------------------------------------------------------------------
 // Local file backend
@@ -116,6 +133,8 @@ type FileDoc = StoreData & {
   shareLinks?: ShareLink[];
   usage?: Record<string, AccountUsage>;
   feedback?: FindingFeedback[];
+  events?: MarcoEvent[];
+  waitlist?: WaitlistEntry[];
 };
 
 const ZERO_USAGE: AccountUsage = { deepAudits: 0, drafts: 0, reaudits: 0 };
@@ -243,6 +262,8 @@ const fileBackend: StoreBackend = {
       doc.shareLinks = (doc.shareLinks ?? []).filter((l) => l.ownerId !== userId && !owned.has(l.brandId));
       if (doc.usage) delete doc.usage[userId];
       doc.feedback = (doc.feedback ?? []).filter((f) => f.ownerId !== userId);
+      doc.waitlist = (doc.waitlist ?? []).filter((w) => w.userId !== userId);
+      doc.events = (doc.events ?? []).filter((e) => e.userId !== userId);
       return owned.size;
     });
   },
@@ -254,6 +275,53 @@ const fileBackend: StoreBackend = {
   },
   async listFeedback(auditId, ownerId) {
     return (((await this.read({ brandId: "" })) as FileDoc).feedback ?? []).filter((f) => f.auditId === auditId && f.ownerId === ownerId);
+  },
+  async recordEvent(event) {
+    await this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      doc.events = [...(doc.events ?? []), event].slice(-20000);
+    });
+  },
+  async listEvents(since) {
+    return (((await this.read({ brandId: "" })) as FileDoc).events ?? []).filter((e) => e.createdAt >= since);
+  },
+  async joinWaitlist(entry) {
+    return this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      if ((doc.waitlist ?? []).some((w) => w.email === entry.email && w.plan === entry.plan)) return false;
+      doc.waitlist = [...(doc.waitlist ?? []), entry];
+      return true;
+    });
+  },
+  async adminData(since) {
+    const d = (await this.read({ brandId: "" })) as FileDoc;
+    const draftBrand = (actionId: string) => {
+      const action = d.actions.find((a) => a.id === actionId);
+      const issue = action && d.issues.find((i) => i.id === action.issueId);
+      return (issue && d.audits.find((a) => a.id === issue.auditId)?.brandId) ?? "";
+    };
+    return {
+      audits: d.audits
+        .filter((a) => a.createdAt >= since)
+        .map((a) => ({ id: a.id, brandId: a.brandId, type: a.type, mode: a.mode ?? null, createdAt: a.createdAt, usage: a.usage ?? [] })),
+      publishedDrafts: d.drafts
+        .filter((x) => x.publishedAt && x.publishedAt >= since)
+        .map((x) => ({ brandId: draftBrand(x.actionId), publishedAt: x.publishedAt! })),
+      feedback: (d.feedback ?? []).filter((f) => f.createdAt >= since).map((f) => ({ verdict: f.verdict, reason: f.reason, createdAt: f.createdAt })),
+    };
+  },
+  async listProspects() {
+    const d = (await this.read({ brandId: "" })) as FileDoc;
+    return d.brands
+      .filter((b) => b.prospectAt)
+      .map((b) => ({
+        brandId: b.id,
+        name: b.name,
+        url: b.url,
+        prospectAt: b.prospectAt!,
+        snapshotId: d.audits.find((a) => a.brandId === b.id && a.type === "snapshot")?.id ?? null,
+      }))
+      .sort((x, y) => y.prospectAt.localeCompare(x.prospectAt));
   },
 };
 

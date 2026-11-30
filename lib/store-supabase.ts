@@ -7,8 +7,8 @@
  * which writes every table in a single transaction and only if nobody saved
  * since (a version number), so concurrent saves never overwrite each other.
  */
-import type { StoreBackend, StoreData, StoreKey } from "@/lib/store";
-import type { AccountUsage, Allowance, FindingFeedback, ShareLink } from "@/lib/types";
+import type { AdminData, StoreBackend, StoreData, StoreKey } from "@/lib/store";
+import type { AccountUsage, Allowance, FindingFeedback, MarcoEvent, ShareLink, UsageRecord } from "@/lib/types";
 
 export class StoreError extends Error {}
 
@@ -229,6 +229,70 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
         },
         "saving your feedback",
       );
+    },
+
+    async recordEvent(e) {
+      await call(
+        "events",
+        { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ name: e.name, user_id: e.userId, props: e.props, created_at: e.createdAt }) },
+        "recording an event",
+      );
+    },
+
+    async listEvents(since) {
+      const rows = (await call(`events?created_at=gte.${encodeURIComponent(since)}&select=name,user_id,props,created_at&limit=100000`)) as {
+        name: MarcoEvent["name"];
+        user_id: string | null;
+        props: MarcoEvent["props"];
+        created_at: string;
+      }[];
+      return rows.map((r) => ({ name: r.name, userId: r.user_id, props: r.props ?? {}, createdAt: new Date(r.created_at).toISOString() }));
+    },
+
+    async joinWaitlist(entry) {
+      const res = (await call(
+        "waitlist?on_conflict=email,plan",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+          body: JSON.stringify({ email: entry.email, plan: entry.plan, price_seen: entry.priceSeen, user_id: entry.userId, created_at: entry.createdAt }),
+        },
+        "joining the waitlist",
+      )) as unknown[] | null;
+      return Array.isArray(res) && res.length > 0;
+    },
+
+    async adminData(since): Promise<AdminData> {
+      const s = encodeURIComponent(since);
+      const [audits, drafts, feedback] = await Promise.all([
+        call(`audits?created_at=gte.${s}&select=id,brand_id,type,mode,created_at,usage:data->usage&limit=100000`) as Promise<
+          { id: string; brand_id: string; type: AdminData["audits"][number]["type"]; mode: string | null; created_at: string; usage: UsageRecord[] | null }[]
+        >,
+        call(`drafts?data->>publishedAt=gte.${s}&select=brand_id,published_at:data->>publishedAt&limit=100000`) as Promise<{ brand_id: string; published_at: string }[]>,
+        call(`finding_feedback?created_at=gte.${s}&select=verdict,reason,created_at&limit=100000`) as Promise<
+          { verdict: "yes" | "no"; reason: FindingFeedback["reason"]; created_at: string }[]
+        >,
+      ]);
+      return {
+        audits: audits.map((a) => ({ id: a.id, brandId: a.brand_id, type: a.type, mode: a.mode, createdAt: new Date(a.created_at).toISOString(), usage: a.usage ?? [] })),
+        publishedDrafts: drafts.map((d) => ({ brandId: d.brand_id, publishedAt: d.published_at })),
+        feedback: feedback.map((f) => ({ verdict: f.verdict, reason: f.reason, createdAt: new Date(f.created_at).toISOString() })),
+      };
+    },
+
+    async listProspects() {
+      const rows = (await call(`brands?data->>prospectAt=not.is.null&select=id,name,url,prospect_at:data->>prospectAt&order=created_at.desc`)) as {
+        id: string;
+        name: string;
+        url: string;
+        prospect_at: string;
+      }[];
+      const out = [];
+      for (const r of rows) {
+        const audits = (await call(`audits?brand_id=eq.${encodeURIComponent(r.id)}&type=eq.snapshot&select=id&limit=1`)) as { id: string }[];
+        out.push({ brandId: r.id, name: r.name, url: r.url, prospectAt: r.prospect_at, snapshotId: audits[0]?.id ?? null });
+      }
+      return out;
     },
 
     async listFeedback(auditId, ownerId) {

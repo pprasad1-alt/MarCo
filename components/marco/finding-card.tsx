@@ -29,7 +29,7 @@ export function FindingCard({
 }) {
   const factHref = finding.fact ? safeHref(finding.fact.sourceUrl) : null;
   return (
-    <article className="space-y-4 rounded-xl border bg-card p-6 transition-shadow hover:shadow-sm">
+    <article id={`finding-${finding.id}`} className="scroll-mt-6 space-y-4 rounded-xl border bg-card p-6 transition-shadow hover:shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
         <FindingBadge kind={finding.kind} potential={finding.potential} />
         <span className="text-sm text-slate-500">{FOCUS_AREA_LABELS[finding.focusArea]}</span>

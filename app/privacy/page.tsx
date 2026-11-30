@@ -11,7 +11,7 @@ export default function PrivacyPage() {
     <article className="mx-auto max-w-2xl space-y-8 text-slate-700">
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Privacy notice</h1>
-        <p className="text-sm text-slate-500">Last updated 30 November 2026. MarCo is a prototype.</p>
+        <p className="text-sm text-slate-500">Last updated 30 November 2026 (pricing waitlist, report emails and step counts added). MarCo is a prototype.</p>
       </header>
 
       <section className="space-y-2">
@@ -27,6 +27,10 @@ export default function PrivacyPage() {
             and the AI answers, to read your facts, answer the questions and check the answers.
           </li>
           <li>We send only public website content and the questions. We never send your email address or account details to either service.</li>
+          <li>
+            If you choose “Email me this report”, your email address and the report summary are sent to our email provider
+            (Resend) to deliver it. Only to you, only when you ask.
+          </li>
         </ul>
       </section>
 
@@ -44,6 +48,12 @@ export default function PrivacyPage() {
             itself), and a private random token in a cookie that links snapshots you run before signing in to your
             browser.
           </li>
+          <li>
+            Counts of steps taken (for example “snapshot started” or “draft approved”), with your account id if you&apos;re
+            signed in and nothing else personal. Visitors aren&apos;t tracked across visits.
+          </li>
+          <li>If you join a pricing waitlist: your email, the plan and the price you were shown. We use it only to tell you when the plan is available.</li>
+          <li>Which of two test prices you see on the pricing page, in a cookie, so the price stays the same when you come back.</li>
           <li>Technical logs with ids and error types, never your website text, answers or keys.</li>
         </ul>
         <p>Data is stored with Supabase. Your audits are private to your account unless you create a share link.</p>

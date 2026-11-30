@@ -8,6 +8,7 @@ import { log } from "@/lib/log";
 import { getMode } from "@/lib/mode";
 import { isOwner } from "@/lib/owner";
 import { FocusArea } from "@/lib/types";
+import { track } from "@/lib/events";
 
 const Body = z.object({
   snapshotId: z.string().min(1),
@@ -42,5 +43,6 @@ export async function POST(request: Request) {
     await Promise.all([cap?.refund(), allowance.refund()]);
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  await track("deep_audit_started", { userId: guard.viewer.user?.id, props: { mode: mode.mode, focusArea: parsed.data.focusArea } });
   return NextResponse.json({ auditId: result.auditId }, { status: 201 });
 }

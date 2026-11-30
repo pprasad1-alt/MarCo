@@ -14,8 +14,12 @@ import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
+import { EmailReportButton } from "@/components/marco/email-report";
 import { ShareButton } from "@/components/marco/share-button";
+import { emailConfig } from "@/lib/email";
+import { SummaryBox } from "@/components/marco/summary-box";
 import { feedbackByFinding } from "@/lib/feedback";
+import { buildSummary } from "@/lib/summary";
 import { MOCK_FIXTURE } from "@/lib/mock";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
@@ -64,7 +68,18 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           <AuditModeNote mode={bundle.audit.mode} brandName={brand.name} />
         )}
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
+        {brand.prospectAt && guard.viewer.admin && (
+          <p className="text-sm text-slate-600">
+            Prospect report ·{" "}
+            <Link href={`/admin/prospects/${id}`} className="font-medium text-indigo-600 hover:underline">
+              Open the share link and email draft
+            </Link>
+          </p>
+        )}
         {guard.viewer.user && brand.ownerId === guard.viewer.user.id && <ShareButton auditId={id} />}
+        {guard.viewer.user && brand.ownerId === guard.viewer.user.id && emailConfig() && (
+          <EmailReportButton auditId={id} email={guard.viewer.user.email} />
+        )}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(bundle.audit.savedAsBackupAt)} />}
         {debug && <CostSummaryBox usage={bundle.audit.usage} />}
         {reviewed ? (
@@ -87,6 +102,8 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           </p>
         )}
       </header>
+
+      <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: reviewed })} />
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <div className="space-y-1">

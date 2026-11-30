@@ -5,6 +5,8 @@ import { ArrowRight, RotateCw, TriangleAlert, ShieldQuestion } from "lucide-reac
 import { AnswersList } from "@/components/marco/answers-list";
 import { ComparisonView } from "@/components/marco/comparison-view";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { SummaryBox } from "@/components/marco/summary-box";
+import { buildSummary } from "@/lib/summary";
 import { feedbackByFinding } from "@/lib/feedback";
 import type { FeedbackReason } from "@/lib/types";
 import { FindingBadge } from "@/components/marco/finding-badge";
@@ -55,7 +57,7 @@ function IssueCard({
 }) {
   const { issue, action } = view;
   return (
-    <article className="space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
+    <article id={`finding-${issue.id}`} className="scroll-mt-6 space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm text-slate-400" aria-label={`Priority rank ${rank}`}>
@@ -182,6 +184,8 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           found, {corrections} with a recommended correction.
         </p>
       </header>
+
+      <SummaryBox summary={{ ...buildSummary(results, { assistant: "Gemini", confirmed: true }), startHereId: open[0]?.issue.id ?? null }} />
 
       {comparison && baseline && (
         <ComparisonView comparison={comparison} baselineDate={baseline.audit.createdAt} />
