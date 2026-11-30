@@ -15,8 +15,17 @@ let failures = 0;
 
 async function check(page, label) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  // The page title can arrive just after the content (streamed metadata). Wait for it, so a page
+  // that really has no title still fails, but one that is a moment late doesn't.
+  await page.waitForFunction(() => document.title.trim().length > 0, null, { timeout: 10000 }).catch(() => undefined);
   // The Next.js dev-tools badge is not part of MarCo.
-  const results = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();
+  let results = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();
+  // While a page swaps in after a link click, its <title> is briefly empty. If that is the only problem
+  // and the title is there now, check once more; a page that really has no title still fails.
+  if (results.violations.length === 1 && results.violations[0].id === "document-title" && (await page.title()).trim()) {
+    await page.waitForTimeout(500);
+    results = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();
+  }
   if (results.violations.length === 0) {
     console.log(`PASS ${label}`);
     return;

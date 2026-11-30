@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { validateUrl } from "@/lib/url";
+import { cn } from "@/lib/utils";
 
 /** URL input + the page's single primary button. Validates instantly, then again on the server. */
-export function UrlForm() {
+export function UrlForm({ tone = "light" }: { tone?: "light" | "dark" } = {}) {
+  const dark = tone === "dark";
   const router = useRouter();
   const inputId = useId();
   const errorId = useId();
@@ -47,7 +49,7 @@ export function UrlForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-2">
-      <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={inputId} className={cn("block text-sm font-medium", dark ? "text-slate-100" : "text-slate-700")}>
         Your company website
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -67,7 +69,12 @@ export function UrlForm() {
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="h-11 w-full min-w-0 rounded-md sm:flex-1 border border-input bg-white px-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none aria-invalid:border-red-500"
+          className={cn(
+            "h-11 w-full min-w-0 rounded-md border px-3 text-base focus-visible:ring-[3px] focus-visible:outline-none sm:flex-1",
+            dark
+              ? "border-white/20 bg-white/10 text-white placeholder:text-slate-400 focus-visible:border-indigo-400 focus-visible:ring-indigo-400/50 aria-invalid:border-red-300"
+              : "border-input bg-white text-slate-900 placeholder:text-slate-500 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-red-500",
+          )}
         />
         <Button type="submit" size="lg" className="h-11 px-5" disabled={submitting}>
           {submitting && <Loader2 className="animate-spin" aria-hidden="true" />}
@@ -75,7 +82,7 @@ export function UrlForm() {
         </Button>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-sm text-red-700">
+        <p id={errorId} role="alert" className={cn("flex items-start gap-1.5 text-sm", dark ? "text-red-200" : "text-red-700")}>
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
             {error}
@@ -83,7 +90,7 @@ export function UrlForm() {
               <>
                 {" "}
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
-                <a href="/sample" className="font-medium text-indigo-600 underline-offset-4 hover:underline">
+                <a href="/sample" className={cn("font-medium underline-offset-4 hover:underline", dark ? "text-indigo-200" : "text-indigo-600")}>
             See the sample report
           </a>
               </>

@@ -1,6 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* "on-hero:" styles apply to the site header (and things inside it) only on a page with a navy hero
+   under a transparent header (the landing page). The footer's logo is never affected. */
+@custom-variant on-hero {
+  body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header & {
+    @slot;
+  }
+  body:has([data-dark-header]:not([style*="none"]):not([hidden])) &.site-header {
+    @slot;
+  }
+}
+
 /*
   MarCo design tokens (see "Design system" in CLAUDE.md).
   Neutrals: slate. Accent: indigo-600. Navy (slate-950) hero and report bands with a
