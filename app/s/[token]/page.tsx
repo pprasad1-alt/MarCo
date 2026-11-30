@@ -1,7 +1,12 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { BarChart3, Flag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Info, Link2Off } from "lucide-react";
+import { CalendarDays, FileText, Info, Link2Off, MessagesSquare } from "lucide-react";
+import { NoticePage } from "@/components/marco/notice-page";
+import { PageBand } from "@/components/marco/page-band";
+import { ReportDetails } from "@/components/marco/report-layout";
 import { AnswerPreviews } from "@/components/marco/answer-previews";
 import { SHARE_GATED_MESSAGE } from "@/lib/gating";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
@@ -30,16 +35,17 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
 
   if (!view.ok) {
     return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
-          <Link2Off className="size-6 text-slate-500" aria-hidden="true" />
-          This link isn&apos;t available
-        </h1>
-        <p className="text-slate-600">{UNAVAILABLE[view.reason]}</p>
-        <Button asChild>
-          <Link href="/">Run your own free snapshot</Link>
-        </Button>
-      </div>
+      <NoticePage
+        icon={Link2Off}
+        title={<>This link isn&apos;t available</>}
+        actions={
+          <Button asChild size="lg">
+            <Link href="/">Run your own free snapshot</Link>
+          </Button>
+        }
+      >
+        <p>{UNAVAILABLE[view.reason]}</p>
+      </NoticePage>
     );
   }
 
@@ -49,12 +55,16 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
 
   return (
     <div className="space-y-12">
+      <PageBand tone="navy" icon={FileText} eyebrow="Shared snapshot" title={`How AI describes ${brand.name}`}>
+        <ReportDetails
+          onDark
+          items={[
+            { icon: MessagesSquare, text: `Based on ${bundle.runs.length} AI answers` },
+            { icon: CalendarDays, text: <LocalDate iso={bundle.audit.createdAt} />, srLabel: "Date" },
+          ]}
+        />
+      </PageBand>
       <header className="space-y-3">
-        <p className="text-sm font-medium text-indigo-600">Shared snapshot</p>
-        <h1 className="text-3xl font-semibold tracking-tight">How AI describes {brand.name}</h1>
-        <p className="text-sm text-slate-500">
-          Based on {bundle.runs.length} AI answers · <LocalDate iso={bundle.audit.createdAt} />
-        </p>
         {isMock ? (
           <SampleNote>Sample results for {brand.name}, a fictional company. No real audit was run.</SampleNote>
         ) : (
@@ -70,16 +80,16 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
       <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: false })} />
 
       <section className="space-y-4" aria-labelledby="scorecard">
-        <h2 id="scorecard" className="text-xl font-semibold tracking-tight">
+        <SectionHeading id="scorecard" icon={BarChart3}>
           Scorecard
-        </h2>
+        </SectionHeading>
         <Scorecard metrics={results.scorecard} competitors={results.competitors} />
       </section>
 
       <section className="space-y-4" aria-labelledby="top-findings">
-        <h2 id="top-findings" className="text-xl font-semibold tracking-tight">
+        <SectionHeading id="top-findings" icon={Flag}>
           Top potential findings
-        </h2>
+        </SectionHeading>
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
@@ -87,17 +97,17 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border p-6 text-slate-600">No potential issues showed up in this sample of answers.</p>
+          <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">No potential issues showed up in this sample of answers.</p>
         )}
       </section>
 
       {/* Share links always show the gated version: questions with short previews, no claim checks. */}
       <AnswerPreviews answers={results.answers} message={SHARE_GATED_MESSAGE} />
 
-      <section className="space-y-4 rounded-xl border bg-slate-50 p-6">
+      <section className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6 shadow-sm sm:p-8">
         <div className="flex items-center gap-3">
           <Logo />
-          <span className="text-sm text-slate-500">Made with MarCo</span>
+          <span className="text-sm text-slate-600">Made with MarCo</span>
         </div>
         <p className="text-slate-600">
           See how AI assistants describe your company, what they get wrong or leave out, and what to fix first.

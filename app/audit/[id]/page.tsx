@@ -4,6 +4,8 @@ import { SnapshotProgress } from "@/components/marco/snapshot-progress";
 import { liveQuestions } from "@/lib/live-progress";
 import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { Radar } from "lucide-react";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
@@ -22,18 +24,17 @@ export default async function AuditProgressPage(props: PageProps<"/audit/[id]">)
   const { auditId, step, index, totalQuestions, status, error, errorCode } = bundle.progress;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <JourneySteps current={bundle.audit.type === "re_audit" ? "Re-audit" : "Deep audit"} />
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {bundle.audit.type === "re_audit" ? "Running your re-audit" : "Running your deep audit"}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {bundle.brand.name} · {bundle.audit.focusArea ? FOCUS_AREA_LABELS[bundle.audit.focusArea] : ""}
-        </p>
-        <p className="text-slate-600">
+      <PageBand
+        inner="max-w-2xl"
+        icon={Radar}
+        eyebrow={`${bundle.brand.name} · ${bundle.audit.focusArea ? FOCUS_AREA_LABELS[bundle.audit.focusArea] : ""}`}
+        title={bundle.audit.type === "re_audit" ? "Running your re-audit" : "Running your deep audit"}
+        above={<JourneySteps current={bundle.audit.type === "re_audit" ? "Re-audit" : "Deep audit"} />}
+      >
+        <p className="text-slate-700">
           Each question is asked 3 separate times, with a fresh answer every time. We save progress as we go.
         </p>
-      </div>
+      </PageBand>
       <SnapshotProgress auditType={bundle.audit.type} initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null, live: liveQuestions(bundle) }} />
     </div>
   );

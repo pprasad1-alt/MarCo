@@ -1,8 +1,12 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { Bookmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Clock, Send } from "lucide-react";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { RefreshCw } from "lucide-react";
 import { LocalDate } from "@/components/marco/local-date";
 import { ReauditButton } from "@/components/marco/reaudit-button";
 import { getPrompt } from "@/lib/prompts";
@@ -45,29 +49,31 @@ export default async function ReauditPage(props: PageProps<"/audit/[id]/reaudit"
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <JourneySteps current="Re-audit" />
-      <Link
-        href={`/audit/${baselineId}/report`}
-        className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline"
+      <PageBand
+        inner="max-w-2xl"
+        icon={RefreshCw}
+        eyebrow={`Re-audit · ${audit.focusArea ? FOCUS_AREA_LABELS[audit.focusArea] : ""}`}
+        title="Check whether AI answers have changed"
+        above={
+          <>
+            <JourneySteps current="Re-audit" />
+            <Link href={`/audit/${baselineId}/report`} className="inline-flex items-center gap-1 text-sm text-indigo-700 hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /> Back to the report
+            </Link>
+          </>
+        }
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Back to the report
-      </Link>
-      <header className="space-y-3">
-        <p className="text-sm font-medium text-indigo-600">
-          Re-audit · {audit.focusArea ? FOCUS_AREA_LABELS[audit.focusArea] : ""}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Check whether AI answers have changed</h1>
-        <p className="text-slate-600">
+        <p className="text-slate-700">
           A re-audit asks the same {questions.length} questions, 3 fresh times each, and compares the answers with your
           saved baseline.
         </p>
         <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand!.name} />
-      </header>
+      </PageBand>
 
-      <section aria-labelledby="baseline" className="space-y-4 rounded-xl border p-5 sm:p-6">
-        <h2 id="baseline" className="text-xl font-semibold tracking-tight">
+      <section aria-labelledby="baseline" className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6">
+        <SectionHeading id="baseline" icon={Bookmark}>
           Saved baseline
-        </h2>
+        </SectionHeading>
         <dl className="grid gap-3 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-slate-500">Date</dt>
           <dd className="text-slate-900">
@@ -111,7 +117,7 @@ export default async function ReauditPage(props: PageProps<"/audit/[id]/reaudit"
         </section>
       )}
 
-      <div className="space-y-3 rounded-xl border-2 border-indigo-100 bg-indigo-50/40 p-5 sm:p-6">
+      <div className="space-y-3 rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 p-5 sm:p-6">
         <p className="flex items-start gap-2 text-sm text-slate-700">
           <Clock className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           Corrections usually take a few weeks to be picked up. Results are directional: a sample of 15 answers can

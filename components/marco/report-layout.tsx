@@ -12,8 +12,12 @@
  */
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Eye, EyeOff, Info } from "lucide-react";
-import { FindingBadge } from "@/components/marco/finding-badge";
+import { ArrowRight, Eye, EyeOff, FileText, Info, LayoutList } from "lucide-react";
+import { InfoTip } from "@/components/marco/info-tip";
+import { PageBand } from "@/components/marco/page-band";
+import { SectionHeading } from "@/components/marco/section-heading";
+import { FINDING_STYLES, findingLabel } from "@/lib/findings";
+import { cn } from "@/lib/utils";
 import { SummaryBox } from "@/components/marco/summary-box";
 import type { OverviewColumn, OverviewRow } from "@/lib/overview";
 import type { Summary } from "@/lib/summary";
@@ -44,21 +48,30 @@ type Props = {
 
 export function ReportLayout(p: Props) {
   return (
-    <div className="space-y-10">
-      <header className="space-y-3">
-        {p.progress}
-        {p.printHeader}
-        <p className="text-sm font-medium text-indigo-600">{p.eyebrow}</p>
-        <h1 className="text-3xl font-semibold tracking-tight">{p.title}</h1>
-        <ReportDetails items={p.details} />
+    <div className="space-y-12">
+      <PageBand
+        tone="navy"
+        eyebrow={p.eyebrow}
+        icon={FileText}
+        title={p.title}
+        above={
+          <>
+            {p.progress}
+            {p.printHeader}
+          </>
+        }
+      >
+        <ReportDetails items={p.details} onDark />
+      </PageBand>
+
+      <div className="space-y-4">
         <div className="flex flex-wrap items-start gap-2 print:hidden">{p.actions}</div>
         {p.meta}
-      </header>
-
-      <p role="note" className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-        <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
-        <span>{p.note}</span>
-      </p>
+        <p role="note" className="flex items-start gap-2 text-sm text-slate-600">
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span>{p.note}</span>
+        </p>
+      </div>
 
       <SummaryBox summary={p.summary} />
 
@@ -66,11 +79,14 @@ export function ReportLayout(p: Props) {
 
       {p.children}
 
-      <section aria-labelledby="next-step" className="space-y-3 rounded-xl border bg-slate-50 p-6 print:hidden">
-        <h2 id="next-step" className="text-xl font-semibold tracking-tight">
+      <section aria-labelledby="next-step" className="reveal space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6 shadow-sm sm:p-8 print:hidden">
+        <h2 id="next-step" className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-slate-900">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <ArrowRight className="size-5" aria-hidden="true" />
+          </span>
           {p.closing.title}
         </h2>
-        <div className="text-slate-600">{p.closing.text}</div>
+        <div className="text-slate-700">{p.closing.text}</div>
         <div className="flex flex-wrap gap-3">{p.closing.action}</div>
       </section>
 
@@ -80,14 +96,14 @@ export function ReportLayout(p: Props) {
 }
 
 /** One line of facts about the report, each with an icon. */
-export function ReportDetails({ items }: { items: ReportDetail[] }) {
+export function ReportDetails({ items, onDark = false }: { items: ReportDetail[]; onDark?: boolean }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
+    <ul className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-sm", onDark ? "text-slate-300" : "text-slate-500")}>
       {items.map((d, i) => {
         const Icon = d.icon;
         return (
           <li key={i} className="inline-flex min-w-0 items-center gap-1.5">
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <Icon className={cn("size-4 shrink-0", onDark && "text-indigo-300")} aria-hidden="true" />
             {d.srLabel && <span className="sr-only">{d.srLabel}: </span>}
             <span className="min-w-0 [overflow-wrap:anywhere]">{d.text}</span>
           </li>
@@ -113,26 +129,34 @@ function MentionCell({ mentioned }: { mentioned: boolean | null }) {
 }
 
 function FindingCell({ cell }: { cell: OverviewRow["cells"][string] }) {
-  if (!cell.checked) return <span className="text-xs text-slate-500">Claims not checked yet</span>;
-  if (!cell.top) return <span className="text-xs text-slate-500">No findings</span>;
-  return <FindingBadge kind={cell.top.kind} potential={cell.top.potential} />;
+  if (!cell.checked) return <span className="text-sm text-slate-500">Claims not checked yet</span>;
+  if (!cell.top) return <span className="text-sm text-slate-500">No findings</span>;
+  const style = FINDING_STYLES[cell.top.kind];
+  const Icon = style.icon;
+  // A coloured dot plus the icon and text label, so colour is never the only signal.
+  return (
+    <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-800">
+      <span className={cn("size-2.5 shrink-0 rounded-full ring-2 ring-white", style.dot)} aria-hidden="true" />
+      <Icon className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+      {findingLabel(cell.top.kind, cell.top.potential)}
+    </span>
+  );
 }
 
 /** Per question: mentioned or not, and the single most important finding, per column. */
 export function OverviewTable({ columns, rows }: { columns: OverviewColumn[]; rows: OverviewRow[]; brandName: string }) {
   return (
-    <section className="space-y-4" aria-labelledby="overview">
-      <div className="space-y-1">
-        <h2 id="overview" className="text-xl font-semibold tracking-tight">
-          Overview
-        </h2>
-        <p className="text-sm text-slate-500">
-          Each question, whether you were mentioned, and the most important finding in the answer.
-        </p>
-      </div>
+    <section className="reveal space-y-5" aria-labelledby="overview">
+      <SectionHeading
+        id="overview"
+        icon={LayoutList}
+        aside={<InfoTip label="What the overview shows">Each question, whether you were mentioned, and the most important finding in the answer.</InfoTip>}
+      >
+        Overview
+      </SectionHeading>
 
       {/* Wider screens: a table. */}
-      <div className="hidden overflow-hidden rounded-xl border md:block print:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block print:block">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -170,7 +194,7 @@ export function OverviewTable({ columns, rows }: { columns: OverviewColumn[]; ro
       {/* Phones: one card per question. */}
       <ol className="space-y-3 md:hidden print:hidden">
         {rows.map((row) => (
-          <li key={row.id} className="space-y-3 rounded-xl border p-4">
+          <li key={row.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div>
               <p className="font-medium text-slate-900">{row.question}</p>
               <p className="text-sm text-slate-500">{FOCUS_AREA_LABELS[row.focusArea]}</p>

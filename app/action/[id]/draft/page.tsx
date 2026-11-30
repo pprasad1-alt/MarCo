@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { DraftEditor } from "@/components/marco/draft-editor";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { PenLine } from "lucide-react";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { track } from "@/lib/events";
 import { getActionBundle } from "@/lib/store";
@@ -26,24 +28,32 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
 
   return (
     <div className="space-y-6">
-      <JourneySteps current="Fix" />
-      <Link href={`/action/${id}`} className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Back to the action card
-      </Link>
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-indigo-600">Draft editor</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">
-          Draft for{" "}
-          {action.draftDestination
-            ? `your ${action.draftDestination.charAt(0).toLowerCase()}${action.draftDestination.slice(1)}`
-            : action.destination}
-        </h1>
+      <PageBand
+        icon={PenLine}
+        eyebrow="Draft editor"
+        title={
+          <>
+            Draft for{" "}
+            {action.draftDestination
+              ? `your ${action.draftDestination.charAt(0).toLowerCase()}${action.draftDestination.slice(1)}`
+              : action.destination}
+          </>
+        }
+        above={
+          <>
+            <JourneySteps current="Fix" />
+            <Link href={`/action/${id}`} className="inline-flex items-center gap-1 text-sm text-indigo-700 hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /> Back to the action card
+            </Link>
+          </>
+        }
+      >
         {action.draftDestination && action.draftDestination !== action.destination && (
-          <p className="text-sm text-slate-500">Full recommendation: {action.destination}</p>
+          <p className="text-sm text-slate-600">Full recommendation: {action.destination}</p>
         )}
-        <p className="text-slate-600">Fixes: {issue.observedIssue}</p>
+        <p className="text-slate-700">Fixes: {issue.observedIssue}</p>
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={bundle.brand!.name} />
-      </header>
+      </PageBand>
       <DraftEditor
         actionId={action.id}
         initialAction={action}

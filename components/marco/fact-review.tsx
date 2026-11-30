@@ -134,7 +134,7 @@ export function FactReview({
               onKeyDown={(e) => onRowKey(e, r)}
               aria-label={`Fact: ${r.value}. ${r.decision === "confirm" ? "Confirmed" : r.decision === "reject" ? "Rejected" : "Not reviewed"}. Press C to confirm, R to reject, E to edit.`}
               className={cn(
-                "space-y-3 rounded-xl border p-4 outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:p-5",
+                "space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:p-5",
                 r.decision === "confirm" && "border-green-300 bg-green-50/40",
                 r.decision === "reject" && "border-slate-200 bg-slate-50",
               )}
@@ -227,7 +227,7 @@ export function FactReview({
   if (rows.length === 0) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border p-6 text-slate-600">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
           We didn&apos;t find any facts on your website to review. Add the key facts yourself so MarCo can check AI answers
           against them.
         </p>
@@ -255,7 +255,7 @@ export function FactReview({
       </div>
 
       {profile && (
-        <fieldset className="space-y-3 rounded-xl border bg-slate-50 p-4 sm:p-5">
+        <fieldset className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
           <legend className="px-1 text-sm font-semibold text-slate-700">Your company profile</legend>
           <p className="text-sm text-slate-600">
             Used to write the buyer questions. Questions that don&apos;t name you use the category, buyer, use cases and

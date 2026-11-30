@@ -6,7 +6,7 @@ import type { UsageRecord } from "@/lib/types";
 export function CostSummaryBox({ usage }: { usage?: UsageRecord[] }) {
   const s = summarizeCosts(usage);
   return (
-    <section aria-labelledby="cost-summary" className="space-y-3 rounded-xl border border-dashed p-4 text-sm sm:p-5">
+    <section aria-labelledby="cost-summary" className="space-y-3 rounded-2xl border border-dashed border-slate-300 p-4 text-sm sm:p-5">
       <h2 id="cost-summary" className="flex items-center gap-2 font-semibold text-slate-900">
         <Receipt className="size-4 text-slate-500" aria-hidden="true" />
         Estimated cost (debug)

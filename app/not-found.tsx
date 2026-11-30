@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { SearchX } from "lucide-react";
+import { NoticePage } from "@/components/marco/notice-page";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-3xl font-semibold tracking-tight">We couldn&apos;t find that page</h1>
-      <p className="text-slate-600">The link may be old, or the snapshot may have expired. You can start a new one.</p>
-      <Button asChild>
-        <Link href="/">Run a free snapshot</Link>
-      </Button>
-    </div>
+    <NoticePage
+      icon={SearchX}
+      title={<>We couldn&apos;t find that page</>}
+      actions={
+        <Button asChild size="lg">
+          <Link href="/">Run a free snapshot</Link>
+        </Button>
+      }
+    >
+      <p>The link may be old, or the snapshot may have expired. You can start a new one.</p>
+    </NoticePage>
   );
 }

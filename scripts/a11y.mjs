@@ -31,7 +31,9 @@ async function check(page, label) {
 
 async function run(kind) {
   const browser = await chromium.launch();
-  const context = await browser.newContext(kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 900 } });
+  // Reduced motion: sections fade up on scroll, and axe would otherwise measure contrast mid-fade.
+  const size = kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 900 } };
+  const context = await browser.newContext({ ...size, reducedMotion: "reduce" });
   const page = await context.newPage();
   const h1 = (text) => page.locator("main h1").filter({ hasText: text }).first().waitFor({ timeout: 90000 });
   const go = async (path, heading, label) => {
@@ -45,6 +47,7 @@ async function run(kind) {
   await go("/privacy", "Privacy", "privacy");
   await go("/terms", "Terms", "terms");
   await go("/sample/template", /How AI describes/, "sample report");
+  await go("/sample/tally", /How AI describes/, "Tally sample report");
   await go("/signin", /Sign in/, "sign in");
 
   // A snapshot, then the signed-in flow.

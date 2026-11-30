@@ -26,7 +26,7 @@ export function OwnerPassForm({ configured, active }: { configured: boolean; act
 
   if (!configured) {
     return (
-      <p className="rounded-xl border p-6 text-slate-600">
+      <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
         The owner pass isn&apos;t set up yet. Add <code className="font-mono text-sm">MARCO_OWNER_KEY</code> (a secret phrase
         of at least 12 characters) to the project&apos;s environment variables in Vercel, redeploy, then come back here.
       </p>
@@ -34,7 +34,7 @@ export function OwnerPassForm({ configured, active }: { configured: boolean; act
   }
   if (active) {
     return (
-      <div className="space-y-4 rounded-xl border p-6">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
         <p className="flex items-start gap-2 text-slate-800">
           <CircleCheck className="mt-0.5 size-5 shrink-0 text-green-700" aria-hidden="true" />
           This browser has the owner pass.
@@ -47,7 +47,7 @@ export function OwnerPassForm({ configured, active }: { configured: boolean; act
   }
   return (
     <form
-      className="space-y-3 rounded-xl border p-6"
+      className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-6"
       onSubmit={(e) => {
         e.preventDefault();
         void send({ phrase });

@@ -8,7 +8,9 @@ import { getMode } from "@/lib/mode";
  */
 export async function LiveModeBanner() {
   await connection();
-  return <ModeBanner mode={getMode()} />;
+  const mode = getMode();
+  // Only mock and simulation get a site-wide strip; a Gemini audit names its mode in each report's details line.
+  return mode.mode === "GEMINI_AUDIT" ? null : <ModeBanner mode={mode} />;
 }
 
 /** Renders children only in mock mode (checked at request time). */

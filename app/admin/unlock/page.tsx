@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { KeyRound } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -21,14 +23,13 @@ export default async function AdminUnlockPage(props: PageProps<"/admin/unlock">)
   const unlocked = isAdminCookie((await cookies()).get(ADMIN_COOKIE)?.value);
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Unlock admin pages</h1>
-        <p className="text-slate-600">
+      <PageBand inner="max-w-xl" icon={KeyRound} eyebrow="Site owner" title="Unlock admin pages">
+        <p className="text-slate-700">
           For the site owner. Enter the admin key once in each browser you use. That browser can then open the admin
           pages, prospect reports and demo backups, and isn&apos;t limited by MarCo&apos;s spending caps. Gemini&apos;s own
           daily limit on your API key still applies.
         </p>
-      </header>
+      </PageBand>
       <AdminUnlockForm configured={adminKeyConfigured()} unlocked={unlocked} next={next} />
     </div>
   );

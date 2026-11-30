@@ -12,7 +12,7 @@ export function ProspectForm() {
   const [error, setError] = useState<string | null>(null);
   return (
     <form
-      className="space-y-2 rounded-xl border p-5"
+      className="space-y-2 rounded-2xl border border-slate-200 bg-white shadow-sm p-5"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

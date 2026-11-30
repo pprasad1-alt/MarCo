@@ -1,3 +1,5 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { GitCompareArrows } from "lucide-react";
 import { ArrowDown, ArrowUp, Info, Minus, Send, TriangleAlert } from "lucide-react";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { LocalDate } from "@/components/marco/local-date";
@@ -32,11 +34,11 @@ function Direction({ m }: { m: MetricChange }) {
 export function ComparisonView({ comparison, baselineDate }: { comparison: Comparison; baselineDate: string }) {
   const { summary, warnings, metrics, issues, published } = comparison;
   return (
-    <section className="space-y-6 rounded-xl border p-5 sm:p-6" aria-labelledby="comparison">
+    <section className="space-y-6 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6" aria-labelledby="comparison">
       <div className="space-y-1">
-        <h2 id="comparison" className="text-xl font-semibold tracking-tight">
+        <SectionHeading id="comparison" icon={GitCompareArrows}>
           Compared with your baseline
-        </h2>
+        </SectionHeading>
         <p className="text-sm text-slate-500">
           Baseline deep audit from <LocalDate iso={baselineDate} />. Same 5 questions, 3 runs each.
         </p>

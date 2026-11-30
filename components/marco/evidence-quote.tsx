@@ -33,12 +33,12 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, forma
   const hasSources = Boolean(sources && sources.length > 0);
   return (
     <figure className={cn("space-y-3", className)}>
-      <blockquote className="relative rounded-lg border-l-4 border-slate-300 bg-slate-50 py-3 pr-4 pl-10 text-base text-slate-800">
+      <blockquote className="relative rounded-xl border border-slate-200 bg-white/90 py-3 pr-4 pl-10 text-base text-slate-800">
         <Quote className="absolute top-3.5 left-3 size-4 text-slate-500" aria-hidden="true" />
         {formatted ? <AnswerText text={quote} /> : <p className="break-words whitespace-pre-line">{quote}</p>}
       </blockquote>
 
-      <figcaption className="space-y-1.5 text-sm text-slate-500">
+      <figcaption className="space-y-1.5 text-sm text-slate-600">
         {attribution && <p>{attribution}</p>}
 
         {hasSources ? (

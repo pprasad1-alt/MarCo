@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Mail } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 import { connection } from "next/server";
 import { CircleAlert, CircleCheck, FlaskConical } from "lucide-react";
@@ -27,13 +29,12 @@ export default async function SignInPage(props: PageProps<"/signin">) {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Sign in or create your free account</h1>
-        <p className="text-slate-600">
+      <PageBand inner="max-w-md" icon={Mail} eyebrow="Your account" title="Sign in or create your free account">
+        <p className="text-slate-700">
           With an account, your facts, audits and corrections are saved, so you can come back and re-audit later. No
           password: we email you a sign-in link.
         </p>
-      </header>
+      </PageBand>
 
       {error && (
         <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
@@ -43,7 +44,7 @@ export default async function SignInPage(props: PageProps<"/signin">) {
       )}
 
       {user ? (
-        <div className="space-y-4 rounded-xl border p-6">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
           <p className="flex items-start gap-2 text-slate-800">
             <CircleCheck className="mt-0.5 size-5 shrink-0 text-green-700" aria-hidden="true" />
             You&apos;re signed in as {user.email}.
@@ -53,7 +54,7 @@ export default async function SignInPage(props: PageProps<"/signin">) {
           </Button>
         </div>
       ) : kind === "off" ? (
-        <p className="rounded-xl border p-6 text-slate-600">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
           Sign-in isn&apos;t set up on this site yet. You can still run a free snapshot and see its results.
         </p>
       ) : (

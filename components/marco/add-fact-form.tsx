@@ -42,7 +42,7 @@ export function AddFactForm({ brandId, onAdded }: { brandId: string; onAdded: (f
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-dashed p-4 sm:p-5" aria-labelledby="add-fact-title">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-dashed border-slate-300 p-4 sm:p-5" aria-labelledby="add-fact-title">
       <h3 id="add-fact-title" className="font-semibold text-slate-900">
         Add a missing fact
       </h3>

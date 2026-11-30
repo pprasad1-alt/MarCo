@@ -1,4 +1,4 @@
-import { ChevronDown, Image as ImageIcon } from "lucide-react";
+import { ChevronDown, MessagesSquare } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
@@ -51,7 +51,6 @@ export function AnswersList({
   brandName,
   deep = false,
   manualNote,
-  screenshots,
   title,
   feedback,
 }: {
@@ -60,8 +59,6 @@ export function AnswersList({
   deep?: boolean;
   /** Manually collected samples: shown with every answer, e.g. "Collected manually · 29 Nov 2026". */
   manualNote?: string;
-  /** Screenshot path per run id (manual samples). */
-  screenshots?: Record<string, string | null>;
   title?: string;
   /** Show "Is this finding right?" on every finding (signed-in owners only). */
   feedback?: FeedbackProps;
@@ -76,9 +73,13 @@ export function AnswersList({
 
   return (
     <section aria-labelledby="all-answers">
-      <details className="group rounded-xl border">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-6 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-          <span>
+      <details className="group reveal rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-6 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-start gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <MessagesSquare className="size-5" aria-hidden="true" />
+            </span>
+            <span>
             <span id="all-answers" className="block text-xl font-semibold tracking-tight">
               {title ?? (deep ? `Results by question` : `See all ${answers.length} answers`)}
             </span>
@@ -86,6 +87,7 @@ export function AnswersList({
               {deep
                 ? `${groups.length} questions, ${answers.length} answers, with the AI’s full words for every run.`
                 : "Every question we asked and the AI’s full answer."}
+            </span>
             </span>
           </span>
           <ChevronDown
@@ -97,7 +99,7 @@ export function AnswersList({
           {groups.map((runs, i) => {
             const { prompt } = runs[0];
             return (
-              <li key={prompt.id} className="space-y-3 rounded-lg border p-4 sm:p-5">
+              <li key={prompt.id} className="space-y-3 rounded-xl border border-slate-200 p-4 sm:p-5">
                 <p className="text-sm text-slate-500">
                   Question {i + 1} · {FOCUS_AREA_LABELS[prompt.focusArea]} ·{" "}
                   {prompt.type === "discovery" ? "Discovery (doesn't name you)" : "About your company"}
@@ -108,17 +110,6 @@ export function AnswersList({
                     {deep && <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Run {run.runNumber}</p>}
                     {manualNote && <p className="text-sm text-slate-500">{manualNote}</p>}
                     <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} formatted />
-                    {screenshots?.[run.id] && (
-                      <a
-                        href={screenshots[run.id]!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:underline"
-                      >
-                        <ImageIcon className="size-4" aria-hidden="true" />
-                        View screenshot
-                      </a>
-                    )}
                     <Findings findings={findings} brandName={brandName} feedback={feedback} />
                   </div>
                 ))}

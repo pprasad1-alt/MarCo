@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/marco/info-tip";
 import { MetricTile } from "@/components/marco/metric-tile";
 import type { CompetitorMention, Metric } from "@/lib/scorecard";
 
@@ -24,13 +25,13 @@ export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
   if (rows.length === 0) return null;
   const total = rows.find((r) => r.isBrand)?.total ?? rows[0].total;
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-6">
-      <div>
-        <h4 className="text-sm font-medium text-slate-600">Who AI named</h4>
-        <p className="text-sm text-slate-500">
+    <div className="card-lift space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-sm font-semibold text-slate-700">Who AI named</h4>
+        <InfoTip label="How 'Who AI named' is counted">
           In {total} discovery answers that don&apos;t name you. A competitor named in the question itself isn&apos;t
           counted for that answer.
-        </p>
+        </InfoTip>
       </div>
       <ul className="space-y-2">
         {rows.map((r) => (
@@ -40,7 +41,7 @@ export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
                 {r.name}
                 {r.isBrand && <span className="font-normal text-slate-500"> (you)</span>}
               </span>
-              <span className="font-mono text-slate-800">
+              <span className="font-mono font-semibold text-slate-800">
                 {r.count} of {r.total}
               </span>
             </div>
@@ -70,11 +71,11 @@ export function Scorecard({ metrics, competitors = [] }: { metrics: Metric[]; co
         if (items.length === 0) return null;
         return (
           <div key={g.title} className="space-y-3">
-            <div>
+            <div className="flex items-center gap-1.5">
               <h3 className="font-semibold text-slate-900">{g.title}</h3>
-              {g.description && <p className="text-sm text-slate-500">{g.description}</p>}
+              {g.description && <InfoTip label={`About "${g.title}"`}>{g.description}</InfoTip>}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((m) => (
                 <MetricTile key={m.id} {...m} />
               ))}

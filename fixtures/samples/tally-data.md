@@ -31,7 +31,7 @@ Ask these 5 questions word for word in every app, each in a new chat, with web s
 
 ## Verified facts
 
-13 facts were checked by hand on tally.so on Nov 30, 2026 (F13 added later the same day). None are confirmed by Tally itself, so findings against them stay "potential".
+14 facts were checked by hand on tally.so on Nov 30, 2026 (F13 and F14 added later the same day). None are confirmed by Tally itself, so findings against them stay "potential".
 
 | # | Fact | Area | Source |
 | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ Ask these 5 questions word for word in every app, each in a new chat, with web s
 | F11 | Small, independent, bootstrapped team based in Europe; made and hosted in the EU | Company | [About](https://tally.so/about) |
 | F12 | Compares itself with Typeform, Jotform and Google Forms | Competitors | [Features](https://tally.so/features) |
 | F13 | Editor works like writing a document (Notion-style blocks) | Product | [About](https://tally.so/about) |
+| F14 | Tally is an online form builder | Company | [About](https://tally.so/about) |
 
 ## Gemini via the MarCo scan
 

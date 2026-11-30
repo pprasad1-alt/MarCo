@@ -41,7 +41,7 @@ export default async function ProspectPage(props: PageProps<"/admin/prospects/[i
           <ProspectDraft auditId={id} />
         </>
       ) : (
-        <p className="rounded-xl border p-6 text-slate-600">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
           The snapshot isn&apos;t finished yet.{" "}
           <Link href={`/snapshot/${id}`} className="text-indigo-600 hover:underline">
             See its progress

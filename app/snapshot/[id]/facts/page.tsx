@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { FactReview } from "@/components/marco/fact-review";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { ListChecks } from "lucide-react";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
@@ -21,17 +23,15 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <JourneySteps current="Confirm facts" />
-      <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Confirm your facts</h1>
-        <p className="text-slate-600">
+      <PageBand inner="max-w-2xl" icon={ListChecks} eyebrow={bundle.brand.name} title="Confirm your facts" above={<JourneySteps current="Confirm facts" />}>
+        <p className="text-slate-700">
           These are the facts MarCo read on your website. Confirm the ones that are right, fix any that are worded
           badly, and reject anything wrong. MarCo only calls an AI answer <em>inaccurate</em> when it contradicts a fact
           you confirmed.
         </p>
-      </header>
+      </PageBand>
       {bundle.audit.questions && (
-        <details className="group space-y-3 rounded-xl border p-4 sm:p-5">
+        <details className="group space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 sm:p-5">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
             The questions we asked in your snapshot ({bundle.audit.questions.length})
             <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />

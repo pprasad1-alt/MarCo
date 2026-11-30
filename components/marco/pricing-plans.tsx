@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, CircleAlert, CircleCheck, Loader2 } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, Loader2, Star } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GROWTH_PRICE, PLANS, type PlanKey } from "@/lib/pricing";
+
+/** A plain email check, so the button only turns on once the address looks complete. */
+export function looksLikeEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+}
 
 function Waitlist({ plan }: { plan: PlanKey }) {
   const [email, setEmail] = useState("");
@@ -45,7 +51,7 @@ function Waitlist({ plan }: { plan: PlanKey }) {
         placeholder="you@company.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="h-10 w-full rounded-md border border-input bg-white px-3 text-base"
+        className="h-11 w-full rounded-md border border-input bg-white px-3 text-base focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
       />
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-sm text-red-700">
@@ -53,7 +59,7 @@ function Waitlist({ plan }: { plan: PlanKey }) {
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" variant={plan === "starter" ? "default" : "outline"} disabled={state === "busy" || !email.trim()}>
+      <Button type="submit" size="lg" className="w-full" disabled={state === "busy" || !looksLikeEmail(email)}>
         {state === "busy" && <Loader2 className="animate-spin" aria-hidden="true" />}
         Join the waitlist
       </Button>
@@ -79,17 +85,29 @@ export function PricingPlans({ initialPrice }: { initialPrice: number | null }) 
     { key: "growth", price: GROWTH_PRICE },
   ];
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-6 pt-2 sm:grid-cols-2">
       {plans.map(({ key, price: p }) => (
-        <article key={key} className="flex flex-col gap-4 rounded-xl border p-6">
+        <article
+          key={key}
+          className={cn(
+            "card-lift relative flex flex-col gap-5 rounded-2xl border bg-white p-6 shadow-sm sm:p-8",
+            key === "starter" ? "border-2 border-indigo-600 shadow-md" : "border-slate-200",
+          )}
+        >
+          {key === "starter" && (
+            <p className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+              <Star className="size-3.5" aria-hidden="true" />
+              Recommended
+            </p>
+          )}
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold tracking-tight">{PLANS[key].name}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{PLANS[key].name}</h2>
             <p className="text-slate-900">
               {p === null ? (
                 <span className="inline-block h-9 w-24 animate-pulse rounded bg-slate-100" aria-label="Loading price" />
               ) : (
                 <>
-                  <span className="font-mono text-3xl font-semibold">${p}</span>
+                  <span className="font-mono text-4xl font-bold tracking-tight">${p}</span>
                   <span className="text-slate-500"> / month</span>
                 </>
               )}

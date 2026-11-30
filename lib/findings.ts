@@ -16,6 +16,12 @@ type FindingStyle = {
   className: string;
   /** One-line plain-English meaning, for legends and tooltips. */
   meaning: string;
+  /** Tinted card surface for this finding type (background + border). Always paired with the badge. */
+  surface: string;
+  /** Coloured left edge (border colour) for cards and stat tiles. */
+  edge: string;
+  /** Small coloured dot shown beside the text label (decoration only). */
+  dot: string;
 };
 
 export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
@@ -25,6 +31,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: CircleCheck,
     className: "bg-green-50 text-green-800 border-green-200",
     meaning: "The AI's claim matches a fact about your company.",
+    surface: "bg-emerald-50/70 border-emerald-200",
+    edge: "border-l-emerald-500",
+    dot: "bg-emerald-500",
   },
   inaccurate: {
     label: "Inaccurate",
@@ -32,6 +41,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: TriangleAlert,
     className: "bg-red-50 text-red-800 border-red-200",
     meaning: "The AI's claim contradicts a confirmed fact.",
+    surface: "bg-rose-50/70 border-rose-200",
+    edge: "border-l-rose-500",
+    dot: "bg-rose-500",
   },
   unverifiable: {
     label: "Unverifiable",
@@ -40,6 +52,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: CircleQuestionMark,
     className: "bg-amber-50 text-amber-900 border-amber-200",
     meaning: "The AI made a claim we can't check against your facts.",
+    surface: "bg-amber-50/70 border-amber-200",
+    edge: "border-l-amber-500",
+    dot: "bg-amber-500",
   },
   visibility_gap: {
     label: "Visibility gap",
@@ -47,6 +62,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: EyeOff,
     className: "bg-blue-50 text-blue-800 border-blue-200",
     meaning: "Your brand wasn't included in the answer. A missing mention, not an error.",
+    surface: "bg-blue-50/70 border-blue-200",
+    edge: "border-l-blue-500",
+    dot: "bg-blue-500",
   },
   coverage_gap: {
     label: "Coverage gap",
@@ -54,6 +72,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: Puzzle,
     className: "bg-violet-50 text-violet-800 border-violet-200",
     meaning: "A relevant fact about you was left out. A missing detail, not an error.",
+    surface: "bg-violet-50/70 border-violet-200",
+    edge: "border-l-violet-500",
+    dot: "bg-violet-500",
   },
   brand_confusion: {
     label: "Brand confusion",
@@ -62,6 +83,9 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: Shuffle,
     className: "bg-orange-50 text-orange-900 border-orange-200",
     meaning: "The answer describes a different product or company with the same name. Not an error about you.",
+    surface: "bg-orange-50/70 border-orange-200",
+    edge: "border-l-orange-500",
+    dot: "bg-orange-500",
   },
 };
 

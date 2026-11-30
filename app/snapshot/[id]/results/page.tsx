@@ -1,3 +1,5 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { BarChart3, Flag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -73,7 +75,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
 
   return (
     <ReportLayout
-      progress={<JourneySteps current="Snapshot" compact />}
+      progress={<JourneySteps current="Snapshot" compact onDark />}
       printHeader={<PrintHeader title={`Free snapshot: how AI describes ${brand.name}`} mode={bundle.audit.mode} createdAt={bundle.audit.createdAt} isSample={isMock} />}
       eyebrow="Free snapshot"
       title={`How AI describes ${brand.name}`}
@@ -156,9 +158,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
     >
       <section className="space-y-4" aria-labelledby="scorecard">
         <div className="space-y-1">
-          <h2 id="scorecard" className="text-xl font-semibold tracking-tight">
+          <SectionHeading id="scorecard" icon={BarChart3}>
             Scorecard
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-slate-500">
             Separate measures, each shown as a count and a rate. There is no single overall score.
           </p>
@@ -168,9 +170,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
 
       <section className="space-y-4" aria-labelledby="top-findings">
         <div className="space-y-1">
-          <h2 id="top-findings" className="text-xl font-semibold tracking-tight">
+          <SectionHeading id="top-findings" icon={Flag}>
             Top {results.topFindings.length || ""} {reviewed ? "findings" : "potential findings"}
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-slate-500">
             The issues most likely to matter to buyers, with the AI&apos;s exact words.
           </p>
@@ -182,7 +184,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border p-6 text-slate-600">
+          <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
             No potential issues showed up in this sample of answers. That&apos;s a good sign, but a sample of {runs.length}{" "}
             answers can miss things; the deep audit checks more.
           </p>

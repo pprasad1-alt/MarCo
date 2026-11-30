@@ -139,6 +139,13 @@
       "value": "Editor works like writing a document (Notion-style blocks)",
       "sourceUrl": "https://tally.so/about",
       "confirmedByCompany": false
+    },
+    {
+      "id": "f14",
+      "factType": "company",
+      "value": "Tally is an online form builder",
+      "sourceUrl": "https://tally.so/about",
+      "confirmedByCompany": false
     }
   ],
   "assistants": {
