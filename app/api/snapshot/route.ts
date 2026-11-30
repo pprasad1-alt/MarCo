@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { startSnapshot } from "@/lib/audit";
+import { BROWSER_TOKEN_COOKIE, BROWSER_TOKEN_MAX_AGE, hashToken, newToken, viewerFromRequest } from "@/lib/access";
 import { claimLiveRun, clientIp } from "@/lib/limits";
 import { errorKind, log } from "@/lib/log";
 import { getMode } from "@/lib/mode";
@@ -30,7 +31,8 @@ export async function POST(request: Request) {
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
 
   const live = getMode().mode !== "MOCK";
-  const capped = live && !isOwner(request);
+  const viewer = await viewerFromRequest(request);
+  const capped = live && !isOwner(request) && !viewer.admin;
   const now = Date.now();
   const starts = capped ? parseStarts(readCookie(request, COOKIE), now) : [];
   const wait = capped ? minutesUntilAllowed(starts, now) : 0;
@@ -49,9 +51,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: cap.message, capReached: true }, { status: 429 });
   }
 
+  const existingToken = readCookie(request, BROWSER_TOKEN_COOKIE);
+  const browserToken = existingToken ?? newToken();
   let result: Awaited<ReturnType<typeof startSnapshot>>;
   try {
-    result = await startSnapshot(checked.url);
+    // Signed in: the account owns it. Otherwise this browser's private token does, until sign-in.
+    result = await startSnapshot(checked.url, getMode(), viewer.user ? { ownerId: viewer.user.id } : { ownerTokenHash: hashToken(browserToken) });
   } catch (err) {
     await cap?.refund();
     log.error({ event: "snapshot_start_failed", route: "snapshot", kind: errorKind(err), message: (err as Error).message });
@@ -62,6 +67,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
   const res = NextResponse.json({ auditId: result.auditId }, { status: 201 });
+  if (!viewer.user && !existingToken) {
+    res.cookies.set(BROWSER_TOKEN_COOKIE, browserToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: BROWSER_TOKEN_MAX_AGE,
+      path: "/",
+    });
+  }
   if (capped) {
     res.cookies.set(COOKIE, [...starts, now].join(","), {
       httpOnly: true,

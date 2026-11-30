@@ -3,11 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { FactReview } from "@/components/marco/fact-review";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { getSnapshotBundle } from "@/lib/store";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Confirm your facts · MarCo" };
 
 export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/snapshot/${id}/facts`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const { return: ret } = await props.searchParams;
   const returnTo = typeof ret === "string" && /^[0-9a-f-]{36}$/i.test(ret) ? `/audit/${ret}/report` : null;
   const bundle = await getSnapshotBundle(id);

@@ -4,11 +4,15 @@ import { SnapshotProgress } from "@/components/marco/snapshot-progress";
 import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Running your deep audit · MarCo" };
 
 export default async function AuditProgressPage(props: PageProps<"/audit/[id]">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/audit/${id}`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.progress || !bundle.brand) notFound();
   if (bundle.audit.type === "snapshot") redirect(`/snapshot/${id}`);

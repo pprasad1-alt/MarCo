@@ -1,14 +1,14 @@
 /**
- * Supabase backend for lib/store.ts, using Supabase's REST API (PostgREST) with
- * plain fetch: no extra library. Server-side only.
+ * Supabase backend for lib/store.ts (server-side only, secret key), using the
+ * relational tables from supabase/phase2.sql through Supabase's REST API with
+ * plain fetch.
  *
- * Tables (supabase/schema.sql):
- *   marco_brands(brand_id, data jsonb, version int)  one document per brand
- *   marco_index(key, brand_id)                        "audit:<id>", "action:<id>", "issue:<id>", "sample"
+ * One brand's records are loaded with `marco_load` and saved with `marco_save`,
+ * which writes every table in a single transaction and only if nobody saved
+ * since (a version number), so concurrent saves never overwrite each other.
  */
 import type { StoreBackend, StoreData, StoreKey } from "@/lib/store";
-
-type Row = { brand_id: string; data: StoreData; version: number };
+import type { AccountUsage, Allowance, ShareLink } from "@/lib/types";
 
 export class StoreError extends Error {}
 
@@ -30,17 +30,22 @@ function emptyData(): StoreData {
   };
 }
 
-/** Index keys for everything a brand document contains. */
-function indexKeys(data: StoreData): string[] {
-  return [
-    ...data.audits.map((a) => `audit:${a.id}`),
-    ...data.actions.map((a) => `action:${a.id}`),
-    ...data.issues.map((i) => `issue:${i.id}`),
-  ];
-}
+const ALLOWANCE_COLUMNS: Record<Allowance, string> = { deepAudits: "deep_audits", drafts: "drafts", reaudits: "reaudits" };
+
+type ShareRow = { id: string; brand_id: string; audit_id: string; owner_id: string; created_at: string; expires_at: string; revoked_at: string | null };
+const shareFromRow = (r: ShareRow): ShareLink => ({
+  id: r.id,
+  brandId: r.brand_id,
+  auditId: r.audit_id,
+  ownerId: r.owner_id,
+  createdAt: new Date(r.created_at).toISOString(),
+  expiresAt: new Date(r.expires_at).toISOString(),
+  revokedAt: r.revoked_at ? new Date(r.revoked_at).toISOString() : null,
+});
 
 export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchImpl: typeof fetch = fetch): StoreBackend {
-  const rest = `${baseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "")}/rest/v1`;
+  const root = baseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+  const rest = `${root}/rest/v1`;
   const headers = (extra: Record<string, string> = {}): Record<string, string> => ({
     apikey: secretKey,
     // Legacy JWT keys also go in Authorization; new "sb_secret_" keys go in apikey only.
@@ -49,104 +54,51 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
     ...extra,
   });
 
-  async function call(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
+  async function call(pathAndQuery: string, init: RequestInit = {}, what = "reading data"): Promise<unknown> {
     let res: Response;
     try {
-      res = await fetchImpl(`${rest}/${pathAndQuery}`, { ...init, cache: "no-store" });
+      res = await fetchImpl(`${rest}/${pathAndQuery}`, { ...init, headers: headers(init.headers as Record<string, string>), cache: "no-store" });
     } catch (err) {
       throw new StoreError("Couldn't reach the database. Please try again.", { cause: err });
     }
-    return res;
+    const text = await res.text();
+    if (!res.ok) throw new StoreError(`Database error while ${what} (HTTP ${res.status}). ${text.slice(0, 200)}`);
+    return text ? JSON.parse(text) : null;
   }
-
-  async function json<T>(res: Response, what: string): Promise<T> {
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new StoreError(`Database error while ${what} (HTTP ${res.status}). ${body.slice(0, 200)}`);
-    }
-    return (await res.json()) as T;
-  }
+  const rpc = (fn: string, args: Record<string, unknown>, what: string) =>
+    call(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }, what);
 
   async function brandIdFor(key: StoreKey): Promise<string | null> {
     if ("brandId" in key) return key.brandId || null;
     if ("newBrandId" in key) return key.newBrandId;
-    const k = "auditId" in key ? `audit:${key.auditId}` : "actionId" in key ? `action:${key.actionId}` : `issue:${key.issueId}`;
-    const rows = await json<{ brand_id: string }[]>(
-      await call(`marco_index?key=eq.${encodeURIComponent(k)}&select=brand_id`, { headers: headers() }),
-      "looking up a record",
-    );
-    return rows[0]?.brand_id ?? null;
+    const [kind, id] = "auditId" in key ? ["audit", key.auditId] : "actionId" in key ? ["action", key.actionId] : ["issue", key.issueId];
+    return ((await rpc("marco_brand_of", { p_kind: kind, p_id: id }, "looking up a record")) as string | null) ?? null;
   }
 
-  async function load(brandId: string): Promise<Row | null> {
-    const rows = await json<Row[]>(
-      await call(`marco_brands?brand_id=eq.${encodeURIComponent(brandId)}&select=brand_id,data,version`, { headers: headers() }),
-      "loading data",
-    );
-    return rows[0] ?? null;
+  async function load(brandId: string): Promise<{ version: number; data: StoreData } | null> {
+    const row = (await rpc("marco_load", { p_brand_id: brandId }, "loading data")) as { version: number; data: StoreData } | null;
+    return row ? { version: row.version, data: { ...emptyData(), ...row.data } } : null;
   }
 
-  /** Insert a new brand row. Returns false if another server created it first. */
-  async function insert(brandId: string, data: StoreData): Promise<boolean> {
-    const res = await call("marco_brands", {
-      method: "POST",
-      headers: headers({ Prefer: "return=minimal" }),
-      body: JSON.stringify({ brand_id: brandId, data, version: 1 }),
-    });
-    if (res.status === 409) return false;
-    if (!res.ok) await json<unknown>(res, "saving data");
-    return true;
-  }
-
-  /** Save only if nobody else saved since we loaded (version check). */
-  async function replace(brandId: string, version: number, data: StoreData): Promise<boolean> {
-    const res = await call(`marco_brands?brand_id=eq.${encodeURIComponent(brandId)}&version=eq.${version}`, {
-      method: "PATCH",
-      headers: headers({ Prefer: "return=representation" }),
-      body: JSON.stringify({ data, version: version + 1, updated_at: new Date().toISOString() }),
-    });
-    const rows = await json<Row[]>(res, "saving data");
-    return rows.length > 0;
-  }
-
-  async function writeIndex(brandId: string, keys: string[]): Promise<void> {
-    if (keys.length === 0) return;
-    const res = await call("marco_index?on_conflict=key", {
-      method: "POST",
-      headers: headers({ Prefer: "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(keys.map((key) => ({ key, brand_id: brandId }))),
-    });
-    if (!res.ok) await json<unknown>(res, "saving the index");
-  }
+  const ids = (rows: unknown) => [...new Set((rows as { id: string }[]).map((r) => r.id))];
 
   return {
     name: "supabase",
 
     async update(key, fn) {
       const brandId = await brandIdFor(key);
-      if (!brandId) {
-        // Unknown id: let the caller see empty data and report "not found". Nothing is saved.
-        return fn(emptyData());
-      }
+      if (!brandId) return fn(emptyData()); // unknown id: the caller reports "not found"; nothing is saved
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         const row = await load(brandId);
-        const data: StoreData = row ? { ...emptyData(), ...row.data } : emptyData();
+        const data = row ? row.data : emptyData();
         const before = JSON.stringify(data);
-        const keysBefore = new Set(indexKeys(data));
         const result = await fn(data);
         if (JSON.stringify(data) === before) return result; // nothing changed
-
-        const saved = row ? await replace(brandId, row.version, data) : await insert(brandId, data);
-        if (!saved) {
-          // Another server saved first: wait a moment, reload, and run the change again.
-          await new Promise((r) => setTimeout(r, 40 * (attempt + 1) + Math.random() * 40));
-          continue;
-        }
-        await writeIndex(
-          brandId,
-          indexKeys(data).filter((k) => !keysBefore.has(k)),
-        );
-        return result;
+        if (!data.brands.some((b) => b.id === brandId)) return result; // nothing to save for an unknown brand
+        const saved = await rpc("marco_save", { p_brand_id: brandId, p_expected_version: row?.version ?? 0, p_data: data }, "saving data");
+        if (saved !== null) return result;
+        // Another server saved first: wait a moment, reload, and run the change again.
+        await new Promise((r) => setTimeout(r, 40 * (attempt + 1) + Math.random() * 40));
       }
       throw new StoreError("The database was busy. Please try again.");
     },
@@ -154,32 +106,99 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
     async read(key) {
       const brandId = await brandIdFor(key);
       if (!brandId) return emptyData();
-      const row = await load(brandId);
-      return row ? { ...emptyData(), ...row.data } : emptyData();
+      return (await load(brandId))?.data ?? emptyData();
     },
 
     async getSampleBrandId() {
-      const rows = await json<{ brand_id: string }[]>(
-        await call("marco_index?key=eq.sample&select=brand_id", { headers: headers() }),
-        "looking up the sample",
-      );
-      return rows[0]?.brand_id ?? null;
+      const rows = (await call("settings?key=eq.sample_brand_id&select=value")) as { value: string }[];
+      return rows[0]?.value ?? null;
     },
 
     async setSampleBrandId(brandId) {
-      await writeIndex(brandId, ["sample"]);
+      await call(
+        "settings?on_conflict=key",
+        { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key: "sample_brand_id", value: brandId }) },
+        "saving the sample",
+      );
     },
 
     async backupBrandIds() {
-      const rows = await json<{ brand_id: string }[]>(
-        await call("marco_index?key=like.backup%3A*&select=brand_id", { headers: headers() }),
-        "listing backups",
-      );
+      const rows = (await call("audits?data->>savedAsBackupAt=not.is.null&select=brand_id")) as { brand_id: string }[];
       return [...new Set(rows.map((r) => r.brand_id))];
     },
 
-    async markBackup(brandId, auditId) {
-      await writeIndex(brandId, [`backup:${auditId}`]);
+    async markBackup() {
+      // The audit's own savedAsBackupAt flag (saved with the brand) is what backupBrandIds finds.
+    },
+
+    async brandIdsOwnedBy(userId) {
+      return ids(await call(`brands?owner_id=eq.${encodeURIComponent(userId)}&select=id&order=created_at.desc`));
+    },
+
+    async brandIdsWithToken(tokenHash) {
+      return ids(await call(`brands?owner_token_hash=eq.${encodeURIComponent(tokenHash)}&owner_id=is.null&select=id`));
+    },
+
+    async createShareLink(link) {
+      await call(
+        "share_links",
+        {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            id: link.id,
+            brand_id: link.brandId,
+            audit_id: link.auditId,
+            owner_id: link.ownerId,
+            created_at: link.createdAt,
+            expires_at: link.expiresAt,
+            revoked_at: link.revokedAt,
+          }),
+        },
+        "creating a share link",
+      );
+    },
+
+    async getShareLink(id) {
+      const rows = (await call(`share_links?id=eq.${encodeURIComponent(id)}&select=*`)) as ShareRow[];
+      return rows[0] ? shareFromRow(rows[0]) : null;
+    },
+
+    async listShareLinks(ownerId) {
+      const rows = (await call(`share_links?owner_id=eq.${encodeURIComponent(ownerId)}&select=*&order=created_at.desc`)) as ShareRow[];
+      return rows.map(shareFromRow);
+    },
+
+    async revokeShareLink(id, ownerId) {
+      const rows = (await call(
+        `share_links?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(ownerId)}&revoked_at=is.null`,
+        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ revoked_at: new Date().toISOString() }) },
+        "revoking a share link",
+      )) as ShareRow[];
+      return rows.length > 0;
+    },
+
+    async useAllowance(userId, kind, limit) {
+      const n = await rpc("marco_use", { p_user: userId, p_kind: ALLOWANCE_COLUMNS[kind], p_limit: limit }, "checking your free allowance");
+      return typeof n === "number";
+    },
+
+    async refundAllowance(userId, kind) {
+      await rpc("marco_unuse", { p_user: userId, p_kind: ALLOWANCE_COLUMNS[kind] }, "updating your free allowance");
+    },
+
+    async getUsage(userId): Promise<AccountUsage> {
+      const rows = (await call(`account_usage?user_id=eq.${encodeURIComponent(userId)}&select=*`)) as {
+        deep_audits: number;
+        drafts: number;
+        reaudits: number;
+      }[];
+      const r = rows[0];
+      return { deepAudits: r?.deep_audits ?? 0, drafts: r?.drafts ?? 0, reaudits: r?.reaudits ?? 0 };
+    },
+
+    async deleteUserData(userId) {
+      return ((await rpc("marco_delete_user_data", { p_user: userId }, "deleting your data")) as number) ?? 0;
     },
   };
 }

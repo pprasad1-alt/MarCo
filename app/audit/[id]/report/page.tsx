@@ -22,6 +22,8 @@ import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { FOCUS_AREA_LABELS, type Action, type Issue, type RawCitation } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Deep audit report · MarCo" };
 
@@ -81,6 +83,8 @@ function IssueCard({ view, primary, stale, rank }: { view: IssueView; primary: b
 
 export default async function DeepReportPage(props: PageProps<"/audit/[id]/report">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/audit/${id}/report`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const debug = (await props.searchParams).debug === "1";
   const data = await readStore({ auditId: id });
   const bundle = bundleFrom(data, id);

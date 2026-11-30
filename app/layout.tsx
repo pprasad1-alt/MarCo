@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { DebugLinks } from "@/components/marco/debug-links";
 import { LiveModeBanner } from "@/components/marco/live-mode";
 import { Logo } from "@/components/marco/logo";
+import { UserNav } from "@/components/marco/user-nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,19 +36,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" aria-label="MarCo home">
               <Logo />
             </Link>
-            <nav aria-label="Main" className="text-sm">
+            <nav aria-label="Main" className="flex items-center gap-5 text-sm">
               {/* Plain link (no prefetch): opening it may start a sample run. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
               <a href="/sample" className="font-medium text-slate-600 hover:text-indigo-600">
                 Sample report
               </a>
+              <Suspense fallback={<span className="w-14" aria-hidden="true" />}>
+                <UserNav />
+              </Suspense>
             </nav>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[960px] flex-1 px-4 py-10 sm:px-6">{children}</main>
         <footer className="border-t">
           <div className="mx-auto flex max-w-[960px] flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span>MarCo prototype · AI answers are samples, and improvements are not guaranteed.</span>
+            <span>
+              MarCo prototype · AI answers are samples, and improvements are not guaranteed. ·{" "}
+              <Link href="/privacy" className="hover:text-indigo-600">
+                Privacy
+              </Link>{" "}
+              ·{" "}
+              <Link href="/terms" className="hover:text-indigo-600">
+                Terms
+              </Link>
+            </span>
             <Suspense>
               <DebugLinks />
             </Suspense>

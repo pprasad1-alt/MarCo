@@ -9,6 +9,8 @@ import { getPrompt } from "@/lib/prompts";
 import { bundleFrom, readStore } from "@/lib/store";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Re-audit · MarCo" };
 
@@ -19,6 +21,8 @@ function describeSettings(settings: Record<string, unknown>): string {
 
 export default async function ReauditPage(props: PageProps<"/audit/[id]/reaudit">) {
   const { id } = await props.params;
+  const guard = await guardPage({ auditId: id }, "write", `/audit/${id}/reaudit`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const data = await readStore({ auditId: id });
   const opened = bundleFrom(data, id);
   if (!opened?.brand) notFound();

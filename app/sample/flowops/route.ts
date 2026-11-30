@@ -19,7 +19,8 @@ export async function GET(request: Request) {
   } catch (err) {
     log.error({ event: "sample_lookup_failed", route: "sample", kind: errorKind(err), message: (err as Error).message }); // start a fresh sample
   }
-  const started = await startSnapshot(MOCK_FIXTURE.brand.url, resolveMode({}));
+  // Public and read-only: anyone can view it; "Try the full flow" makes a private copy.
+  const started = await startSnapshot(MOCK_FIXTURE.brand.url, resolveMode({}), { visibility: "public" });
   if (!started.ok) return NextResponse.redirect(new URL("/", request.url), 303);
   await storeBackend()
     .setSampleBrandId(started.brandId)

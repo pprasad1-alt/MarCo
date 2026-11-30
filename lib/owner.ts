@@ -53,3 +53,9 @@ export function isOwner(request: Request): boolean {
   const cookie = readCookie(request, OWNER_COOKIE);
   return Boolean(token && cookie && same(cookie, token));
 }
+
+/** For pages: does this browser's owner-pass cookie value match? */
+export function isOwnerCookie(value: string | undefined): boolean {
+  const token = ownerToken();
+  return Boolean(token && value && same(value, token));
+}

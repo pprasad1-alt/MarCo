@@ -86,6 +86,7 @@ export const MAX_WAITS_IN_A_ROW = 6;
 export async function startSnapshot(
   inputUrl: string,
   mode: ModeInfo = getMode(),
+  owner: { ownerId?: string | null; ownerTokenHash?: string | null; visibility?: "private" | "public" } = {},
 ): Promise<{ ok: true; auditId: string; brandId: string } | { ok: false; error: string }> {
   const checked = validateUrl(inputUrl);
   if (!checked.ok) return checked;
@@ -105,7 +106,9 @@ export async function startSnapshot(
     category: live ? "software" : MOCK_FIXTURE.brand.category,
     competitors: live ? [] : MOCK_FIXTURE.brand.competitors,
     ...(live ? {} : { buyer: MOCK_FIXTURE.brand.buyer, useCases: MOCK_FIXTURE.brand.useCases }),
-    ownerId: null,
+    ownerId: owner.ownerId ?? null,
+    ownerTokenHash: owner.ownerId ? null : (owner.ownerTokenHash ?? null),
+    visibility: owner.visibility ?? "private",
     createdAt,
   };
 

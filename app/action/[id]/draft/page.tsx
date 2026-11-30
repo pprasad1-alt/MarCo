@@ -6,11 +6,15 @@ import { DraftEditor } from "@/components/marco/draft-editor";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { getActionBundle } from "@/lib/store";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Draft editor · MarCo" };
 
 export default async function DraftPage(props: PageProps<"/action/[id]/draft">) {
   const { id } = await props.params;
+  const guard = await guardPage({ actionId: id }, "write", `/action/${id}/draft`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const data = await getActionBundle(id);
   if (!data?.bundle.brand) notFound();
   const { action, issue, bundle, latestDraft } = data;

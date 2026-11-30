@@ -95,8 +95,12 @@ export const Brand = z.object({
   buyer: z.string().optional(),
   /** 2 to 3 main use cases, e.g. "measuring Scope 3 emissions". */
   useCases: z.array(z.string().min(1)).optional(),
-  /** User id; null for anonymous free snapshots. */
+  /** The account that owns it (a Supabase user id); null until claimed. */
   ownerId: Id.nullable(),
+  /** Anonymous snapshots: SHA-256 of the browser's private owner token (the token itself is never stored). */
+  ownerTokenHash: z.string().nullable().optional(),
+  /** "public": the sample report and saved demo backups, viewable by anyone, read-only. */
+  visibility: z.enum(["private", "public"]).optional(),
   createdAt: Timestamp,
   /** When the customer finished reviewing facts. Until then, every finding is "potential". */
   factsReviewedAt: Timestamp.nullable().optional(),
@@ -360,6 +364,8 @@ export const Action = z.object({
   recommendedAction: z.string().min(1),
   reason: z.string().min(1),
   status: ActionStatus,
+  /** True once this correction's draft has used the account's free draft allowance. */
+  draftCounted: z.boolean().optional(),
 });
 export type Action = z.infer<typeof Action>;
 
@@ -431,3 +437,28 @@ export const SnapshotProgress = z.object({
   updatedAt: Timestamp,
 });
 export type SnapshotProgress = z.infer<typeof SnapshotProgress>;
+
+// ---------------------------------------------------------------------------
+// share_links and account usage
+// ---------------------------------------------------------------------------
+
+/** A "Share this snapshot" link. `id` is the SHA-256 of the secret token in the link. */
+export const ShareLink = z.object({
+  id: Id,
+  brandId: Id,
+  auditId: Id,
+  ownerId: Id,
+  createdAt: Timestamp,
+  expiresAt: Timestamp,
+  revokedAt: Timestamp.nullable(),
+});
+export type ShareLink = z.infer<typeof ShareLink>;
+
+/** Free-account allowances used so far. */
+export const AccountUsage = z.object({
+  deepAudits: z.number().int().nonnegative(),
+  drafts: z.number().int().nonnegative(),
+  reaudits: z.number().int().nonnegative(),
+});
+export type AccountUsage = z.infer<typeof AccountUsage>;
+export type Allowance = keyof AccountUsage;

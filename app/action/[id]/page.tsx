@@ -13,6 +13,8 @@ import { staleIssueIds } from "@/lib/results";
 import { getActionBundle } from "@/lib/store";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
+import { NoAccess } from "@/components/marco/no-access";
+import { guardPage } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Corrective action · MarCo" };
 
@@ -36,6 +38,8 @@ function safeHref(url: string): string | null {
 
 export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const { id } = await props.params;
+  const guard = await guardPage({ actionId: id }, "write", `/action/${id}`);
+  if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const data = await getActionBundle(id);
   if (!data?.bundle.brand) notFound();
   const { action, issue, bundle, latestDraft } = data;
