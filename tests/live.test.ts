@@ -195,6 +195,41 @@ describe("limits and long pages", () => {
     await expect(generateJson(z.object({ ok: z.boolean() }), { prompt: "x" })).rejects.toMatchObject({ kind: "daily_quota" });
   });
 
+  it("a reply that lists both a per-day and a per-minute limit is the daily limit (no retries)", async () => {
+    let calls = 0;
+    const body = JSON.stringify({
+      error: {
+        code: 429,
+        status: "RESOURCE_EXHAUSTED",
+        message: "You exceeded your current quota. Please retry in 23s.",
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [
+              { quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier", quotaValue: "5" },
+              { quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue: "20" },
+            ],
+          },
+          { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "23s" },
+        ],
+      },
+    });
+    fakeFetch(() => {
+      calls++;
+      return { status: 429, text: body };
+    });
+    await expect(generateJson(z.object({ ok: z.boolean() }), { prompt: "x" })).rejects.toMatchObject({ kind: "daily_quota" });
+    expect(calls).toBe(1);
+  });
+
+  it("a per-minute limit alone is still the short wait", async () => {
+    fakeFetch(() => ({
+      status: 429,
+      text: JSON.stringify({ error: { status: "RESOURCE_EXHAUSTED", details: [{ violations: [{ quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier" }] }] } }),
+    }));
+    await expect(generateJson(z.object({ ok: z.boolean() }), { prompt: "x" })).rejects.toMatchObject({ kind: "quota" });
+  });
+
   it("keeps price lines when a long page has to be shortened", () => {
     const filler = Array.from({ length: 400 }, (_, i) => `Feature line number ${i} describes something useful here`).join("\n");
     const page = `${filler}\nStarter plan costs $39 per month billed annually\n${filler}`;
