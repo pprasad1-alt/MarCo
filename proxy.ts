@@ -6,6 +6,8 @@ import { createServerClient } from "@supabase/ssr";
  * expires and writes the new cookies. Does nothing when Supabase Auth isn't set up.
  */
 export async function proxy(request: NextRequest) {
+  // MARCO_ACCOUNTS=off (the default): no sign-in, so no session to refresh and no sign-in links to finish.
+  if ((process.env.MARCO_ACCOUNTS ?? "").trim().toLowerCase() !== "on") return NextResponse.next();
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)?.trim();
   const key = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)?.trim();
   if (!url || !key) return NextResponse.next();

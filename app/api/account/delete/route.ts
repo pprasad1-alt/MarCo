@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { authKind, MOCK_SESSION_COOKIE, requestCookies, supabaseAuthConfig, supabaseServerClient, userFromRequest } from "@/lib/auth";
+import { accountsOn } from "@/lib/accounts";
 import { errorKind, log } from "@/lib/log";
 import { storeBackend } from "@/lib/store";
 
@@ -10,6 +11,7 @@ import { storeBackend } from "@/lib/store";
  * the account owns, its usage record, and the login itself. Body: { confirm: "DELETE" }.
  */
 export async function POST(request: Request) {
+  if (!accountsOn()) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in to continue.", signIn: true }, { status: 401 });
   const parsed = z.object({ confirm: z.literal("DELETE") }).safeParse(await request.json().catch(() => null));

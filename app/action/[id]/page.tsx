@@ -72,7 +72,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const fact = factId ? bundle.facts.find((f) => f.id === factId) : undefined;
   const factHref = fact ? safeHref(fact.sourceUrl) : null;
   const isMock = bundle.runs.some((r) => r.mode === "MOCK");
-  const feedbackMap = await feedbackByFinding(issue.auditId, guard.viewer.user?.id);
+  const feedbackMap = await feedbackByFinding(issue.auditId, guard.viewer.actorId ?? undefined);
   await track("action_card_opened", { userId: guard.viewer.user?.id, props: { mode: bundle.audit.mode ?? null } });
   const stale = staleIssueIds(bundle).has(issue.id);
 

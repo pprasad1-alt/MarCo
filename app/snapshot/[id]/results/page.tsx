@@ -15,7 +15,10 @@ import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { EmailReportButton } from "@/components/marco/email-report";
+import { BrowserSavedNote } from "@/components/marco/browser-saved-note";
 import { PrintButton } from "@/components/marco/print-button";
+import { ownsBrand } from "@/lib/access";
+import { accountsOn } from "@/lib/accounts";
 import { PrintHeader } from "@/components/marco/print-header";
 import { ShareButton } from "@/components/marco/share-button";
 import { emailConfig } from "@/lib/email";
@@ -42,8 +45,10 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
   const reviewed = Boolean(brand.factsReviewedAt);
   const results = buildSnapshotResults(bundle);
   // "Is this finding right?": for the signed-in owner (or an admin), not on shared samples.
-  const canFeedback = Boolean(guard.viewer.user && (brand.ownerId === guard.viewer.user.id || guard.viewer.admin) && brand.visibility !== "public");
-  const feedbackMap = canFeedback ? await feedbackByFinding(id, guard.viewer.user!.id) : {};
+  const owner = ownsBrand(brand, guard.viewer);
+  const actorId = guard.viewer.actorId;
+  const canFeedback = Boolean(actorId && (owner || guard.viewer.admin) && brand.visibility !== "public");
+  const feedbackMap = canFeedback ? await feedbackByFinding(id, actorId!) : {};
   // Label by the mode that actually produced these answers.
   const isMock = runs.some((r) => r.mode === "MOCK");
 
@@ -82,8 +87,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         <div className="print:hidden">
           <PrintButton />
         </div>
-        {guard.viewer.user && brand.ownerId === guard.viewer.user.id && <ShareButton auditId={id} />}
-        {guard.viewer.user && brand.ownerId === guard.viewer.user.id && emailConfig() && (
+        {owner && <ShareButton auditId={id} />}
+        {owner && <BrowserSavedNote />}
+        {owner && guard.viewer.user && emailConfig() && (
           <EmailReportButton auditId={id} email={guard.viewer.user.email} />
         )}
         {debug && <SaveBackupButton auditId={id} saved={Boolean(bundle.audit.savedAsBackupAt)} />}
@@ -178,7 +184,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
               </Button>
             </div>
           </>
-        ) : guard.viewer.user ? (
+        ) : guard.viewer.user || !accountsOn() ? (
           <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
             <Link href={`/snapshot/${id}/facts`}>Continue: confirm your facts</Link>
           </Button>

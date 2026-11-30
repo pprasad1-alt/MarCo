@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { LocalDate } from "@/components/marco/local-date";
 import { cookies } from "next/headers";
 import { NoAccess } from "@/components/marco/no-access";
+import { redirect } from "next/navigation";
 import { currentViewer } from "@/lib/access";
+import { accountsOn } from "@/lib/accounts";
 import { isOwnerCookie, OWNER_COOKIE } from "@/lib/owner";
 import { listBackups } from "@/lib/store";
 import { FOCUS_AREA_LABELS, type FocusArea } from "@/lib/types";
@@ -15,7 +17,11 @@ export default async function BackupsPage() {
   await connection();
   const viewer = await currentViewer();
   const pass = (await cookies()).get(OWNER_COOKIE)?.value;
-  if (!viewer.admin && !isOwnerCookie(pass)) return <NoAccess signedIn={Boolean(viewer.user)} />;
+  if (!viewer.admin && !isOwnerCookie(pass)) {
+    // Accounts off: unlock with the admin key, then come back here.
+    if (!accountsOn()) redirect("/admin/unlock?next=/backups");
+    return <NoAccess signedIn={Boolean(viewer.user)} />;
+  }
   const backups = await listBackups();
   return (
     <div className="mx-auto max-w-2xl space-y-6">

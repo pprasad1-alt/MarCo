@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { ProspectDraft } from "@/components/marco/admin-prospects";
 import { LocalDate } from "@/components/marco/local-date";
 import { SummaryBox } from "@/components/marco/summary-box";
-import { currentViewer } from "@/lib/access";
+import { requireAdminPage } from "@/lib/guard";
 import { buildSnapshotResults } from "@/lib/results";
 import { getSnapshotBundle } from "@/lib/store";
 import { buildSummary } from "@/lib/summary";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Prospect report · MarCo admin", rob
 
 export default async function ProspectPage(props: PageProps<"/admin/prospects/[id]">) {
   await connection();
-  if (!(await currentViewer()).admin) notFound();
+  await requireAdminPage(`/admin/prospects/${(await props.params).id}`);
   const { id } = await props.params;
   const bundle = await getSnapshotBundle(id);
   if (!bundle?.brand?.prospectAt) notFound();

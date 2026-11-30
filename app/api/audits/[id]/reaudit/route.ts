@@ -19,7 +19,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/audits/[id]
 
   const mode = await inheritedMode(id, getMode()).catch(() => getMode());
   const live = mode.mode !== "MOCK";
-  const allowance = await spendFreeAllowance(guard.viewer, "reaudits", live);
+  const allowance = await spendFreeAllowance(guard.viewer, "reaudits", live, guard.brand.id);
   if (!allowance.ok) return NextResponse.json({ error: allowance.message, limitReached: true }, { status: 403 });
 
   const cap = live && !isOwner(request) && !guard.viewer.admin ? await claimLiveRun("deep", null) : null;

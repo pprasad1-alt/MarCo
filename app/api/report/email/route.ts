@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { accountsOn } from "@/lib/accounts";
 import { emailConfig, EMAILS_PER_DAY, reportEmail, sendEmail } from "@/lib/email";
 import { guardRoute } from "@/lib/guard";
 import { counterStore } from "@/lib/limits";
@@ -9,7 +10,8 @@ import { getSnapshotBundle } from "@/lib/store";
 
 /** "Email me this report": to the signed-in owner only, with consent, at most 5 a day. */
 export async function POST(request: Request) {
-  if (!emailConfig()) return NextResponse.json({ error: "Email isn't set up on this site." }, { status: 503 });
+  // Needs an account's email address, so it's off when accounts are off.
+  if (!emailConfig() || !accountsOn()) return NextResponse.json({ error: "Email isn't set up on this site." }, { status: 503 });
   const parsed = z.object({ auditId: z.string().min(1).max(100), consent: z.literal(true) }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Tick the box to agree to receive this email." }, { status: 400 });
   const guard = await guardRoute(request, { auditId: parsed.data.auditId }, "write");

@@ -198,7 +198,7 @@ describe("access rules", () => {
     createdAt: "2026-11-30T00:00:00.000Z",
     ...b,
   });
-  const viewer = (v: Partial<Viewer>): Viewer => ({ user: null, tokenHash: null, admin: false, ...v });
+  const viewer = (v: Partial<Viewer>): Viewer => ({ user: null, tokenHash: null, admin: false, actorId: null, ...v });
   const alice = { id: "u-alice", email: "a@x.com" };
 
   it("public samples and demo backups: anyone can view, nobody but an admin can change", () => {
@@ -255,5 +255,5 @@ describe("free-account allowances", () => {
 });
 
 function viewer(v: Partial<Viewer>): Viewer {
-  return { user: null, tokenHash: null, admin: false, ...v };
+  return { user: null, tokenHash: null, admin: false, actorId: null, ...v };
 }

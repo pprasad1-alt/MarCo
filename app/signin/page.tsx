@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { CircleAlert, CircleCheck, FlaskConical } from "lucide-react";
 import { SignInForm } from "@/components/marco/sign-in-form";
 import { Button } from "@/components/ui/button";
+import { redirect } from "next/navigation";
+import { accountsOn } from "@/lib/accounts";
 import { authKind, currentUser, safeNextPath } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Sign in · MarCo", robots: { index: false } };
@@ -15,6 +17,8 @@ const ERRORS: Record<string, string> = {
 
 export default async function SignInPage(props: PageProps<"/signin">) {
   await connection();
+  // MARCO_ACCOUNTS=off: there is no sign-in; snapshots belong to the browser that ran them.
+  if (!accountsOn()) redirect("/");
   const sp = await props.searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : null);
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : null;
