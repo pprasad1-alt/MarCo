@@ -234,7 +234,7 @@ export function buildSampleReport(sample: ManualSample, saved: SampleAnalysis | 
       if (usable) checked += 1;
       const result = classifyAnswer({
         run,
-        prompt: { type: q.type },
+        prompt: { type: q.type, focusArea: q.focusArea },
         brandName: sample.company.name,
         facts,
         // Without a saved reading: no claims, and no coverage gaps (we can't tell what was covered).

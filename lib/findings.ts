@@ -3,7 +3,7 @@
  * Used by FindingBadge everywhere, so a label looks the same on every screen.
  * Color is never the only signal: every badge has an icon AND a text label.
  */
-import { CircleCheck, CircleQuestionMark, EyeOff, Puzzle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleQuestionMark, EyeOff, Puzzle, Shuffle, TriangleAlert, type LucideIcon } from "lucide-react";
 import { FOCUS_AREA_LABELS, type ActionOutcome, type ClaimLabel, type ContentCheckResult, type EvidenceStrength, type FactType, type FindingKind, type FocusArea, type GapType } from "@/lib/types";
 
 type FindingStyle = {
@@ -54,6 +54,14 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     icon: Puzzle,
     className: "bg-violet-50 text-violet-800 border-violet-200",
     meaning: "A relevant fact about you was left out. A missing detail, not an error.",
+  },
+  brand_confusion: {
+    label: "Brand confusion",
+    // MarCo's reading of which product an answer describes is never certain, so it always reads "potential".
+    potentialLabel: "Potential brand confusion",
+    icon: Shuffle,
+    className: "bg-orange-50 text-orange-900 border-orange-200",
+    meaning: "The answer describes a different product or company with the same name. Not an error about you.",
   },
 };
 

@@ -164,7 +164,9 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
   for (const claim of claims) {
     const run = runById.get(claim.auditRunId);
     if (!run || claim.label === "accurate") continue;
-    if (claim.label === "inaccurate" && claim.matchedFactId) {
+    if (claim.label === "brand_confusion") {
+      add(`brand_confusion:${run.promptId}`, { kind: "brand_confusion", promptId: run.promptId }, { run, claim });
+    } else if (claim.label === "inaccurate" && claim.matchedFactId) {
       add(`inaccurate:${claim.matchedFactId}`, { kind: "inaccurate", fact: factById.get(claim.matchedFactId), promptId: run.promptId }, { run, claim });
     } else {
       add(`unverifiable:${run.promptId}:${normalizeText(claim.answerExcerpt)}`, { kind: "unverifiable", promptId: run.promptId }, { run, claim });
@@ -190,7 +192,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     const impact = businessImpact(g.kind, prompt.focusArea);
     const strength = evidenceStrength({
       occurrences: g.occurrences.length,
-      needsFact: g.kind !== "visibility_gap",
+      needsFact: g.kind !== "visibility_gap" && g.kind !== "brand_confusion",
       confirmedFact: Boolean(g.fact?.confirmed),
       cited: g.occurrences.some((o) => o.run.rawCitations.length > 0),
       needsVerification: g.occurrences.some((o) => o.claim?.needsVerification),
@@ -213,7 +215,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     const issueId = `${auditId}-i${n + 1}`;
     const count = g.occurrences.length;
     // Gaps and unverifiable claims are per question; wrong or missing facts can span questions.
-    const perQuestion = g.kind === "visibility_gap" || g.kind === "unverifiable";
+    const perQuestion = g.kind === "visibility_gap" || g.kind === "unverifiable" || g.kind === "brand_confusion";
     const pool = perQuestion ? runs.filter((r) => r.promptId === g.promptId).length : runs.length;
     const times = perQuestion ? `${count} of ${pool} runs of this question` : `${count} of ${pool} answers`;
     const excerpt = first.claim?.answerExcerpt ?? (first.run.answer ?? "").split(/(?<=[.!?])\s+/)[0];
@@ -225,7 +227,9 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
           ? `AI answers leave out “${g.fact?.value ?? "a relevant fact"}”`
           : g.kind === "visibility_gap"
             ? `You aren't included when buyers ask “${first.run.promptText}”`
-            : `AI makes a claim we can't check: “${excerpt}”`;
+            : g.kind === "brand_confusion"
+              ? `AI answers describe a different product with your name: “${excerpt}”`
+              : `AI makes a claim we can't check: “${excerpt}”`;
 
     issues.push({
       id: issueId,
@@ -307,6 +311,12 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
         recommendedAction = `Publish clear, factual content that answers “${first.run.promptText}”, using your confirmed facts. Listings on review and comparison sites also shape these answers.`;
         reason = `You were left out of ${times}. AI assistants can only include you if they find clear, specific information about you.`;
       }
+    } else if (g.kind === "brand_confusion") {
+      // Not a wrong fact about the company: a different product with the same name. Never drafted automatically.
+      destination = "Your homepage and About page, and your structured data";
+      outcome = "investigate";
+      recommendedAction = `Make it unmistakable which ${brand.name} you are: use a distinct description next to your name (for example “${brand.name}, the ${brand.category}”), and add Organization structured data with your name, website and logo.`;
+      reason = `In ${times}, the AI described a different product or company with the same name. This is a potential finding: MarCo can't tell how often buyers see it, and it isn't an error in what AI says about you.`;
     } else {
       // Unverifiable claim
       destination = "Your team (check internally)";

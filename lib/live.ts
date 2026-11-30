@@ -70,13 +70,15 @@ export async function liveAnswer(promptText: string, mode: ModeInfo): Promise<Li
  * Version of the prompt that reads AI answers (saved with feedback and eval results).
  * Bump it whenever the analysis prompt changes, and run `npm run eval` before it becomes the default.
  */
-export const ANALYSIS_PROMPT_VERSION = "2";
+export const ANALYSIS_PROMPT_VERSION = "3";
 
 const RawAnalysis = z.object({
   claims: z
     .array(z.object({ excerpt: z.string(), factId: z.string().nullable().optional(), relation: z.enum(["supports", "contradicts", "none"]) }))
     .max(20),
   relevantFactIds: z.array(z.string()).max(20),
+  coveredFactIds: z.array(z.string()).max(40).default([]),
+  namesakes: z.array(z.object({ name: z.string(), excerpt: z.string() })).max(10).default([]),
 });
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -111,13 +113,17 @@ Known facts about ${input.brandName} (id: fact):
 ${facts.map((f) => `${f.id}: ${f.value}`).join("\n") || "(none)"}
 
 Tasks:
-1. claims: every statement in the answer that is ABOUT ${input.brandName} (ignore statements about other companies).
-   - excerpt: the exact words copied from the answer (a sentence or clause, verbatim).
+1. claims: every statement in the answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
+   - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
    - factId: the id of the known fact it is about, or null if no known fact covers it.
    - relation: "supports" if it agrees with that fact, "contradicts" if it conflicts with it, "none" if factId is null.
-2. relevantFactIds: ids of at most 3 known facts that THIS question directly asks about (for "How much does it cost?", the pricing facts; for "Who founded it?", the founding facts). Leave it empty if the question is not specifically about ${input.brandName}.
+2. relevantFactIds: ids of at most 3 known facts that THIS question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts; for "Who founded it?", the founding facts). Leave it empty if the question is not specifically about ${input.brandName}.
+3. coveredFactIds: ids of ALL known facts that the answer states or describes, correctly or not, in any words (including in tables and lists).
+4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
+   - name: the other product's or company's name.
+   - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
 
-Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[]}`,
+Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}`,
     temperature: 0,
   });
 
@@ -130,20 +136,37 @@ const RawBatchAnalysis = z.object({
 
 export type BatchItem = { id: string; question: string; answer: string };
 
-/** Keeps only claims whose quote appears word for word in the answer, and fact ids that exist. */
+/** Keeps only claims and namesake passages whose quote appears word for word in the answer, and fact ids that exist. */
 export function checkAnalysis(raw: z.infer<typeof RawAnalysis>, answer: string, facts: Fact[]): AnswerAnalysis {
   const ids = new Set(facts.filter((f) => !f.rejected).map((f) => f.id));
   const answerComparable = comparable(answer);
-  const claims = raw.claims.flatMap((c) => {
+  const seen = new Set<string>();
+  // The same quote listed twice (e.g. once per fact it touches) is one claim; a "contradicts" reading is kept first.
+  const order = { contradicts: 0, supports: 1, none: 2 } as const;
+  const sorted = [...raw.claims].sort((a, b) => order[a.relation] - order[b.relation]);
+  const claims = sorted.flatMap((c) => {
     const excerpt = squash(c.excerpt);
     if (!excerpt || comparable(excerpt).length < 8 || !answerComparable.includes(comparable(excerpt))) {
       if (process.env.MARCO_DEBUG_ANALYSIS) console.warn("dropped non-verbatim excerpt:", JSON.stringify(c.excerpt));
       return [];
     }
+    if (seen.has(comparable(excerpt))) return [];
+    seen.add(comparable(excerpt));
     const factId = c.factId && ids.has(c.factId) ? c.factId : null;
     return [{ excerpt, factId, relation: factId ? c.relation : ("none" as const) }];
   });
-  return AnswerAnalysis.parse({ claims, relevantFactIds: [...new Set(raw.relevantFactIds.filter((id) => ids.has(id)))].slice(0, 3) });
+  const namesakes = (raw.namesakes ?? []).flatMap((n) => {
+    const excerpt = squash(n.excerpt);
+    const name = squash(n.name);
+    if (!name || !excerpt || comparable(excerpt).length < 8 || !answerComparable.includes(comparable(excerpt))) return [];
+    return [{ name, excerpt }];
+  });
+  return AnswerAnalysis.parse({
+    claims,
+    relevantFactIds: [...new Set(raw.relevantFactIds.filter((id) => ids.has(id)))].slice(0, 3),
+    coveredFactIds: [...new Set((raw.coveredFactIds ?? []).filter((id) => ids.has(id)))],
+    namesakes,
+  });
 }
 
 /**
@@ -172,13 +195,17 @@ ${input.items
   .join("\n\n")}
 
 For EACH answer above, report:
-1. claims: every statement in that answer that is ABOUT ${input.brandName} (ignore statements about other companies).
-   - excerpt: the exact words copied from the answer (a sentence or clause, verbatim).
+1. claims: every statement in that answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
+   - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
    - factId: the id of the known fact it is about, or null if no known fact covers it.
    - relation: "supports" if it agrees with that fact, "contradicts" if it conflicts with it, "none" if factId is null.
-2. relevantFactIds: ids of at most 3 known facts that THAT question directly asks about (for "How much does it cost?", the pricing facts). Leave it empty if the question is not specifically about ${input.brandName}.
+2. relevantFactIds: ids of at most 3 known facts that THAT question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts). Leave it empty if the question is not specifically about ${input.brandName}.
+3. coveredFactIds: ids of ALL known facts that the answer states or describes, correctly or not, in any words (including in tables and lists).
+4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
+   - name: the other product's or company's name.
+   - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
 
-Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[]}]}`,
+Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}]}`,
     temperature: 0,
   });
   const out: Record<string, AnswerAnalysis> = {};

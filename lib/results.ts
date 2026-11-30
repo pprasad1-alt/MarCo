@@ -3,11 +3,28 @@
  * scorecard, ranked findings, and every answer with its findings.
  */
 import { findingKindForClaim, findingKindForGap } from "@/lib/findings";
-import { businessImpact, buyerRelevance, evidenceStrength } from "@/lib/priority";
+import {
+  businessImpact,
+  buyerRelevance,
+  evidenceStrength,
+} from "@/lib/priority";
 import { getPrompt, mentionsBrand } from "@/lib/prompts";
-import { competitorMentions, computeScorecard, type CompetitorMention, type Metric } from "@/lib/scorecard";
+import {
+  competitorMentions,
+  computeScorecard,
+  type CompetitorMention,
+  type Metric,
+} from "@/lib/scorecard";
 import type { SnapshotBundle } from "@/lib/store";
-import type { AuditRun, EvidenceStrength, Fact, FindingKind, FocusArea, Prompt, RawCitation } from "@/lib/types";
+import type {
+  AuditRun,
+  EvidenceStrength,
+  Fact,
+  FindingKind,
+  FocusArea,
+  Prompt,
+  RawCitation,
+} from "@/lib/types";
 
 export type Finding = {
   id: string;
@@ -21,7 +38,12 @@ export type Finding = {
   citations: RawCitation[];
   whyItMatters: string;
   /** Priority, using the same rules as the deep audit. Not set for accurate claims. */
-  priority?: { relevance: 1 | 2 | 3; impact: 1 | 2 | 3; strength: EvidenceStrength; occurrences: number };
+  priority?: {
+    relevance: 1 | 2 | 3;
+    impact: 1 | 2 | 3;
+    strength: EvidenceStrength;
+    occurrences: number;
+  };
   /** The fact this finding is about (used to count how often it appears). */
   factId?: string | null;
   /** What the website says, when the finding relates to a fact. */
@@ -46,6 +68,7 @@ const KIND_WEIGHT: Record<FindingKind, number> = {
   visibility_gap: 4,
   coverage_gap: 3,
   unverifiable: 2,
+  brand_confusion: 4,
   accurate: 0,
 };
 
@@ -67,12 +90,19 @@ function lowerFirst(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
 
-function whyItMatters(kind: FindingKind, focusArea: FocusArea, ctx: { competitorsNamed: string[]; fact?: Fact }): string {
+function whyItMatters(
+  kind: FindingKind,
+  focusArea: FocusArea,
+  ctx: { competitorsNamed: string[]; fact?: Fact },
+): string {
   switch (kind) {
     case "inaccurate":
-      if (focusArea === "pricing_plans") return "Buyers comparing prices may get the wrong idea about your plans.";
-      if (focusArea === "use_cases_customers") return "Buyers may decide you aren't built for companies like theirs.";
-      if (focusArea === "company_credibility") return "Wrong company details can make buyers trust you less.";
+      if (focusArea === "pricing_plans")
+        return "Buyers comparing prices may get the wrong idea about your plans.";
+      if (focusArea === "use_cases_customers")
+        return "Buyers may decide you aren't built for companies like theirs.";
+      if (focusArea === "company_credibility")
+        return "Wrong company details can make buyers trust you less.";
       return "Buyers may make decisions based on wrong information about you.";
     case "visibility_gap":
       return ctx.competitorsNamed.length
@@ -84,12 +114,17 @@ function whyItMatters(kind: FindingKind, focusArea: FocusArea, ctx: { competitor
         : "The answer leaves out something buyers would want to know.";
     case "unverifiable":
       return "AI tells buyers something we couldn't check against your website. If it's wrong, it sets false expectations.";
+    case "brand_confusion":
+      return "Buyers may mix you up with a different product or company that has the same name.";
     case "accurate":
       return "AI describes this correctly.";
   }
 }
 
-export type ResultsInput = Pick<SnapshotBundle, "runs" | "claims" | "gaps" | "facts" | "brand" | "extraction">;
+export type ResultsInput = Pick<
+  SnapshotBundle,
+  "runs" | "claims" | "gaps" | "facts" | "brand" | "extraction"
+>;
 
 /**
  * `promptFor` defaults to the prompt library; manually collected samples pass
@@ -106,14 +141,22 @@ export function buildSnapshotResults(
   const answers: AnswerView[] = runs.map((run) => {
     const prompt = promptFor(run);
     const answer = run.answer ?? "";
-    const competitorsNamed = competitors.filter((c) => mentionsBrand(answer, c));
-    const base = { question: run.promptText, focusArea: prompt.focusArea, citations: run.rawCitations };
+    const competitorsNamed = competitors.filter((c) =>
+      mentionsBrand(answer, c),
+    );
+    const base = {
+      question: run.promptText,
+      focusArea: prompt.focusArea,
+      citations: run.rawCitations,
+    };
 
     const fromClaims: Finding[] = claims
       .filter((c) => c.auditRunId === run.id)
       .map((c) => {
         const kind = findingKindForClaim(c.label);
-        const fact = c.matchedFactId ? factById.get(c.matchedFactId) : undefined;
+        const fact = c.matchedFactId
+          ? factById.get(c.matchedFactId)
+          : undefined;
         return {
           ...base,
           id: c.id,
@@ -124,9 +167,11 @@ export function buildSnapshotResults(
               ? "May conflict with your website"
               : kind === "accurate"
                 ? "Matches your website"
-                : c.needsVerification
-                  ? "Needs verification: the numbers match your website"
-                  : "Claim we couldn't check",
+                : kind === "brand_confusion"
+                  ? "Describes a different product with your name"
+                  : c.needsVerification
+                    ? "Needs verification: the numbers match your website"
+                    : "Claim we couldn't check",
           quote: c.answerExcerpt,
           whyItMatters: c.needsVerification
             ? "MarCo's reading flagged this as a conflict, but the numbers match your website, so it isn't called inaccurate. Check the wording yourself."
@@ -141,15 +186,23 @@ export function buildSnapshotResults(
       .filter((g) => g.auditRunId === run.id)
       .map((g) => {
         const kind = findingKindForGap(g.type);
-        const fact = g.expectedFactId ? factById.get(g.expectedFactId) : undefined;
+        const fact = g.expectedFactId
+          ? factById.get(g.expectedFactId)
+          : undefined;
         return {
           ...base,
           id: g.id,
           kind,
           potential: g.potential,
-          title: kind === "visibility_gap" ? "You weren't included in this answer" : "A relevant fact was left out",
+          title:
+            kind === "visibility_gap"
+              ? "You weren't included in this answer"
+              : "A relevant fact was left out",
           quote: kind === "visibility_gap" ? answer : firstSentence(answer),
-          whyItMatters: whyItMatters(kind, prompt.focusArea, { competitorsNamed, fact }),
+          whyItMatters: whyItMatters(kind, prompt.focusArea, {
+            competitorsNamed,
+            fact,
+          }),
           fact: fact ? { value: fact.value, sourceUrl: fact.sourceUrl } : null,
           factId: fact?.id ?? null,
         };
@@ -181,27 +234,50 @@ export function buildSnapshotResults(
       occurrences,
     };
   }
-  const score = (f: Finding) => KIND_WEIGHT[f.kind] * 10 + FOCUS_WEIGHT[f.focusArea];
-  const ranked = all.filter((f) => f.kind !== "accurate").sort((a, b) => score(b) - score(a));
+  const score = (f: Finding) =>
+    KIND_WEIGHT[f.kind] * 10 + FOCUS_WEIGHT[f.focusArea];
+  const ranked = all
+    .filter((f) => f.kind !== "accurate")
+    .sort((a, b) => score(b) - score(a));
 
   // Top 3: the strongest finding of each kind first (variety), then by score.
   const top: Finding[] = [];
-  for (const f of ranked) if (top.length < 3 && !top.some((t) => t.kind === f.kind)) top.push(f);
+  for (const f of ranked)
+    if (top.length < 3 && !top.some((t) => t.kind === f.kind)) top.push(f);
   for (const f of ranked) if (top.length < 3 && !top.includes(f)) top.push(f);
   top.sort((a, b) => score(b) - score(a));
 
-  const counts = { accurate: 0, inaccurate: 0, unverifiable: 0, visibility_gap: 0, coverage_gap: 0 } as Record<FindingKind, number>;
+  const counts = {
+    accurate: 0,
+    inaccurate: 0,
+    unverifiable: 0,
+    visibility_gap: 0,
+    coverage_gap: 0,
+    brand_confusion: 0,
+  } as Record<FindingKind, number>;
   for (const f of all) counts[f.kind] += 1;
 
   // The company's own website: its domain plus the pages its facts were read from.
-  const ownHosts = [brand?.url, ...facts.map((f) => f.sourceUrl), ...bundle.extraction.map((p) => p.url)].flatMap((u) => {
+  const ownHosts = [
+    brand?.url,
+    ...facts.map((f) => f.sourceUrl),
+    ...bundle.extraction.map((p) => p.url),
+  ].flatMap((u) => {
     try {
       return u ? [new URL(u).hostname.replace(/^www\./, "")] : [];
     } catch {
       return [];
     }
   });
-  const scoreInput = { runs, promptFor, claims, gaps, competitors, brandName: brand?.name, ownHosts: [...new Set(ownHosts)] };
+  const scoreInput = {
+    runs,
+    promptFor,
+    claims,
+    gaps,
+    competitors,
+    brandName: brand?.name,
+    ownHosts: [...new Set(ownHosts)],
+  };
 
   return {
     scorecard: computeScorecard(scoreInput),
@@ -226,7 +302,9 @@ export function staleIssueIds(bundle: SnapshotBundle): Set<string> {
       claims.some((c) => {
         if (!c.matchedFactId) return false;
         const f = factById.get(c.matchedFactId);
-        return !f || f.rejected || !f.confirmed || f.version !== c.matchedFactVersion;
+        return (
+          !f || f.rejected || !f.confirmed || f.version !== c.matchedFactVersion
+        );
       }) ||
       gaps.some((g) => {
         if (!g.expectedFactId) return false;

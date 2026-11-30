@@ -15,10 +15,15 @@
  *  - Until facts are confirmed, every finding is "potential".
  *  - Citations play no part in the label: no citations = "citation evidence
  *    unavailable", never "inaccurate".
+ *  - Coverage gap only when the answer doesn't address the fact at all: a fact a claim is
+ *    about, or that the reading lists as covered, is never a gap.
+ *  - Brand confusion: a passage describing a different product with the same name is a
+ *    "potential brand confusion" finding, never a claim about the company and never "inaccurate".
  *  - Number double check (lib/numbers.ts): a "contradiction" whose numbers actually
  *    match the fact ("$49" vs "$49 per month") is never called inaccurate; it becomes
  *    unverifiable and is flagged "needs verification".
  */
+import { FACT_TYPE_FOCUS } from "@/lib/findings";
 import { compareNumbers } from "@/lib/numbers";
 import { mentionsBrand } from "@/lib/prompts";
 import { AnswerAnalysis, type AuditRun, type Claim, type Fact, type Gap, type Prompt } from "@/lib/types";
@@ -28,7 +33,8 @@ export { AnswerAnalysis };
 
 export type ClassifyInput = {
   run: Pick<AuditRun, "id" | "answer">;
-  prompt: Pick<Prompt, "type">;
+  /** focusArea, when known, limits coverage gaps to facts from the question's own focus area. */
+  prompt: Pick<Prompt, "type"> & Partial<Pick<Prompt, "focusArea">>;
   brandName: string;
   facts: Fact[];
   analysis: AnswerAnalysis;
@@ -55,7 +61,20 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
   const factById = new Map(facts.map((f) => [f.id, f]));
   const reviewed = factsReviewed ?? factsAreConfirmed(facts);
 
-  const claims: Claim[] = analysis.claims.map((c, i) => {
+  // Passages about a different product with the same name are brand confusion, not claims about the company.
+  // A namesake must actually share the company's name ("TallyPrime" for Tally), never a competitor.
+  const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const brandKey = letters(brandName);
+  // A line that only sets the other product aside or asks which one was meant isn't confusion.
+  const SET_ASIDE = /\b(if you meant|if you mean|did you mean|assuming you mean|i'?m assuming|let me know|if you'?re (asking|looking) (about|for))\b/i;
+  const namesakes = (analysis.namesakes ?? []).filter(
+    (n) => brandKey.length > 0 && letters(n.name).includes(brandKey) && letters(n.name) !== brandKey && !SET_ASIDE.test(n.excerpt),
+  );
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  const aboutNamesake = (excerpt: string) =>
+    namesakes.some((n) => norm(n.excerpt).includes(norm(excerpt)) || norm(excerpt).includes(norm(n.excerpt)));
+
+  const claims: Claim[] = analysis.claims.filter((c) => !aboutNamesake(c.excerpt)).map((c, i) => {
     const fact = c.factId ? factById.get(c.factId) : undefined;
     let label: Claim["label"];
     let needsVerification = false;
@@ -84,6 +103,30 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     };
   });
 
+  // One finding per other product in an answer (its first passage); every passage about it is kept out of the claims.
+  const firstByName = new Map<string, (typeof namesakes)[number]>();
+  const at = (excerpt: string) => {
+    const i = norm(answer).indexOf(norm(excerpt));
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  for (const n of namesakes) {
+    const key = letters(n.name);
+    const prev = firstByName.get(key);
+    if (!prev || at(n.excerpt) < at(prev.excerpt)) firstByName.set(key, n);
+  }
+  for (const n of firstByName.values()) {
+    claims.push({
+      id: `${run.id}-c${claims.length + 1}`,
+      auditRunId: run.id,
+      answerExcerpt: n.excerpt,
+      label: "brand_confusion",
+      potential: true,
+      matchedFactId: null,
+      matchedFactVersion: null,
+      verifiedSourceUrl: null,
+    });
+  }
+
   const gaps: Gap[] = [];
 
   // Visibility gap: discovery answer that leaves the brand out.
@@ -100,10 +143,17 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
 
   // Coverage gap: a relevant fact the answer didn't address at all. Only for questions about the
   // company: a question that doesn't name it can't be expected to cover its details.
-  const addressed = new Set(claims.map((c) => c.matchedFactId).filter(Boolean));
+  // A fact counts as addressed if a claim is about it (whatever its label) or the reading says the answer covers it.
+  const addressed = new Set<string>([
+    ...claims.map((c) => c.matchedFactId).filter((id): id is string => Boolean(id)),
+    ...analysis.claims.map((c) => c.factId).filter((id): id is string => Boolean(id)),
+    ...(analysis.coveredFactIds ?? []),
+  ]);
   for (const factId of prompt.type === "discovery" ? [] : analysis.relevantFactIds) {
     const fact = factById.get(factId);
     if (!fact || addressed.has(factId)) continue;
+    // Only facts from the question's own focus area (a features question can't leave out a price).
+    if (prompt.focusArea && FACT_TYPE_FOCUS[fact.factType] !== prompt.focusArea) continue;
     gaps.push({
       id: `${run.id}-g${gaps.length + 1}`,
       auditRunId: run.id,

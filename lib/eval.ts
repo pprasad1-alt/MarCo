@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 import { classifyAnswer } from "@/lib/classify";
-import { AnswerAnalysis, FactType, QuestionType, type Claim, type Fact } from "@/lib/types";
+import { AnswerAnalysis, FactType, FocusArea, QuestionType, type Claim, type Fact } from "@/lib/types";
 
 const Label = z.enum(["accurate", "inaccurate", "unverifiable"]);
 
@@ -30,12 +30,18 @@ export const LabeledSet = z.object({
         id: z.string(),
         source: z.string(),
         brand: z.string(),
-        question: z.object({ type: QuestionType, text: z.string() }),
+        question: z.object({ type: QuestionType, text: z.string(), focusArea: FocusArea.optional() }),
         answer: z.string(),
         expected: z.object({
           claims: z.array(z.object({ quote: z.string(), label: Label })),
           visibilityGap: z.boolean(),
           coverageGapFactIds: z.array(z.string()),
+          /** The answer describes a different product with the same name (analysis v3). */
+          brandConfusion: z.boolean().default(false),
+          /** A passage that describes the other product (word for word), for brand confusion examples. */
+          brandConfusionQuote: z.string().optional(),
+          /** The other product's name, e.g. "QuillPrime". */
+          brandConfusionName: z.string().optional(),
         }),
         note: z.string().optional(),
       }),
@@ -50,6 +56,7 @@ export type ExampleOutcome = {
   claims: { quote: string; expected: z.infer<typeof Label> | null; got: Claim["label"] | "not found"; needsVerification?: boolean }[];
   visibilityGap: { expected: boolean; got: boolean };
   coverageGaps: { expected: string[]; got: string[] };
+  brandConfusion: { expected: boolean; got: boolean };
 };
 
 export type EvalScore = {
@@ -99,21 +106,23 @@ export function labelExample(set: LabeledSet, ex: Example, analysis: AnswerAnaly
   const facts = brandFacts(set, ex.brand);
   const { claims, gaps } = classifyAnswer({
     run: { id: ex.id, answer: ex.answer },
-    prompt: { type: ex.question.type },
+    prompt: { type: ex.question.type, focusArea: ex.question.focusArea },
     brandName: brand.name,
     facts,
     analysis,
     factsReviewed: true,
   });
   const used = new Set<number>();
+  const confusion = claims.filter((c) => c.label === "brand_confusion");
+  const aboutBrand = claims.filter((c) => c.label !== "brand_confusion");
   const rows: ExampleOutcome["claims"] = ex.expected.claims.map((e) => {
-    const i = claims.findIndex((c, n) => !used.has(n) && sameClaim(c.answerExcerpt, e.quote));
+    const i = aboutBrand.findIndex((c, n) => !used.has(n) && sameClaim(c.answerExcerpt, e.quote));
     if (i === -1) return { quote: e.quote, expected: e.label, got: "not found" as const };
     used.add(i);
-    return { quote: e.quote, expected: e.label, got: claims[i].label, ...(claims[i].needsVerification ? { needsVerification: true } : {}) };
+    return { quote: e.quote, expected: e.label, got: aboutBrand[i].label, ...(aboutBrand[i].needsVerification ? { needsVerification: true } : {}) };
   });
   // Claims MarCo found that the person didn't label (only matter if called inaccurate).
-  claims.forEach((c, n) => {
+  aboutBrand.forEach((c, n) => {
     if (!used.has(n)) rows.push({ quote: c.answerExcerpt, expected: null, got: c.label });
   });
   const prefix = `${ex.brand}-`;
@@ -125,6 +134,7 @@ export function labelExample(set: LabeledSet, ex: Example, analysis: AnswerAnaly
       expected: [...ex.expected.coverageGapFactIds].sort(),
       got: gaps.filter((g) => g.type === "coverage" && g.expectedFactId).map((g) => g.expectedFactId!.replace(prefix, "")).sort(),
     },
+    brandConfusion: { expected: ex.expected.brandConfusion, got: confusion.length > 0 },
   };
 }
 
@@ -138,6 +148,8 @@ export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
   perLabel.push({ label: "visibility gap", expected: visExpected.length, agreed: visExpected.filter((o) => o.visibilityGap.got).length });
   const covExpected = outcomes.flatMap((o) => o.coverageGaps.expected.map((id) => ({ o, id })));
   perLabel.push({ label: "coverage gap", expected: covExpected.length, agreed: covExpected.filter(({ o, id }) => o.coverageGaps.got.includes(id)).length });
+  const bcExpected = outcomes.filter((o) => o.brandConfusion.expected);
+  perLabel.push({ label: "brand confusion", expected: bcExpected.length, agreed: bcExpected.filter((o) => o.brandConfusion.got).length });
 
   const falseInaccurate: EvalScore["falseInaccurate"] = [];
   const omissionsAsErrors: EvalScore["omissionsAsErrors"] = [];
@@ -154,6 +166,9 @@ export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
     }
     if (o.visibilityGap.expected !== o.visibilityGap.got) {
       disagreements.push({ example: o.id, what: "visibility gap", expected: String(o.visibilityGap.expected), got: String(o.visibilityGap.got) });
+    }
+    if (o.brandConfusion.expected !== o.brandConfusion.got) {
+      disagreements.push({ example: o.id, what: "brand confusion", expected: String(o.brandConfusion.expected), got: String(o.brandConfusion.got) });
     }
     if (o.coverageGaps.expected.join() !== o.coverageGaps.got.join()) {
       disagreements.push({ example: o.id, what: "coverage gaps", expected: o.coverageGaps.expected.join(", ") || "none", got: o.coverageGaps.got.join(", ") || "none" });

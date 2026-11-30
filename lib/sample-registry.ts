@@ -8,12 +8,15 @@
  */
 import template from "@/fixtures/samples/TEMPLATE.json";
 import templateAnalysis from "@/fixtures/samples/template.analysis.json";
+import tally from "@/fixtures/samples/tally.json";
+import tallyAnalysis from "@/fixtures/samples/tally.analysis.json";
 import { ManualSample, SampleAnalysis, buildSampleReport, type SampleReport } from "@/lib/samples";
 
 type Entry = { raw: unknown; analysis: unknown };
 
 const ENTRIES: Entry[] = [
   { raw: template, analysis: templateAnalysis },
+  { raw: tally, analysis: tallyAnalysis },
   // { raw: acme, analysis: acmeAnalysis },
 ];
 
