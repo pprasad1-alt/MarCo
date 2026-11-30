@@ -1,6 +1,6 @@
 {
   "slug": "tally",
-  "analysedAt": "2026-11-30T07:33:45.828Z",
+  "analysedAt": "2026-11-30T08:51:59.699Z",
   "model": "gemini-4-hydrogen",
   "assistants": {
     "gemini": {
@@ -14,18 +14,23 @@
               "relation": "supports"
             },
             {
+              "excerpt": "doc-style editor",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
               "excerpt": "Pro from $29/mo",
               "factId": "f2",
               "relation": "supports"
             },
             {
-              "excerpt": "Tally offers unlimited forms, unlimited submissions,",
-              "factId": "f1",
+              "excerpt": "Tally works like a Notion document: you type questions directly onto a blank page using slash commands.",
+              "factId": "f13",
               "relation": "supports"
             },
             {
-              "excerpt": "conditional logic, and Stripe payments on its free plan.",
-              "factId": "f8",
+              "excerpt": "Unlike competitors that gate basic features behind paywalls, Tally offers unlimited forms, unlimited submissions, conditional logic, and Stripe payments on its free plan.",
+              "factId": "f1",
               "relation": "supports"
             },
             {
@@ -34,24 +39,22 @@
               "relation": "supports"
             },
             {
-              "excerpt": "Tally | Bootstrapped creators & solo founders",
+              "excerpt": "Bootstrapped creators & solo founders",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
-              "excerpt": "doc-style editor",
+              "excerpt": "Best Free Option for Creators: Tally",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
-              "excerpt": "- Best Free Option for Creators: Tally",
+              "excerpt": "Its interface is busier than Tally or Typeform",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "Tally works like a Notion document: you type questions directly onto a blank page using slash commands.",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
@@ -59,7 +62,8 @@
             "f1",
             "f2",
             "f4",
-            "f8"
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -69,17 +73,23 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "unlimited forms/responses on the free tier",
+              "excerpt": "Generous free tier & doc-style building",
+              "factId": "f13",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
+              "excerpt": "Feels like typing in a document",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "unlimited forms/responses on the free tier with conditional logic.",
               "factId": "f1",
               "relation": "supports"
             },
             {
-              "excerpt": "with conditional logic.",
-              "factId": "f8",
-              "relation": "supports"
-            },
-            {
-              "excerpt": "Free tier available;",
+              "excerpt": "Free tier available",
               "factId": "f1",
               "relation": "supports"
             },
@@ -90,25 +100,23 @@
             },
             {
               "excerpt": "choose Tally if you want a modern document-style editor and generous free limits",
-              "factId": "f1",
-              "relation": "supports"
+              "factId": "f13",
+              "relation": "supports",
+              "opinion": true
             },
             {
-              "excerpt": "Tally | Generous free tier & doc-style building",
+              "excerpt": "Start with Tally or Google Forms if you want to launch fast without paying upfront",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "Feels like typing in a document;",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
           "coveredFactIds": [
             "f1",
             "f2",
-            "f8"
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -118,23 +126,23 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "Its free plan includes unlimited forms, unlimited responses,",
+              "excerpt": "Uses a Notion-style block editor where you type directly onto the page to build forms, closely matching Paperform's content-first feel.",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Its free plan includes unlimited forms, unlimited responses, conditional logic, and Stripe payments.",
               "factId": "f1",
               "relation": "supports"
             },
             {
-              "excerpt": "conditional logic, and Stripe payments.",
-              "factId": "f8",
-              "relation": "supports"
-            },
-            {
-              "excerpt": "Paid plans start around $29/month",
+              "excerpt": "Paid plans start around $29/month for custom branding and team features.",
               "factId": "f2",
               "relation": "supports"
             },
             {
-              "excerpt": "for custom branding and team features.",
-              "factId": "f4",
+              "excerpt": "Doc-style editor & unlimited free use",
+              "factId": "f13",
               "relation": "supports"
             },
             {
@@ -143,14 +151,10 @@
               "relation": "supports"
             },
             {
-              "excerpt": "- Tally (Best free & document-style match): Uses a Notion-style block editor where you type directly onto the page to build forms, closely matching Paperform's content-first feel.",
+              "excerpt": "Tally (Best free & document-style match)",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "Tally | Doc-style editor & unlimited free use",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
@@ -158,7 +162,8 @@
             "f1",
             "f2",
             "f4",
-            "f8"
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -168,22 +173,27 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "Yes, Tally offers a generous Free plan",
+              "excerpt": "Yes, Tally offers a generous Free plan alongside two paid tiers (Pro and Business). [splitforms]",
               "factId": "f1",
               "relation": "supports"
             },
             {
-              "excerpt": "Free | $0 / month | $0 / year | Unlimited forms and submissions (within fair use guidelines),",
+              "excerpt": "Free | $0 / month | $0 / year",
               "factId": "f1",
               "relation": "supports"
             },
             {
-              "excerpt": "payment collection, e-signatures, conditional logic, calculations,",
+              "excerpt": "Unlimited forms and submissions (within fair use guidelines)",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "payment collection, e-signatures, conditional logic, calculations",
               "factId": "f8",
               "relation": "supports"
             },
             {
-              "excerpt": "file uploads (up to 10 MB per file),",
+              "excerpt": "file uploads (up to 10 MB per file)",
               "factId": "f6",
               "relation": "supports"
             },
@@ -198,7 +208,12 @@
               "relation": "supports"
             },
             {
-              "excerpt": "Everything in Free, plus removal of Tally branding, custom domains, unlimited team members in shared workspaces, partial submissions, custom CSS, unlimited file upload sizes, custom respondent email notifications, and drop-off analytics.",
+              "excerpt": "Everything in Free, plus removal of Tally branding, custom domains, unlimited team members in shared workspaces, partial submissions, custom CSS, unlimited file upload sizes,",
+              "factId": "f4",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "and drop-off analytics.",
               "factId": "f4",
               "relation": "supports"
             },
@@ -213,29 +228,41 @@
               "relation": "supports"
             },
             {
-              "excerpt": "- No Submission Caps on Free: Unlike most form builders that lock responses behind a paywall, Tally's free plan gives you unlimited forms and responses as long as you stay within their fair-use guidelines (which apply to unusually high, sustained enterprise-level traffic such as ~50,000+ submissions per month).",
+              "excerpt": "Unlike most form builders that lock responses behind a paywall, Tally's free plan gives you unlimited forms and responses as long as you stay within their fair-use guidelines",
               "factId": "f1",
               "relation": "supports"
             },
             {
-              "excerpt": "- Flat Team Pricing: Paid plans do not charge per seat—upgrading to Pro covers unlimited team members collaborating in shared workspaces.",
+              "excerpt": "upgrading to Pro covers unlimited team members collaborating in shared workspaces.",
               "factId": "f4",
               "relation": "supports"
             },
             {
               "excerpt": "You only need to upgrade to Pro if you want to white-label your forms (remove Tally branding and use a custom domain), collaborate with a team, or capture incomplete responses.",
               "factId": "f4",
-              "relation": "supports"
+              "relation": "supports",
+              "opinion": true
             },
             {
-              "excerpt": "alongside two paid tiers (Pro and Business).",
+              "excerpt": "custom respondent email notifications",
               "factId": null,
               "relation": "none"
             },
             {
-              "excerpt": "- When to Upgrade: Most individuals and small projects can run entirely on the Free plan.",
+              "excerpt": "(which apply to unusually high, sustained enterprise-level traffic such as ~50,000+ submissions per month).",
               "factId": null,
               "relation": "none"
+            },
+            {
+              "excerpt": "Paid plans do not charge per seat",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "Most individuals and small projects can run entirely on the Free plan.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [
@@ -261,7 +288,17 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "- Generous Free Tier: Offers unlimited forms and unlimited responses on its free plan,",
+              "excerpt": "Tally is a web-based form builder designed around a minimalist, document-style interface. [DodoForm]",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Notion-Style Block Editor: Lets you build forms simply by typing on a blank page and using / commands to insert text fields, multiple-choice blocks, file uploads, and ratings—no drag-and-drop complexity required. [DodoForm]",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Offers unlimited forms and unlimited responses on its free plan,",
               "factId": "f1",
               "relation": "supports"
             },
@@ -281,19 +318,9 @@
               "relation": "supports"
             },
             {
-              "excerpt": "- Integrations & Embedding: Connects natively with Notion, Google Sheets, Airtable, Slack, Zapier, and Make,",
+              "excerpt": "Connects natively with Notion, Google Sheets, Airtable, Slack, Zapier, and Make,",
               "factId": "f9",
               "relation": "supports"
-            },
-            {
-              "excerpt": "Tally is a web-based form builder designed around a minimalist, document-style interface. [DodoForm]",
-              "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "- Notion-Style Block Editor: Lets you build forms simply by typing on a blank page and using / commands to insert text fields, multiple-choice blocks, file uploads, and ratings—no drag-and-drop complexity required. [DodoForm]",
-              "factId": null,
-              "relation": "none"
             },
             {
               "excerpt": "and custom thank-you pages. [DodoForm]",
@@ -309,12 +336,14 @@
           "relevantFactIds": [
             "f7",
             "f8",
-            "f9"
+            "f9",
+            "f13"
           ],
           "coveredFactIds": [
             "f1",
             "f8",
-            "f9"
+            "f9",
+            "f13"
           ],
           "namesakes": [
             {
@@ -323,7 +352,11 @@
             },
             {
               "name": "TallyPrime",
-              "excerpt": "- Accounting & Financial Management: Manages general ledgers, accounts payable/receivable, multi-currency transactions, and cost/profit center budgets. It supports fast, keyboard-centric voucher entry. [Software Connect]"
+              "excerpt": "- Accounting & Financial Management: Manages general ledgers, accounts payable/receivable, multi-currency transactions, and cost/profit center budgets."
+            },
+            {
+              "name": "TallyPrime",
+              "excerpt": "It supports fast, keyboard-centric voucher entry. [Software Connect]"
             },
             {
               "name": "TallyPrime",
@@ -331,7 +364,11 @@
             },
             {
               "name": "TallyPrime",
-              "excerpt": "- Inventory & Manufacturing: Tracks unlimited stock items across multiple warehouses (godowns), batches, and expiry dates. Includes reorder-level alerts, multiple stock valuation methods, and basic Bill of Materials tracking. [Software Connect]"
+              "excerpt": "- Inventory & Manufacturing: Tracks unlimited stock items across multiple warehouses (godowns), batches, and expiry dates."
+            },
+            {
+              "name": "TallyPrime",
+              "excerpt": "Includes reorder-level alerts, multiple stock valuation methods, and basic Bill of Materials tracking. [Software Connect]"
             },
             {
               "name": "TallyPrime",
@@ -359,6 +396,12 @@
         "analysis": {
           "claims": [
             {
+              "excerpt": "A clean, Notion-like form builder that's particularly attractive for independent creators, founders, and lean teams.",
+              "factId": "f13",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
               "excerpt": "- Unlimited forms and submissions on its free plan, subject to fair use.",
               "factId": "f1",
               "relation": "supports"
@@ -381,42 +424,44 @@
             {
               "excerpt": "Tally | Creators and startups | Yes",
               "factId": "f1",
-              "relation": "supports"
+              "relation": "supports",
+              "opinion": true
             },
             {
               "excerpt": "1. Tally (Best overall value).",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "A clean, Notion-like form builder that's particularly attractive for independent creators, founders, and lean teams.",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "For independent creators: Start with Tally or Typeform.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
-              "excerpt": "Tally is excellent for affordability; Typeform is better when the customer-facing experience is a priority.",
+              "excerpt": "Tally is excellent for affordability",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "For early-stage startups: Choose Tally or Fillout.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "Both offer useful functionality without requiring a large software budget.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "1. Tally – Best combination of affordability, simplicity, and functionality.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
@@ -424,7 +469,8 @@
             "f1",
             "f2",
             "f4",
-            "f8"
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -446,32 +492,44 @@
             {
               "excerpt": "Tally | Yes | Very easy | Free forms",
               "factId": "f1",
-              "relation": "supports"
+              "relation": "supports",
+              "opinion": true
             },
             {
               "excerpt": "If you want to build online forms and surveys without writing code, I'd recommend starting with Tally, Jotform, or Typeform.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
+            },
+            {
+              "excerpt": "They cover most needs, from simple questionnaires to professional customer surveys, registrations, and payment forms.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "1. Tally (Best overall free option)",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "- Very easy drag-and-type editor.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "- Good for surveys, registrations, and feedback.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "- For personal projects or small businesses: Tally.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
@@ -497,34 +555,39 @@
               "relation": "supports"
             },
             {
+              "excerpt": "- Document-like editing experience.",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
               "excerpt": "Tally | Yes | Free forms and simplicity | Excellent",
               "factId": "f1",
-              "relation": "supports"
+              "relation": "supports",
+              "opinion": true
             },
             {
               "excerpt": "The best alternatives to Paperform in 2026 are Tally, Typeform, Jotform, Fillout, and Cognito Forms.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "1. Tally (Best overall free alternative)",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "- Clean, minimalist form builder.",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "- Document-like editing experience.",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "Best for: Startups, small businesses, lead generation, and budget-conscious users.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "Website: tally.so",
@@ -534,13 +597,15 @@
             {
               "excerpt": "1. Tally — if you want an affordable, easy-to-use Paperform replacement.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
           "coveredFactIds": [
             "f1",
-            "f8"
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -549,6 +614,17 @@
         "answerHash": "281f31add1d879b5",
         "analysis": {
           "claims": [
+            {
+              "excerpt": "Tally has a genuinely free plan",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Free (Best for most users): $0/month",
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
+            },
             {
               "excerpt": "- Unlimited forms",
               "factId": "f1",
@@ -648,6 +724,79 @@
               "excerpt": "- Extended version history",
               "factId": "f5",
               "relation": "supports"
+            },
+            {
+              "excerpt": "You can build professional-looking forms, surveys, questionnaires, registration forms and feedback forms without paying anything.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Create unlimited forms.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Collect unlimited responses.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Use conditional questions.",
+              "factId": "f8",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Accept payments.",
+              "factId": "f8",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Upload files.",
+              "factId": "f6",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Integrate with other tools.",
+              "factId": "f9",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "The main reasons to upgrade are removing Tally branding, using your own domain, and accessing advanced team and analytics features.",
+              "factId": "f4",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "and it's surprisingly generous.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
+            },
+            {
+              "excerpt": "- Custom thank-you pages",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Advanced customization",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Everything in Pro",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "My recommendation: Start with the free plan.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
+            },
+            {
+              "excerpt": "You may never need to upgrade.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [
@@ -673,8 +822,19 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "Its biggest selling point is that it combines a simple, document-like editor with powerful features, while offering unlimited forms and submissions on its free plan (subject to fair-use guidelines).",
+              "excerpt": "Its biggest selling point is that it combines a simple, document-like editor with powerful features",
+              "factId": "f13",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
+              "excerpt": "while offering unlimited forms and submissions on its free plan (subject to fair-use guidelines).",
               "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Create forms by typing questions into an editor that works similarly to Notion or a text document.",
+              "factId": "f13",
               "relation": "supports"
             },
             {
@@ -743,6 +903,22 @@
               "relation": "supports"
             },
             {
+              "excerpt": "*Subject to fair-use guidelines.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "1. Affordable: Unlimited forms and submissions on the free plan.",
+              "factId": "f1",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "2. Easy to use: A document-like editor makes form creation accessible.",
+              "factId": "f13",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
               "excerpt": "3. Flexible: Conditional logic, calculations, integrations, and payments make it useful beyond basic surveys.",
               "factId": "f8",
               "relation": "supports"
@@ -753,7 +929,7 @@
               "relation": "none"
             },
             {
-              "excerpt": "Create forms by typing questions into an editor that works similarly to Notion or a text document.",
+              "excerpt": "No coding required.",
               "factId": null,
               "relation": "none"
             },
@@ -771,19 +947,67 @@
               "excerpt": "Build multi-step forms, add progress bars, pre-fill fields, personalize questions using previous answers, and create custom thank-you pages.",
               "factId": null,
               "relation": "none"
+            },
+            {
+              "excerpt": "Paid-plan features depend on the subscription tier.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Education: Student registrations, quizzes, feedback surveys.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Business: Customer feedback, lead generation, client onboarding.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Marketing: Newsletter signups, campaign surveys, landing-page forms.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Human resources: Job applications and employee surveys.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- E-commerce: Order forms, payment collection, customer inquiries.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "- Events: Registrations, RSVPs, and attendance forms.",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "Official website: Tally.so",
+              "factId": null,
+              "relation": "none"
+            },
+            {
+              "excerpt": "My takeaway: Tally is particularly useful if you want to build professional-looking forms and automate data collection without investing in complex form-building software.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [
-            "f4",
+            "f7",
             "f8",
-            "f9"
+            "f9",
+            "f13"
           ],
           "coveredFactIds": [
             "f1",
             "f4",
             "f7",
             "f8",
-            "f9"
+            "f9",
+            "f13"
           ],
           "namesakes": []
         }
@@ -805,22 +1029,25 @@
               "relation": "supports"
             },
             {
-              "excerpt": "Tally is the usual pick.",
-              "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "and it holds a 4.8/5 on G2.",
-              "factId": null,
-              "relation": "none"
-            },
-            {
               "excerpt": "- Tally (free) works well before you have revenue.",
-              "factId": null,
-              "relation": "none"
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
             },
             {
               "excerpt": "1. If you only need simple data collection, start with Google Forms or Tally's free plan.",
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
+              "excerpt": "- Tally is the usual pick.",
+              "factId": null,
+              "relation": "none",
+              "opinion": true
+            },
+            {
+              "excerpt": "and it holds a 4.8/5 on G2.",
               "factId": null,
               "relation": "none"
             }
@@ -838,34 +1065,56 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "It supports conditional logic, file uploads, and payments,",
+              "excerpt": "Tally is a strong free-leaning alternative",
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
+              "excerpt": "that feels like writing in a Notion doc.",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "It supports conditional logic,",
               "factId": "f8",
               "relation": "supports"
             },
             {
-              "excerpt": "Tally is a strong free-leaning alternative that feels like writing in a Notion doc.",
-              "factId": null,
-              "relation": "none"
+              "excerpt": "file uploads,",
+              "factId": "f6",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "and payments,",
+              "factId": "f8",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "- Simple and free: Google Forms or Tally",
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
             },
             {
               "excerpt": "and it's popular with people who want Typeform-like polish on a smaller budget.",
               "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "- Simple and free: Google Forms or Tally",
-              "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "- Great-looking and customer-facing: Typeform or Tally",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
           "coveredFactIds": [
-            "f8"
+            "f1",
+            "f6",
+            "f8",
+            "f13"
           ],
           "namesakes": []
         }
@@ -875,33 +1124,50 @@
         "analysis": {
           "claims": [
             {
-              "excerpt": "Paperform's own comparison page notes that if protected health information is in scope, Paperform and Tally are out, so Jotform is the usual choice for healthcare-adjacent work.",
+              "excerpt": "Its free tier is generous,",
+              "factId": "f1",
+              "relation": "supports",
+              "opinion": true
+            },
+            {
+              "excerpt": "and the editor feels like writing in a doc, much like Paperform.",
+              "factId": "f13",
+              "relation": "supports"
+            },
+            {
+              "excerpt": "Paperform's own comparison page notes that if protected health information is in scope, Paperform and Tally are out,",
               "factId": null,
               "relation": "none"
             },
             {
               "excerpt": "Tally is the budget pick.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
-              "excerpt": "Its free tier is generous, and the editor feels like writing in a doc, much like Paperform.",
+              "excerpt": "It's lighter on advanced features,",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
-              "excerpt": "It's lighter on advanced features, and, as noted above, it isn't a fit for HIPAA use.",
+              "excerpt": "and, as noted above, it isn't a fit for HIPAA use.",
               "factId": null,
               "relation": "none"
             },
             {
               "excerpt": "- Closest to Paperform for less money: Tally",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [],
-          "coveredFactIds": [],
+          "coveredFactIds": [
+            "f1",
+            "f13"
+          ],
           "namesakes": []
         }
       },
@@ -923,6 +1189,11 @@
               "excerpt": "Features like workspaces, custom email domains and SSO are reserved for this tier.",
               "factId": "f4",
               "relation": "contradicts"
+            },
+            {
+              "excerpt": "yes, there is a free plan,",
+              "factId": "f1",
+              "relation": "supports"
             },
             {
               "excerpt": "The Free plan includes unlimited forms and submissions within fair use,",
@@ -957,12 +1228,14 @@
             {
               "excerpt": "You'd mainly pay for Pro to remove branding or collaborate with a team.",
               "factId": "f4",
-              "relation": "supports"
+              "relation": "supports",
+              "opinion": true
             },
             {
-              "excerpt": "Assuming you mean Tally, the form builder (tally.so), yes, there is a free plan, and it's a generous one.",
+              "excerpt": "and it's a generous one.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             },
             {
               "excerpt": "Tally says 99% of its features are free for all users with no limits, as long as you stay within its fair usage guidelines.",
@@ -970,25 +1243,17 @@
               "relation": "none"
             },
             {
-              "excerpt": "- Business: This is where sources disagree.",
-              "factId": null,
-              "relation": "none"
-            },
-            {
-              "excerpt": "Some of those pages may be outdated, so check tally.so/pricing for the current figure.",
-              "factId": null,
-              "relation": "none"
-            },
-            {
               "excerpt": "For most surveys, waitlists and order forms, the free plan is enough.",
               "factId": null,
-              "relation": "none"
+              "relation": "none",
+              "opinion": true
             }
           ],
           "relevantFactIds": [
             "f1",
             "f2",
-            "f3"
+            "f3",
+            "f4"
           ],
           "coveredFactIds": [
             "f1",
@@ -1005,6 +1270,11 @@
         "answerHash": "2724c9c60edaad22",
         "analysis": {
           "claims": [
+            {
+              "excerpt": "- Tally works like a text document: you type on the page and insert blocks, as in Notion.",
+              "factId": "f13",
+              "relation": "supports"
+            },
             {
               "excerpt": "- It handles anything from simple contact forms to complex surveys with conditional logic and calculations.",
               "factId": "f8",
@@ -1061,14 +1331,9 @@
               "relation": "supports"
             },
             {
-              "excerpt": "- Tally also lists integrations with Notion, Google Sheets, Slack, Webflow and HubSpot, and you can import forms from other builders in one click.",
+              "excerpt": "- Tally also lists integrations with Notion, Google Sheets, Slack, Webflow and HubSpot,",
               "factId": "f9",
               "relation": "supports"
-            },
-            {
-              "excerpt": "- Tally works like a text document: you type on the page and insert blocks, as in Notion.",
-              "factId": null,
-              "relation": "none"
             },
             {
               "excerpt": "- Answer piping lets you mention earlier answers to personalize the form, and you can send tailored email notifications to yourself and to respondents.",
@@ -1081,15 +1346,16 @@
               "relation": "none"
             },
             {
-              "excerpt": "Tally changes often, so check its features page and changelog for current plan details.",
+              "excerpt": "and you can import forms from other builders in one click.",
               "factId": null,
               "relation": "none"
             }
           ],
           "relevantFactIds": [
+            "f7",
             "f8",
-            "f4",
-            "f9"
+            "f9",
+            "f13"
           ],
           "coveredFactIds": [
             "f1",
@@ -1097,7 +1363,8 @@
             "f4",
             "f8",
             "f9",
-            "f11"
+            "f11",
+            "f13"
           ],
           "namesakes": []
         }

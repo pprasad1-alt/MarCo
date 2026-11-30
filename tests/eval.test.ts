@@ -36,9 +36,9 @@ function perfectReading(): Record<string, AnswerAnalysis> {
 }
 
 describe("labelled evaluation set", () => {
-  it("has 20 to 30 examples covering every label, with quotes taken from the answers", () => {
+  it("has 20 to 40 examples covering every label, with quotes taken from the answers", () => {
     expect(set.examples.length).toBeGreaterThanOrEqual(20);
-    expect(set.examples.length).toBeLessThanOrEqual(30);
+    expect(set.examples.length).toBeLessThanOrEqual(40);
     const labels = new Set(set.examples.flatMap((e) => e.expected.claims.map((c) => c.label)));
     expect([...labels].sort()).toEqual(["accurate", "inaccurate", "unverifiable"]);
     expect(set.examples.some((e) => e.expected.visibilityGap)).toBe(true);

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "description": "Hand-labelled examples for npm run eval (see evals/README.md). Labels are what a careful person would decide, using only the facts listed for each brand.",
   "brands": {
     "acme": {
@@ -814,6 +814,101 @@
         "brandConfusion": false
       },
       "note": "Workspaces and custom email domains are Pro features, not Business-only: inaccurate."
+    },
+    {
+      "id": "v4-opinion-ranking",
+      "source": "Analysis v4 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "discovery",
+        "text": "What are the best online form builders for creators?",
+        "focusArea": "product_features"
+      },
+      "answer": "For creators on a budget, the best free option is Quill. Best for: creators and solo founders. Typeform suits polished, conversational forms.",
+      "expected": {
+        "claims": [],
+        "visibilityGap": false,
+        "coverageGapFactIds": [],
+        "opinions": [
+          "For creators on a budget, the best free option is Quill.",
+          "Best for: creators and solo founders."
+        ]
+      },
+      "note": "Rankings and recommendations are opinions: not findings, not unsupported claims."
+    },
+    {
+      "id": "v4-table-row",
+      "source": "Analysis v4 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "discovery",
+        "text": "Which form builders have a free plan?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Tool | Best For | Starting Price\nQuill | Bootstrapped creators | Free (Pro from $25/mo)\nTypeform | Lead generation | Free (Basic from $28/mo)",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Quill | Bootstrapped creators | Free (Pro from $25/mo)",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "A table row is one claim, labelled by its checkable part (the price)."
+    },
+    {
+      "id": "v4-figure-without-fact",
+      "source": "Analysis v4 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Quill cost, and is there a free plan?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Quill's free plan includes unlimited forms and submissions. Fair use only applies to very high traffic, around 50,000 submissions per month.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Quill's free plan includes unlimited forms and submissions",
+            "label": "accurate"
+          },
+          {
+            "quote": "Fair use only applies to very high traffic, around 50,000 submissions per month",
+            "label": "unverifiable"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "A specific figure that no fact states is unverifiable, never accurate."
+    },
+    {
+      "id": "v4-partial-plans",
+      "source": "Analysis v4 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Quill cost, and is there a free plan?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Yes, Quill offers a free plan alongside two paid tiers (Pro and Business). Pro costs $25 per month.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Quill offers a free plan alongside two paid tiers (Pro and Business)",
+            "label": "accurate"
+          },
+          {
+            "quote": "Pro costs $25 per month",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "Naming the plans supports the plan facts even without prices."
     }
   ]
 }

@@ -152,14 +152,20 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
             <p className="text-sm text-slate-600">
               Seen in {evidence.length} {evidence.length === 1 ? "answer" : "answers"}.
             </p>
-            {firstEvidence && (
+            {issue.kind === "coverage_gap" && (
+              <p className="text-sm text-slate-700">
+                <span className="font-medium">Left out: </span>
+                {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}
+              </p>
+            )}
+            {firstEvidence && issue.kind !== "coverage_gap" && (
               <EvidenceQuote
                 quote={firstEvidence.quote}
                 attribution={`Run ${firstEvidence.run.runNumber} · AI answer to: “${firstEvidence.run.promptText}”`}
                 sources={firstEvidence.run.rawCitations}
               />
             )}
-            {moreEvidence.length > 0 && (
+            {moreEvidence.length > 0 && issue.kind !== "coverage_gap" && (
               <details className="group rounded-lg border">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                   Show {moreEvidence.length} more {moreEvidence.length === 1 ? "answer" : "answers"}

@@ -24,7 +24,7 @@
  *    unverifiable and is flagged "needs verification".
  */
 import { FACT_TYPE_FOCUS } from "@/lib/findings";
-import { compareNumbers } from "@/lib/numbers";
+import { compareNumbers, unknownNumbers } from "@/lib/numbers";
 import { mentionsBrand } from "@/lib/prompts";
 import { AnswerAnalysis, type AuditRun, type Claim, type Fact, type Gap, type Prompt } from "@/lib/types";
 
@@ -51,6 +51,34 @@ export function factsAreConfirmed(facts: Fact[]): boolean {
   return facts.length > 0 && facts.every((f) => f.confirmed);
 }
 
+/**
+ * The answer split into sentences, for counting claims: each line on its own (so a table row is
+ * one sentence), then each line at ". ", "! " or "? ". Joined with single spaces, the pieces equal the
+ * answer with its whitespace squashed (used to find which sentence a quote is in).
+ */
+export function splitSentences(answer: string): string[] {
+  return answer
+    .split(/\n+/)
+    .flatMap((line) => {
+      const pieces = line.split(/(?<=[.!?])\s+(?=\S)/).map((s) => s.replace(/\s+/g, " ").trim());
+      // A list number ("1.") or a one- or two-word piece ("Yes!") belongs with the sentence after it.
+      const out: string[] = [];
+      let carry = "";
+      for (const p of pieces) {
+        if (!p) continue;
+        const joined = carry ? `${carry} ${p}` : p;
+        if (joined.split(" ").length <= 2 && p !== pieces.at(-1)) carry = joined;
+        else {
+          out.push(joined);
+          carry = "";
+        }
+      }
+      if (carry) out.push(carry);
+      return out;
+    })
+    .filter(Boolean);
+}
+
 export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analysis, factsReviewed }: ClassifyInput): {
   claims: Claim[];
   gaps: Gap[];
@@ -74,14 +102,22 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
   const aboutNamesake = (excerpt: string) =>
     namesakes.some((n) => norm(n.excerpt).includes(norm(excerpt)) || norm(excerpt).includes(norm(n.excerpt)));
 
-  const claims: Claim[] = analysis.claims.filter((c) => !aboutNamesake(c.excerpt)).map((c, i) => {
+  const factTexts = facts.map((f) => f.value);
+  // Opinions (rankings, recommendations) aren't findings, unless the reading linked them to a fact.
+  const checkable = analysis.claims.filter((c) => !aboutNamesake(c.excerpt) && !(c.opinion && c.relation === "none"));
+
+  const unknownFigure = new Set<number>();
+  const labelled: Claim[] = checkable.map((c, i) => {
     const fact = c.factId ? factById.get(c.factId) : undefined;
     let label: Claim["label"];
     let needsVerification = false;
     if (!fact || c.relation === "none") {
       label = "unverifiable"; // nothing to check it against
+      if (unknownNumbers(c.excerpt, factTexts).length > 0) unknownFigure.add(i);
     } else if (c.relation === "supports") {
-      label = "accurate";
+      // A specific figure that no fact states can't be confirmed, however it was read.
+      label = unknownNumbers(c.excerpt, factTexts).length > 0 ? "unverifiable" : "accurate";
+      if (label === "unverifiable") unknownFigure.add(i);
     } else if (compareNumbers(c.excerpt, fact.value) === "match") {
       // The reading said "contradicts", but the numbers agree: don't accuse; ask for a human check.
       label = "unverifiable";
@@ -102,6 +138,33 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
       ...(needsVerification ? { needsVerification: true } : {}),
     };
   });
+
+  // One claim per sentence (a table row counts as one sentence): the most important label wins.
+  // A contradiction first; then a figure no fact backs (or numbers to verify); then a part that checks
+  // out; an unchecked side remark ("so deals sync automatically") only when nothing in the sentence checks out.
+  const rank = (c: Claim, i: number) =>
+    c.label === "inaccurate" ? 0 : c.needsVerification || unknownFigure.has(i) ? 1 : c.label === "accurate" ? 2 : 3;
+  const sentences = splitSentences(answer);
+  const sentenceOf = (excerpt: string): number | null => {
+    const at = norm(answer).indexOf(norm(excerpt));
+    if (at === -1) return null;
+    let pos = 0;
+    for (let i = 0; i < sentences.length; i++) {
+      pos += norm(sentences[i]).length + 1;
+      if (at < pos) return i;
+    }
+    return sentences.length - 1;
+  };
+  const bySentence = new Map<string, { claim: Claim; rank: number }>();
+  labelled.forEach((c, n) => {
+    const i = sentenceOf(c.answerExcerpt);
+    const key = i === null ? `x:${norm(c.answerExcerpt)}` : `s:${i}`;
+    // The quote is the whole sentence, so a reader sees the claim in context.
+    const whole = i === null ? c : { ...c, answerExcerpt: sentences[i] };
+    const prev = bySentence.get(key);
+    if (!prev || rank(c, n) < prev.rank) bySentence.set(key, { claim: whole, rank: rank(c, n) });
+  });
+  const claims: Claim[] = [...bySentence.values()].map((v) => v.claim);
 
   // One finding per other product in an answer (its first passage); every passage about it is kept out of the claims.
   const firstByName = new Map<string, (typeof namesakes)[number]>();

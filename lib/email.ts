@@ -25,7 +25,7 @@ export function reportEmail(input: { brandName: string; results: SnapshotResults
 } {
   const summary = buildSummary(input.results, { assistant: "Gemini", confirmed: input.confirmed });
   const date = new Date(input.ranAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const top = input.results.topFindings.slice(0, 3).map((f) => `${f.title}: “${f.quote.length > 200 ? `${f.quote.slice(0, 197)}…` : f.quote}”`);
+  const top = input.results.topFindings.slice(0, 3).map((f) => (f.quote ? `${f.title}: “${f.quote.length > 200 ? `${f.quote.slice(0, 197)}…` : f.quote}”` : f.title));
   const subject = `Your MarCo snapshot of ${input.brandName}`;
   const text = [
     `Your MarCo snapshot of ${input.brandName} (${date})`,

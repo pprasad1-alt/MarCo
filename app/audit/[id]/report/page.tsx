@@ -89,7 +89,15 @@ function IssueCard({
           isn&apos;t labelled inaccurate.
         </p>
       )}
-      <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} />
+      {issue.kind === "coverage_gap" ? (
+        // A coverage gap is about what's missing: no quote from the answer.
+        <p className="text-sm text-slate-700">
+          <span className="font-medium">Left out: </span>
+          {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}
+        </p>
+      ) : (
+        <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} />
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <OutcomeBadge outcome={action.outcome} />
         <span className="text-slate-500">

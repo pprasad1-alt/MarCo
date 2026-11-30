@@ -127,3 +127,18 @@ export function compareNumbers(claimText: string, factText: string): NumberCheck
   if (claim.length === 0) return "not_numeric";
   return claim.every((c) => fact.some((f) => agrees(c, f))) ? "match" : "differ";
 }
+
+/**
+ * Numbers in a claim that none of the facts state (same value, or the same price per month/year).
+ * Used so a claim with a specific figure no fact backs ("~50,000+ submissions per month") is never
+ * called accurate. List markers like "1." at the start don't count.
+ */
+export function unknownNumbers(claimText: string, factTexts: string[]): Num[] {
+  const factNums = factTexts.flatMap((t) => extractNumbers(t));
+  const plain = (t: string) => [...t.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, "")));
+  const factValues = factTexts.flatMap(plain);
+  return extractNumbers(claimText.replace(/^\s*(?:[-*•]\s*)?\d+[.)]\s+/, "")).filter(
+    // Zero ("$0 / month") is just "free", not a figure to confirm.
+    (n) => n.value !== 0 && !factValues.some((v) => same(v, n.value)) && !factNums.some((f) => f.kind === "money" && n.kind === "money" && moneyAgrees(n, f)),
+  );
+}
