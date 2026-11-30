@@ -97,7 +97,7 @@ export function PricingPlans({ initialPrice }: { initialPrice: number | null }) 
           {key === "starter" && (
             <p className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
               <Star className="size-3.5" aria-hidden="true" />
-              Most popular
+              Recommended
             </p>
           )}
           <div className="space-y-1">
