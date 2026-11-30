@@ -2,32 +2,43 @@ import { ChevronDown, Image as ImageIcon } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { displayQuote } from "@/lib/answer-format";
 import type { AnswerView } from "@/lib/results";
-import type { FeedbackReason } from "@/lib/types";
+import type { FeedbackReason, FindingKind } from "@/lib/types";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 
 type FeedbackProps = { auditId: string; byFinding: Record<string, { verdict: "yes" | "no"; reason: FeedbackReason | null }> };
 
+/** Most important first; checks that matched a fact last. */
+const CHECK_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
+
 function Findings({ findings, brandName, feedback }: { findings: AnswerView["findings"]; brandName: string; feedback?: FeedbackProps }) {
   if (findings.length === 0) return <p className="text-sm text-slate-500">No findings for this answer.</p>;
+  const sorted = [...findings].sort((a, b) => CHECK_ORDER.indexOf(a.kind) - CHECK_ORDER.indexOf(b.kind));
   return (
-    <ul className="space-y-2">
-      {findings.map((f) => (
-        <li key={f.id} className="space-y-1.5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
-          <FindingBadge kind={f.kind} potential={f.potential} className="self-start" />
-          <span className="text-sm text-slate-700">
-            {f.kind === "visibility_gap"
-              ? `${brandName} wasn't included.`
-              : f.kind === "coverage_gap"
-                ? `Left out: ${f.fact?.value ?? "a relevant fact"}.`
-                : `“${f.quote}”`}
-          </span>
-          </div>
-          {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
-        </li>
-      ))}
-    </ul>
+    <details className="group/checks rounded-lg border">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+        Show all {findings.length} {findings.length === 1 ? "check" : "checks"}
+        <ChevronDown className="size-4 text-slate-500 transition-transform group-open/checks:rotate-180" aria-hidden="true" />
+      </summary>
+      <ul className="space-y-2 border-t p-3">
+        {sorted.map((f) => (
+          <li key={f.id} className="space-y-1.5">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
+              <FindingBadge kind={f.kind} potential={f.potential} className="self-start" />
+              <span className="text-sm text-slate-700">
+                {f.kind === "visibility_gap"
+                  ? `${brandName} wasn't included.`
+                  : f.kind === "coverage_gap"
+                    ? `Left out: ${f.fact?.value ?? "a relevant fact"}.`
+                    : `“${displayQuote(f.quote)}”`}
+              </span>
+            </div>
+            {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -96,7 +107,7 @@ export function AnswersList({
                   <div key={run.id} className="space-y-3 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
                     {deep && <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Run {run.runNumber}</p>}
                     {manualNote && <p className="text-sm text-slate-500">{manualNote}</p>}
-                    <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} />
+                    <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} formatted />
                     {screenshots?.[run.id] && (
                       <a
                         href={screenshots[run.id]!}

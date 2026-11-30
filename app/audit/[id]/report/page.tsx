@@ -189,8 +189,6 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         </p>
         <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {audit.savedAsBackupAt && <BackupLabel ranAt={audit.createdAt} />}
-        {debug && <SaveBackupButton auditId={id} saved={Boolean(audit.savedAsBackupAt)} />}
-        {debug && <CostSummaryBox usage={audit.usage} />}
         <p className="text-slate-600">
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.
@@ -351,6 +349,13 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
       </section>
 
       <AnswersList answers={results.answers} brandName={brand.name} deep />
+      {debug && (
+        // Debug items (?debug=1 only), below the report.
+        <div className="space-y-4 border-t pt-6 print:hidden">
+          <SaveBackupButton auditId={id} saved={Boolean(audit.savedAsBackupAt)} />
+          <CostSummaryBox usage={audit.usage} />
+        </div>
+      )}
     </div>
   );
 }

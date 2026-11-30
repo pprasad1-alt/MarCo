@@ -1,5 +1,6 @@
 import { ShieldQuestion } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
+import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { EVIDENCE_RULE } from "@/lib/priority";
@@ -62,7 +63,7 @@ export function FindingCard({
       )}
       {finding.kind !== "coverage_gap" && (
         <EvidenceQuote
-          quote={finding.quote}
+          quote={displayQuote(finding.quote)}
           attribution={`AI answer to: “${finding.question}”`}
           sources={finding.citations}
           whyItMatters={finding.whyItMatters}
