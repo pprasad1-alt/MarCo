@@ -24,8 +24,10 @@ Mock and real code paths return the SAME TypeScript types.
 
 ## Audit sizes
 - Free snapshot: 5 questions, 1 run each (5 answers): 3 discovery/comparison + 2 fact verification.
-  Answers read in ONE batched call (about 7 Gemini calls per snapshot).
-- Deep audit: 5 questions in one focus area, 3 fresh runs each (15 answers); answers read in 3 batched calls
+  Answers read in batched calls, split by answer length (about 7 to 9 Gemini calls per snapshot):
+  up to 5 answers and 15,000 characters per call (lib/audit.ts ANALYSIS_BATCH_CHARS); each batch is
+  saved when it succeeds, so "Try again" re-reads only the batch that failed.
+- Deep audit: 5 questions in one focus area, 3 fresh runs each (15 answers); answers read in batches the same way (3 or more calls)
 - Re-audit: the exact saved questions of the baseline, 3 runs (15 answers)
 - Questions: prompt library version 2, filled from the company's profile and confirmed facts
   ({category} {buyer} {use_case} {competitor1} {competitor2}; fact slots {brand} {feature} {integration} {plan});

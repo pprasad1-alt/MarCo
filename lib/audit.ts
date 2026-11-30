@@ -281,8 +281,31 @@ export function auditPlan(
   );
 }
 
-/** Answers read per analysis call: a snapshot's 5 answers in one call, a deep audit's 15 in three. */
+/** At most this many answers are read per analysis call. */
 export const ANALYSIS_BATCH_SIZE = 5;
+/**
+ * At most this many characters of answer text per analysis call. Short answers (a typical
+ * snapshot is 5 x 1,500-2,500 characters) are read in one call; long ones are split, so one
+ * call doesn't run out of time. 5 long Tally answers (26,000 characters) become 2 calls.
+ */
+export const ANALYSIS_BATCH_CHARS = 15_000;
+
+/**
+ * Where the analysis batch that starts at `start` ends (exclusive): up to 5 answers and
+ * 15,000 characters, and always at least one answer. Each batch is its own step, saved when it
+ * succeeds, so "Try again" only reads the batch that failed.
+ */
+export function analysisBatchEnd(runs: Pick<AuditRun, "answer">[], start: number): number {
+  let end = start;
+  let chars = 0;
+  while (end < runs.length && end - start < ANALYSIS_BATCH_SIZE) {
+    const len = runs[end].answer?.length ?? 0;
+    if (end > start && chars + len > ANALYSIS_BATCH_CHARS) break;
+    chars += len;
+    end += 1;
+  }
+  return end;
+}
 
 // ---------------------------------------------------------------------------
 // Asking the AI (mock now; Gemini later, same return type)
@@ -493,8 +516,8 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
         };
       }
       case "classifying": {
-        // Read up to 5 answers in one call, then apply the labelling rules to each.
-        const batch = snapshot.runs.slice(progress.index, progress.index + ANALYSIS_BATCH_SIZE);
+        // Read up to 5 answers (15,000 characters) in one call, then apply the labelling rules to each.
+        const batch = snapshot.runs.slice(progress.index, analysisBatchEnd(snapshot.runs, progress.index));
         if (batch.length === 0) throw new Error("An AI answer is missing, so it can't be classified.");
         const analyses = await analyzeBatch(batch, mode, brand.id, audit.type === "re_audit", {
           brandName: brand.name,
