@@ -10,12 +10,12 @@ export async function UserNav() {
   if (authKind() === "off") return null;
   const user = await currentUser();
   return user ? (
-    <Link href="/account" className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-indigo-600">
+    <Link href="/account" className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-indigo-600 on-hero:text-slate-100 on-hero:hover:text-white">
       <UserRound className="size-4" aria-hidden="true" />
       Account
     </Link>
   ) : (
-    <Link href="/signin" className="font-medium text-slate-600 hover:text-indigo-600">
+    <Link href="/signin" className="font-medium text-slate-600 hover:text-indigo-600 on-hero:text-slate-100 on-hero:hover:text-white">
       Sign in
     </Link>
   );

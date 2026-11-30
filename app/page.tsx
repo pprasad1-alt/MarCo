@@ -4,17 +4,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   ArrowRight,
-  Bot,
   ChevronDown,
+  CircleHelp,
   CircleCheck,
   FileSearch,
   FlaskConical,
+  ListOrdered,
   Lock,
-  MessageCircleQuestion,
   MessagesSquare,
   Minus,
   Scale,
-  Shuffle,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -25,6 +24,7 @@ import { SectionHeading } from "@/components/marco/section-heading";
 import { TrackView } from "@/components/marco/track-view";
 import { UrlForm } from "@/components/marco/url-form";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { landingData, type LandingExample, type LandingProof } from "@/lib/landing";
 import { FAQ, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
@@ -116,30 +116,39 @@ function ExampleCard({ example }: { example: LandingExample }) {
 }
 
 function ProofStrip({ proof, company }: { proof: LandingProof; company: string }) {
-  const items: { value: ReactNode; label: string; icon: typeof Bot }[] = [
-    { value: proof.assistants, label: "AI assistants checked", icon: Bot },
-    { value: proof.answers, label: "AI answers read", icon: MessagesSquare },
-    { value: proof.mixUps, label: proof.mixUps === 1 ? "brand mix-up found" : "brand mix-ups found", icon: Shuffle },
+  const items: { value: ReactNode; label: string }[] = [
+    { value: proof.assistants, label: "AI assistants checked" },
+    { value: proof.answers, label: "AI answers read" },
+    { value: proof.mixUps, label: proof.mixUps === 1 ? "brand mix-up found" : "brand mix-ups found" },
     {
       value: (
         <>
-          {proof.namedUnprompted} <span className="text-slate-500">of</span> {proof.assistants}
+          {proof.namedUnprompted}
+          {/* "of" in the normal font, so "3 of 3" stays tight. */}
+          <span className="font-sans text-2xl font-medium text-slate-500"> of </span>
+          {proof.assistants}
         </>
       ),
       label: `assistants named ${company} without being asked`,
-      icon: MessageCircleQuestion,
     },
   ];
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <p className="text-center text-sm font-medium text-slate-600">
         From our {company} sample report: ChatGPT, Claude and Gemini, collected by hand
       </p>
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {items.map(({ value, label, icon: Icon }) => (
-          <li key={label} className="reveal card-lift flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <Icon className="size-5 text-indigo-600" aria-hidden="true" />
-            <p className="font-mono text-3xl font-bold tracking-tight text-slate-900">{value}</p>
+      <ul className="grid grid-cols-2 gap-y-8 sm:grid-cols-4 sm:gap-y-0">
+        {items.map(({ value, label }, i) => (
+          <li
+            key={label}
+            className={cn(
+              "reveal space-y-1.5 px-4 text-center sm:px-6",
+              // Thin vertical dividers between stats: every column after the first in a row.
+              i % 2 === 1 && "border-l border-slate-200",
+              i === 2 && "sm:border-l sm:border-slate-200",
+            )}
+          >
+            <p className="font-mono text-4xl font-bold tracking-tight text-slate-900">{value}</p>
             <p className="text-sm text-slate-600">{label}</p>
           </li>
         ))}
@@ -181,11 +190,13 @@ function jsonLd(): string {
 export default function Home() {
   const data = landingData();
   return (
-    <div>
+    // Marks the page for the transparent header. Next.js keeps a page hidden (display: none) after you
+    // leave it, so the header rule in globals.css ignores a hidden one.
+    <div data-dark-header>
       <TrackView name="landing_viewed" />
 
       {/* Hero */}
-      <section aria-labelledby="hero-title" className="full-bleed navy-glow -mt-10 text-white">
+      <section aria-labelledby="hero-title" className="full-bleed navy-glow -mt-[6.5rem] pt-16 text-white">
         <div className="mx-auto grid max-w-[960px] items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_1fr]">
           <div className="space-y-7">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-sm font-medium text-indigo-100">
@@ -201,15 +212,15 @@ export default function Home() {
                 wrong and what they leave out.
               </p>
             </div>
-            <div id="snapshot-form" className="scroll-mt-24 space-y-3 rounded-2xl bg-white p-5 text-slate-900 shadow-xl shadow-indigo-950/30">
-              <UrlForm />
-              <p className="flex items-center gap-1.5 text-sm text-slate-600">
+            <div id="snapshot-form" className="max-w-xl scroll-mt-24 space-y-3">
+              <UrlForm tone="dark" />
+              <p className="flex items-center gap-1.5 text-sm text-slate-300">
                 <Lock className="size-3.5 shrink-0" aria-hidden="true" />
                 We only read your public website.
               </p>
               <Suspense>
                 <MockOnly>
-                  <p className="flex items-start gap-1.5 text-sm text-slate-600">
+                  <p className="flex items-start gap-1.5 text-sm text-slate-300">
                     <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     Mock mode: any address you enter shows the same sample data.
                   </p>
@@ -225,19 +236,27 @@ export default function Home() {
               .
             </p>
           </div>
-          {data?.example && <ExampleCard example={data.example} />}
+          {data?.example && (
+            <div className="relative">
+              {/* A soft indigo glow behind the card (decoration). */}
+              <div aria-hidden="true" className="absolute -inset-y-6 inset-x-0 rounded-[2.5rem] bg-indigo-500/30 blur-3xl sm:-inset-6" />
+              <div className="relative">
+                <ExampleCard example={data.example} />
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {data && (
-        <Band labelledBy={undefined}>
+        <Band tone="slate">
           <ProofStrip proof={data.proof} company={data.example?.company ?? "Tally"} />
         </Band>
       )}
 
-      <Band tone="slate" labelledBy="how-it-works">
+      <Band labelledBy="how-it-works">
         <div className="space-y-10">
-          <SectionHeading id="how-it-works" icon={Scale} description="A free snapshot takes about a minute. Nothing is published for you, ever.">
+          <SectionHeading id="how-it-works" icon={ListOrdered} description="A free snapshot takes about a minute. Nothing is published for you, ever.">
             How it works
           </SectionHeading>
           <ol className="relative grid gap-5 md:grid-cols-3">
@@ -259,9 +278,9 @@ export default function Home() {
         </div>
       </Band>
 
-      <Band labelledBy="compare">
+      <Band tone="slate" labelledBy="compare">
         <div className="space-y-10">
-          <SectionHeading id="compare" icon={MessageCircleQuestion}>
+          <SectionHeading id="compare" icon={Scale}>
             Asking ChatGPT yourself vs. MarCo
           </SectionHeading>
           <div className="reveal overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
@@ -299,9 +318,9 @@ export default function Home() {
         </div>
       </Band>
 
-      <Band tone="slate" labelledBy="faq">
+      <Band labelledBy="faq">
         <div className="space-y-10">
-          <SectionHeading id="faq" icon={MessageCircleQuestion}>
+          <SectionHeading id="faq" icon={CircleHelp}>
             Questions founders ask
           </SectionHeading>
           <div className="reveal divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
