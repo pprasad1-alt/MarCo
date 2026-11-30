@@ -5,6 +5,8 @@ import { CalendarDays, Cpu, FlaskConical, Globe, Link2, MessagesSquare, Search, 
 import { ReportLayout } from "@/components/marco/report-layout";
 import { MODE_COPY } from "@/lib/mode";
 import { overviewRows } from "@/lib/overview";
+import { AnswerPreviews } from "@/components/marco/answer-previews";
+import { snapshotAnswersGated } from "@/lib/gating";
 import { AnswersList } from "@/components/marco/answers-list";
 import { FindingCard } from "@/components/marco/finding-card";
 import { JourneySteps } from "@/components/marco/journey-steps";
@@ -51,6 +53,8 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
   const feedbackMap = canFeedback ? await feedbackByFinding(id, actorId!) : {};
   // Label by the mode that actually produced these answers.
   const isMock = runs.some((r) => r.mode === "MOCK");
+  // Before facts are confirmed, full answers and claim checks stay locked (shared samples stay open).
+  const gated = snapshotAnswersGated(brand);
 
   const runMode = runs[0]?.mode;
   const mode = bundle.audit.mode ?? (runMode && runMode !== "MANUAL" ? runMode : undefined);
@@ -185,11 +189,24 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         )}
       </section>
 
-      <AnswersList
-        answers={results.answers}
-        brandName={brand.name}
-        feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
-      />
+      {gated ? (
+        <AnswerPreviews
+          answers={results.answers}
+          action={
+            guard.viewer.user || !accountsOn() ? (
+              <Button asChild size="sm" variant="outline" className="shrink-0">
+                <Link href={`/snapshot/${id}/facts`}>Confirm your facts</Link>
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <AnswersList
+          answers={results.answers}
+          brandName={brand.name}
+          feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
+        />
+      )}
     </ReportLayout>
   );
 }

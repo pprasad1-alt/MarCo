@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Info, Link2Off } from "lucide-react";
-import { AnswersList } from "@/components/marco/answers-list";
+import { AnswerPreviews } from "@/components/marco/answer-previews";
+import { SHARE_GATED_MESSAGE } from "@/lib/gating";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FindingCard } from "@/components/marco/finding-card";
 import { LocalDate } from "@/components/marco/local-date";
@@ -90,7 +91,8 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
         )}
       </section>
 
-      <AnswersList answers={results.answers} brandName={brand.name} />
+      {/* Share links always show the gated version: questions with short previews, no claim checks. */}
+      <AnswerPreviews answers={results.answers} message={SHARE_GATED_MESSAGE} />
 
       <section className="space-y-4 rounded-xl border bg-slate-50 p-6">
         <div className="flex items-center gap-3">
