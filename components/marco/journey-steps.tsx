@@ -8,19 +8,19 @@ export type JourneyStep = (typeof JOURNEY)[number];
  * Where the customer is in MarCo's flow. Phones get a compact "Step 3 of 5"
  * line with a segmented bar; wider screens show every step's name.
  */
-export function JourneySteps({ current, compact = false }: { current: JourneyStep; compact?: boolean }) {
+export function JourneySteps({ current, compact = false, onDark = false }: { current: JourneyStep; compact?: boolean; onDark?: boolean }) {
   const idx = JOURNEY.indexOf(current);
   if (compact) {
     // One quiet line on every screen size (reports put the title first).
     return (
-      <nav aria-label="Your progress" className="flex items-center gap-3 text-sm text-slate-500 print:hidden">
+      <nav aria-label="Your progress" className={cn("flex items-center gap-3 text-sm print:hidden", onDark ? "text-slate-300" : "text-slate-500")}>
         <span>
-          Step {idx + 1} of {JOURNEY.length} · <span className="font-medium text-slate-700">{current}</span>
+          Step {idx + 1} of {JOURNEY.length} · <span className={cn("font-medium", onDark ? "text-white" : "text-slate-700")}>{current}</span>
           {idx < JOURNEY.length - 1 && <> · next: {JOURNEY[idx + 1]}</>}
         </span>
         <span className="flex w-24 gap-1" aria-hidden="true">
           {JOURNEY.map((s, i) => (
-            <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-indigo-600" : "bg-slate-200")} />
+            <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? (onDark ? "bg-indigo-400" : "bg-indigo-600") : onDark ? "bg-white/15" : "bg-slate-200")} />
           ))}
         </span>
       </nav>

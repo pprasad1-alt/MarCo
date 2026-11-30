@@ -73,7 +73,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
 
   return (
     <ReportLayout
-      progress={<JourneySteps current="Snapshot" compact />}
+      progress={<JourneySteps current="Snapshot" compact onDark />}
       printHeader={<PrintHeader title={`Free snapshot: how AI describes ${brand.name}`} mode={bundle.audit.mode} createdAt={bundle.audit.createdAt} isSample={isMock} />}
       eyebrow="Free snapshot"
       title={`How AI describes ${brand.name}`}

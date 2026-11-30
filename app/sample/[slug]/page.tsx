@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Bot, CalendarDays, CircleAlert, Cpu, Globe, Info, Link2, MessagesSquare } from "lucide-react";
+import { BarChart3, Bot, CalendarDays, CircleAlert, Cpu, Flag, Globe, Info, Link2, MessagesSquare } from "lucide-react";
+import { InfoTip } from "@/components/marco/info-tip";
+import { SectionHeading } from "@/components/marco/section-heading";
 import { AnswersList } from "@/components/marco/answers-list";
 import { CopyLinkButton } from "@/components/marco/copy-link-button";
 import { FindingCard } from "@/components/marco/finding-card";
@@ -15,6 +17,11 @@ import { loadSample } from "@/lib/sample-registry";
 import { overviewRows } from "@/lib/overview";
 import type { AssistantReport } from "@/lib/samples";
 import { buildSampleSummary } from "@/lib/summary";
+
+/** Pill tabs: the selected assistant is a solid indigo pill. */
+const PILL_LIST = "h-auto w-full gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm sm:w-fit";
+const PILL_TRIGGER =
+  "h-auto rounded-full px-5 py-2 text-slate-700 hover:text-slate-900 data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-sm";
 
 export const metadata: Metadata = {
   title: "Sample report · MarCo",
@@ -117,17 +124,18 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
         ),
       }}
     >
-      <section className="space-y-4" aria-labelledby="by-assistant">
-        <div className="space-y-1">
-          <h2 id="by-assistant" className="text-xl font-semibold tracking-tight">
-            Results by assistant
-          </h2>
-          <p className="text-sm text-slate-500">Each tab has its own scorecard, findings and answers. There is no combined score.</p>
-        </div>
-        <Tabs defaultValue={assistants[0]?.assistant ?? "gemini"} className="gap-6">
-          <TabsList className="w-full sm:w-fit">
+      <section className="space-y-6" aria-labelledby="by-assistant">
+        <SectionHeading
+          id="by-assistant"
+          icon={Bot}
+          aside={<InfoTip label="About results by assistant">Each tab has its own scorecard, findings and answers. There is no combined score.</InfoTip>}
+        >
+          Results by assistant
+        </SectionHeading>
+        <Tabs defaultValue={assistants[0]?.assistant ?? "gemini"} className="gap-8">
+          <TabsList className={PILL_LIST}>
             {assistants.map((a) => (
-              <TabsTrigger key={a.assistant} value={a.assistant} className="px-4">
+              <TabsTrigger key={a.assistant} value={a.assistant} className={PILL_TRIGGER}>
                 {a.label}
               </TabsTrigger>
             ))}
@@ -147,15 +155,15 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
   const { results } = report;
   const notChecked = report.totalAnswers - report.checkedAnswers;
   return (
-    <div className="space-y-10">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
-        <span>{report.appName}</span>
-        <span>Model shown: {report.modelShown}</span>
-        <span className="inline-flex items-center gap-1">
-          <Globe className="size-4" aria-hidden="true" />
+    <div className="space-y-12">
+      <ul className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <li className="rounded-full border border-slate-200 bg-white px-3 py-1">{report.appName}</li>
+        <li className="rounded-full border border-slate-200 bg-white px-3 py-1">Model shown: {report.modelShown}</li>
+        <li className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1">
+          <Globe className="size-4 text-slate-500" aria-hidden="true" />
           Web search {report.webSearchOn ? "on" : "off"}
-        </span>
-      </p>
+        </li>
+      </ul>
       {notChecked > 0 && (
         <p className="flex items-start gap-2 text-sm text-slate-600">
           <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
@@ -164,13 +172,17 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
         </p>
       )}
 
-      <section className="space-y-4">
-        <h3 className="text-lg font-semibold tracking-tight">{report.label} scorecard</h3>
+      <section className="space-y-5">
+        <SectionHeading icon={BarChart3} level={3}>
+          {report.label} scorecard
+        </SectionHeading>
         <Scorecard metrics={results.scorecard} competitors={results.competitors} />
       </section>
 
-      <section className="space-y-4">
-        <h3 className="text-lg font-semibold tracking-tight">Top findings in {report.label}&apos;s answers</h3>
+      <section className="space-y-5">
+        <SectionHeading icon={Flag} level={3}>
+          Top findings in {report.label}&apos;s answers
+        </SectionHeading>
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
@@ -178,7 +190,7 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border p-6 text-slate-600">No issues showed up in these answers.</p>
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600 shadow-sm">No issues showed up in these answers.</p>
         )}
       </section>
 
@@ -187,7 +199,6 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
         brandName={brandName}
         title={`All ${results.answers.length} ${report.label} answers`}
         manualNote={`Collected manually · ${date}`}
-        screenshots={report.screenshots}
       />
     </div>
   );

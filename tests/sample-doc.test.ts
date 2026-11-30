@@ -38,7 +38,7 @@ describe("Markdown to plain text", () => {
 });
 
 describe("the Tally sample matches its data document", () => {
-  it("has the document's 5 questions, 13 facts (none confirmed by Tally) and company details", () => {
+  it("has the document's 5 questions, 14 facts (none confirmed by Tally) and company details", () => {
     expect(sample.slug).toBe("tally");
     expect(sample.isExample).toBe(false);
     expect(sample.company).toEqual({
@@ -53,8 +53,9 @@ describe("the Tally sample matches its data document", () => {
     expect(sample.questions.map((q) => q.type)).toEqual(["discovery", "discovery", "discovery", "fact_verification", "fact_verification"]);
     expect(sample.questions[0].text).toBe("What are the best online form builder tools for creators, startups, and growing teams?");
     expect(sample.facts.map(({ confirmedByCompany, ...f }) => (expect(confirmedByCompany).toBe(false), f))).toEqual(docFacts(md));
-    expect(sample.facts).toHaveLength(13);
-    expect(sample.facts.at(-1)).toMatchObject({ id: "f13", factType: "product_feature", value: "Editor works like writing a document (Notion-style blocks)", sourceUrl: "https://tally.so/about" });
+    expect(sample.facts).toHaveLength(14);
+    expect(sample.facts.at(-2)).toMatchObject({ id: "f13", factType: "product_feature", value: "Editor works like writing a document (Notion-style blocks)", sourceUrl: "https://tally.so/about" });
+    expect(sample.facts.at(-1)).toMatchObject({ id: "f14", factType: "company", value: "Tally is an online form builder", sourceUrl: "https://tally.so/about" });
   });
 
   it("records the apps as collected: Claude's model by name, the others not recorded, web search on", () => {

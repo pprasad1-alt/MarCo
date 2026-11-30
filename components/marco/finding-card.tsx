@@ -2,6 +2,8 @@ import { ShieldQuestion } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
+import { FINDING_STYLES } from "@/lib/findings";
+import { cn } from "@/lib/utils";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { EVIDENCE_RULE } from "@/lib/priority";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
@@ -30,14 +32,17 @@ export function FindingCard({
 }) {
   const factHref = finding.fact ? safeHref(finding.fact.sourceUrl) : null;
   return (
-    <article id={`finding-${finding.id}`} className="scroll-mt-6 space-y-4 rounded-xl border bg-card p-6 transition-shadow hover:shadow-sm">
+    <article
+      id={`finding-${finding.id}`}
+      className={cn("reveal card-lift scroll-mt-6 space-y-4 rounded-2xl border border-l-4 p-6 shadow-sm", FINDING_STYLES[finding.kind].surface, FINDING_STYLES[finding.kind].edge)}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <FindingBadge kind={finding.kind} potential={finding.potential} />
-        <span className="text-sm text-slate-500">{FOCUS_AREA_LABELS[finding.focusArea]}</span>
+        <span className="text-sm text-slate-600">{FOCUS_AREA_LABELS[finding.focusArea]}</span>
       </div>
-      <h3 className="font-semibold text-slate-900">{finding.title}</h3>
+      <h3 className="text-lg font-semibold text-slate-900">{finding.title}</h3>
       {finding.kind === "coverage_gap" && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-600">
           AI answer to: “{finding.question}”{" "}
           {factHref && (
             <a href={factHref} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 hover:underline">
@@ -54,7 +59,7 @@ export function FindingCard({
         </p>
       )}
       {finding.priority && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-600">
           Priority: buyer relevance <span className="font-mono text-slate-700">{finding.priority.relevance}/3</span>,
           business impact <span className="font-mono text-slate-700">{finding.priority.impact}/3</span>, evidence:{" "}
           <span className="text-slate-700">{finding.priority.strength}</span> <EvidenceRuleTip rule={EVIDENCE_RULE} />
@@ -70,7 +75,7 @@ export function FindingCard({
         />
       )}
       {finding.fact && finding.kind !== "coverage_gap" && (
-        <p className="rounded-lg border border-dashed p-3 text-sm text-slate-700">
+        <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-3 text-sm text-slate-700">
           <span className="font-medium">Your website says: </span>
           {finding.fact.value}.{" "}
           {factHref && (

@@ -3,9 +3,13 @@
 import { useState } from "react";
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FINDING_STYLES } from "@/lib/findings";
+import { metricTone } from "@/lib/metric-tone";
 import { Popover as PopoverPrimitive } from "radix-ui";
 
 type Props = {
+  /** Metric id, e.g. "unaided-mention": picks the colour of the left edge from the result. */
+  id?: string;
   /** Metric name in sentence case, e.g. "Unaided brand mention rate". */
   label: string;
   /** e.g. 3 in "3 of 10". */
@@ -24,16 +28,19 @@ type Props = {
 };
 
 /** Counts are always shown with rates. Never combined into a single score. */
-export function MetricTile({ label, count, total, explanation, howCalculated, notApplicableReason, secondary, className }: Props) {
+export function MetricTile({ id, label, count, total, explanation, howCalculated, notApplicableReason, secondary, className }: Props) {
   // A popover rather than a hover-only tooltip, so it also works on phones.
   const [open, setOpen] = useState(false);
   const notApplicable = total === 0;
   const rate = notApplicable ? null : Math.round((count / total) * 100);
 
+  const tone = metricTone(id ?? "", count, total);
+  const edge = tone === "neutral" ? "border-l-slate-300" : FINDING_STYLES[tone].edge;
+
   return (
-    <div className={cn("flex flex-col gap-2 rounded-xl border bg-card p-6 transition-shadow hover:shadow-sm", className)}>
+    <div className={cn("card-lift flex flex-col gap-3 rounded-2xl border border-l-4 border-slate-200 bg-white p-6 shadow-sm", edge, className)}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium text-slate-600">{label}</h3>
+        <h4 className="text-sm font-semibold text-slate-700">{label}</h4>
         <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
           <PopoverPrimitive.Trigger
             onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
@@ -49,26 +56,30 @@ export function MetricTile({ label, count, total, explanation, howCalculated, no
               sideOffset={6}
               collisionPadding={16}
               onOpenAutoFocus={(e) => e.preventDefault()}
-              className="z-50 max-w-64 rounded-md bg-slate-900 px-3 py-2 text-sm text-white shadow-md"
+              className="z-50 max-w-72 space-y-1.5 rounded-md bg-slate-900 px-3 py-2 text-sm text-white shadow-md"
             >
-              {howCalculated}
+              {!notApplicable && <p className="font-medium">{explanation}</p>}
+              <p>{howCalculated}</p>
             </PopoverPrimitive.Content>
           </PopoverPrimitive.Portal>
         </PopoverPrimitive.Root>
       </div>
 
       {notApplicable ? (
-        <p className="font-mono text-3xl font-semibold tracking-tight text-slate-900">N/A</p>
+        <>
+          <p className="font-mono text-4xl font-bold tracking-tight text-slate-900">N/A</p>
+          <p className="text-sm text-slate-600">{notApplicableReason ?? "Nothing to measure yet."}</p>
+        </>
       ) : (
-        <div>
-          <p className="font-mono text-3xl font-semibold tracking-tight text-slate-900">
-            {count} <span className="text-xl font-normal text-slate-500">of</span> {total}
+        <div className="space-y-0.5">
+          <p className="font-mono text-4xl font-bold tracking-tight text-slate-900">
+            {count} <span className="text-xl font-medium text-slate-500">of</span> {total}
           </p>
-          <p className="font-mono text-sm text-slate-500">{rate}%</p>
+          <p className="font-mono text-sm font-medium text-slate-500">{rate}%</p>
         </div>
       )}
-
-      <p className="text-sm text-slate-600">{notApplicable ? (notApplicableReason ?? "Nothing to measure yet.") : explanation}</p>
+      {/* The explanation is in the info popover; keep it for screen readers next to the number too. */}
+      {!notApplicable && <p className="sr-only">{explanation}</p>}
       {secondary && <p className="font-mono text-xs text-slate-500">{secondary}</p>}
     </div>
   );

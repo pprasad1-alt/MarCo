@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
-import { DebugLinks } from "@/components/marco/debug-links";
+import { SiteFooter } from "@/components/marco/site-footer";
 import { LiveModeBanner } from "@/components/marco/live-mode";
 import { Logo } from "@/components/marco/logo";
 import { UserNav } from "@/components/marco/user-nav";
@@ -33,21 +33,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         {/* Mode is read on the server per request; only the label goes to the page, never keys. */}
-        <Suspense fallback={<div className="h-[37px] border-b bg-slate-50" aria-hidden="true" />}>
+        <Suspense fallback={null}>
           <LiveModeBanner />
         </Suspense>
-        <header className="border-b">
-          <div className="mx-auto flex max-w-[960px] items-center justify-between px-4 py-4 sm:px-6">
-            <Link href="/" aria-label="MarCo home">
+        <header className="relative z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[960px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+            <Link href="/" aria-label="MarCo home" className="rounded-lg">
               <Logo />
             </Link>
-            <nav aria-label="Main" className="flex items-center gap-5 text-sm">
+            <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-2">
               {/* Plain link (no prefetch): opening it may start a sample run. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
-              <a href="/sample" className="font-medium text-slate-600 hover:text-indigo-600">
+              <a href="/sample" className="rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
                 Sample report
               </a>
-              <Link href="/pricing" className="font-medium text-slate-600 hover:text-indigo-600">
+              <Link href="/pricing" className="rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
                 Pricing
               </Link>
               <Suspense fallback={<span className="w-14" aria-hidden="true" />}>
@@ -57,23 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[960px] flex-1 px-4 py-10 sm:px-6">{children}</main>
-        <footer className="border-t">
-          <div className="mx-auto flex max-w-[960px] flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span>
-              MarCo prototype · AI answers are samples, and improvements are not guaranteed. ·{" "}
-              <Link href="/privacy" className="hover:text-indigo-600">
-                Privacy
-              </Link>{" "}
-              ·{" "}
-              <Link href="/terms" className="hover:text-indigo-600">
-                Terms
-              </Link>
-            </span>
-            <Suspense>
-              <DebugLinks />
-            </Suspense>
-          </div>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

@@ -3,8 +3,9 @@
 
 /*
   MarCo design tokens (see "Design system" in CLAUDE.md).
-  Neutrals: slate. Accent: indigo-600. Light theme only: MarCo is a calm,
-  white "diagnostic report", so there is deliberately no dark mode.
+  Neutrals: slate. Accent: indigo-600. Navy (slate-950) hero and report bands with a
+  soft indigo glow; white sections alternating with slate-50. Light theme only: MarCo
+  is a calm diagnostic report, so there is deliberately no dark mode.
 */
 :root {
   --radius: 0.75rem;
@@ -70,6 +71,62 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+    /* Full-width bands use 100vw; clip the scrollbar's width instead of scrolling sideways. */
+    overflow-x: clip;
+  }
+}
+
+@layer components {
+  /* A band that runs the full width of the window from inside the 960px page column. */
+  .full-bleed {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+  }
+  /* Navy surface with a soft indigo glow (hero and report header bands). */
+  .navy-glow {
+    background-color: var(--color-slate-950);
+    background-image:
+      radial-gradient(60rem 28rem at 85% -10%, rgb(99 102 241 / 0.32), transparent 65%),
+      radial-gradient(40rem 22rem at 0% 110%, rgb(79 70 229 / 0.18), transparent 70%);
+  }
+  /* Cards: soft shadow, a little more and a slight lift on hover. */
+  .card-lift {
+    transition:
+      box-shadow 200ms ease,
+      transform 200ms ease;
+  }
+  .card-lift:hover {
+    box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+    transform: translateY(-2px);
+  }
+}
+
+/* Sections fade up as they scroll into view. Only where the browser supports scroll-driven
+   animations and the visitor hasn't asked for reduced motion; otherwise they simply show. */
+@keyframes marco-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: marco-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-lift:hover {
+    transition: none;
+    transform: none;
   }
 }
 
@@ -96,6 +153,22 @@
   main {
     max-width: none !important;
     padding: 0 !important;
+  }
+  /* Bands print as plain white with dark text. */
+  .full-bleed {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .navy-glow {
+    background: #fff !important;
+    color: #0f172a !important;
+  }
+  .navy-glow * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  .reveal {
+    animation: none !important;
   }
   article,
   blockquote,
