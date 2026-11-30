@@ -80,7 +80,9 @@ export const geminiTiming = {
 function classify(status: number, body: string): GeminiError {
   const text = body.slice(0, 500);
   if (status === 429 || /RESOURCE_EXHAUSTED/.test(body)) {
-    const daily = /per day|PerDay/i.test(body) && !/per minute|PerMinute/i.test(body);
+    // Google lists every limit that was hit. If a per-day limit is among them, waiting a minute
+    // won't help (even if a per-minute limit is listed too), so it's reported as the daily limit.
+    const daily = /per day|PerDay/i.test(body);
     const err = new GeminiError(daily ? "daily_quota" : "quota", `Gemini quota: ${text}`, status);
     // Google says how long to wait, e.g. "retryDelay": "23s".
     const delay = body.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/)?.[1] ?? body.match(/retry in (\d+(?:\.\d+)?)s/i)?.[1];
