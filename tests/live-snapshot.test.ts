@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { runSnapshotToEnd, startSnapshot } from "@/lib/audit";
+import { readFileSync } from "node:fs";
+import { analysisBatchEnd, ANALYSIS_BATCH_CHARS, runSnapshotToEnd, startSnapshot } from "@/lib/audit";
 import { resolveMode } from "@/lib/mode";
 import { summarizeCosts } from "@/lib/costs";
 import { getSnapshotBundle } from "@/lib/store";
@@ -96,5 +97,67 @@ describe("live snapshot (fake Gemini and Tavily)", () => {
     expect(summary.geminiCalls).toBe(7);
     // These fake models have no known rate, so they're counted as unknown, never guessed.
     expect(summary.unknownRateCalls).toBe(7);
+  });
+
+  it("long answers are read in smaller batches; a timeout in one batch keeps the other's results", async () => {
+    // The 5 answers of MarCo's real Gemini scan of Tally: 26,448 characters in all.
+    const scan = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../fixtures/samples/tally-scan-answers.json"), "utf8")) as {
+      answers: { answer: string }[];
+    };
+    const runs = scan.answers.map((a) => ({ answer: a.answer }));
+    expect(runs.reduce((n, r) => n + r.answer.length, 0)).toBeGreaterThan(ANALYSIS_BATCH_CHARS);
+    expect([analysisBatchEnd(runs, 0), analysisBatchEnd(runs, 2)]).toEqual([2, 5]); // 2 answers, then 3
+    // Short answers are read in one call; a single very long answer is still read on its own.
+    expect(analysisBatchEnd(Array(5).fill({ answer: "x".repeat(2000) }), 0)).toBe(5);
+    expect(analysisBatchEnd([{ answer: "x".repeat(40_000) }, { answer: "y" }], 0)).toBe(1);
+
+    let answerIndex = 0;
+    let failBatchOf = 0; // answers in the batch that times out (0 = none)
+    const analysisCalls: number[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const ok = (json: unknown) => new Response(JSON.stringify(json), { status: 200 });
+      if (url.endsWith("/map")) return ok({ results: ["https://tallyleaf.example/pricing"] });
+      if (url.endsWith("/extract")) {
+        return ok({ results: body.urls.map((u: string) => ({ url: u, raw_content: page(new URL(u).pathname), title: "Tallyleaf" })) });
+      }
+      const prompt: string = body.contents[0].parts[0].text;
+      const reply = (text: string) => ok({ candidates: [{ content: { parts: [{ text }] } }], modelVersion: "m" });
+      if (body.tools) {
+        const text = scan.answers[answerIndex++ % 5].answer;
+        return ok({ candidates: [{ content: { parts: [{ text }] }, groundingMetadata: { groundingChunks: [] } }], modelVersion: "m" });
+      }
+      if (prompt.includes("Extract the company's key facts")) {
+        return reply(JSON.stringify({ brand: { name: "Tallyleaf", category: "carbon accounting software", competitors: [] }, facts: [] }));
+      }
+      const ids = [...prompt.matchAll(/<answer id="([^"]+)">/g)].map((m) => m[1]);
+      analysisCalls.push(ids.length);
+      if (ids.length === failBatchOf) throw new DOMException("The operation timed out.", "AbortError");
+      return reply(JSON.stringify({ answers: ids.map((id) => ({ id, claims: [], relevantFactIds: [] })) }));
+    });
+
+    const mode = resolveMode({ GEMINI_API_KEY: "k" });
+    const s = await startSnapshot("https://tallyleaf.example", mode);
+    if (!s.ok) throw new Error(s.error);
+    failBatchOf = 3; // the second batch (3 answers) times out
+    const first = await runSnapshotToEnd(s.auditId, mode);
+    expect(first.status).not.toBe("done");
+    // The first batch (2 answers) was read once and its results kept.
+    expect(analysisCalls[0]).toBe(2);
+    const kept = (await getSnapshotBundle(s.auditId))!;
+    expect(kept.progress).toMatchObject({ step: "classifying", index: 2 });
+    expect(kept.runs.slice(0, 2).every((r) => r.analysis)).toBe(true);
+    expect(kept.runs.slice(2).some((r) => r.analysis)).toBe(false);
+
+    // "Try again": only the failed batch is read again.
+    failBatchOf = 0;
+    const callsBefore = analysisCalls.length;
+    const done = await runSnapshotToEnd(s.auditId, mode);
+    vi.unstubAllGlobals();
+    expect(done.status).toBe("done");
+    expect(analysisCalls.slice(callsBefore)).toEqual([3]);
+    expect(analysisCalls.every((n) => n === 2 || n === 3)).toBe(true);
+    expect((await getSnapshotBundle(s.auditId))!.runs.every((r) => r.analysis)).toBe(true);
   });
 });

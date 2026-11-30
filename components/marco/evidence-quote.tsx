@@ -1,4 +1,6 @@
 import { Link2Off, Quote } from "lucide-react";
+import { AnswerText } from "@/components/marco/answer-text";
+import { groupSources } from "@/lib/answer-format";
 import { cn } from "@/lib/utils";
 
 type Source = { url: string; title?: string };
@@ -12,6 +14,8 @@ type Props = {
   sources?: Source[];
   /** One line on why this matters to the business. */
   whyItMatters?: string;
+  /** Show tables, lists and bold text (full answers). The text itself is never changed. */
+  formatted?: boolean;
   className?: string;
 };
 
@@ -25,22 +29,13 @@ function safeHref(url: string): string | null {
   }
 }
 
-function displayUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.hostname.replace(/^www\./, "") + (u.pathname === "/" ? "" : u.pathname);
-  } catch {
-    return url;
-  }
-}
-
-export function EvidenceQuote({ quote, attribution, sources, whyItMatters, className }: Props) {
+export function EvidenceQuote({ quote, attribution, sources, whyItMatters, formatted = false, className }: Props) {
   const hasSources = Boolean(sources && sources.length > 0);
   return (
     <figure className={cn("space-y-3", className)}>
       <blockquote className="relative rounded-lg border-l-4 border-slate-300 bg-slate-50 py-3 pr-4 pl-10 text-base text-slate-800">
         <Quote className="absolute top-3.5 left-3 size-4 text-slate-500" aria-hidden="true" />
-        <p className="break-words whitespace-pre-line">{quote}</p>
+        {formatted ? <AnswerText text={quote} /> : <p className="break-words whitespace-pre-line">{quote}</p>}
       </blockquote>
 
       <figcaption className="space-y-1.5 text-sm text-slate-500">
@@ -49,12 +44,12 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, class
         {hasSources ? (
           <div>
             <span className="font-medium text-slate-600">Sources cited by the AI: </span>
-            <ul className="mt-1 space-y-1">
-              {sources!.map((s, i) => {
-                const href = safeHref(s.url);
-                const text = s.title || displayUrl(s.url);
+            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+              {groupSources(sources!).map((g) => {
+                const href = g.href ? safeHref(g.href) : null;
+                const text = g.count > 1 ? `${g.label} (${g.count})` : g.label;
                 return (
-                  <li key={`${s.url}-${i}`} className="break-all">
+                  <li key={g.label} className="break-all">
                     {href ? (
                       <a
                         href={href}

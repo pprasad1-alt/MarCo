@@ -42,6 +42,8 @@ export const LabeledSet = z.object({
           brandConfusionQuote: z.string().optional(),
           /** The other product's name, e.g. "QuillPrime". */
           brandConfusionName: z.string().optional(),
+          /** Rankings and recommendations that must not show as findings (analysis v4). */
+          opinions: z.array(z.string()).default([]),
         }),
         note: z.string().optional(),
       }),
@@ -57,6 +59,8 @@ export type ExampleOutcome = {
   visibilityGap: { expected: boolean; got: boolean };
   coverageGaps: { expected: string[]; got: string[] };
   brandConfusion: { expected: boolean; got: boolean };
+  /** Opinions that wrongly showed as findings. */
+  opinionsShown: string[];
 };
 
 export type EvalScore = {
@@ -135,6 +139,7 @@ export function labelExample(set: LabeledSet, ex: Example, analysis: AnswerAnaly
       got: gaps.filter((g) => g.type === "coverage" && g.expectedFactId).map((g) => g.expectedFactId!.replace(prefix, "")).sort(),
     },
     brandConfusion: { expected: ex.expected.brandConfusion, got: confusion.length > 0 },
+    opinionsShown: ex.expected.opinions.filter((o) => claims.some((c) => sameClaim(c.answerExcerpt, o))),
   };
 }
 
@@ -150,6 +155,8 @@ export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
   perLabel.push({ label: "coverage gap", expected: covExpected.length, agreed: covExpected.filter(({ o, id }) => o.coverageGaps.got.includes(id)).length });
   const bcExpected = outcomes.filter((o) => o.brandConfusion.expected);
   perLabel.push({ label: "brand confusion", expected: bcExpected.length, agreed: bcExpected.filter((o) => o.brandConfusion.got).length });
+  const opinions = set.examples.flatMap((e) => e.expected.opinions);
+  perLabel.push({ label: "opinion hidden", expected: opinions.length, agreed: opinions.length - outcomes.reduce((n, o) => n + o.opinionsShown.length, 0) });
 
   const falseInaccurate: EvalScore["falseInaccurate"] = [];
   const omissionsAsErrors: EvalScore["omissionsAsErrors"] = [];
@@ -167,6 +174,7 @@ export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
     if (o.visibilityGap.expected !== o.visibilityGap.got) {
       disagreements.push({ example: o.id, what: "visibility gap", expected: String(o.visibilityGap.expected), got: String(o.visibilityGap.got) });
     }
+    for (const q of o.opinionsShown) disagreements.push({ example: o.id, what: `“${q}”`, expected: "opinion (not shown)", got: "shown as a finding" });
     if (o.brandConfusion.expected !== o.brandConfusion.got) {
       disagreements.push({ example: o.id, what: "brand confusion", expected: String(o.brandConfusion.expected), got: String(o.brandConfusion.got) });
     }

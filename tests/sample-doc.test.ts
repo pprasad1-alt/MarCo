@@ -38,7 +38,7 @@ describe("Markdown to plain text", () => {
 });
 
 describe("the Tally sample matches its data document", () => {
-  it("has the document's 5 questions, 12 facts (none confirmed by Tally) and company details", () => {
+  it("has the document's 5 questions, 13 facts (none confirmed by Tally) and company details", () => {
     expect(sample.slug).toBe("tally");
     expect(sample.isExample).toBe(false);
     expect(sample.company).toEqual({
@@ -53,7 +53,8 @@ describe("the Tally sample matches its data document", () => {
     expect(sample.questions.map((q) => q.type)).toEqual(["discovery", "discovery", "discovery", "fact_verification", "fact_verification"]);
     expect(sample.questions[0].text).toBe("What are the best online form builder tools for creators, startups, and growing teams?");
     expect(sample.facts.map(({ confirmedByCompany, ...f }) => (expect(confirmedByCompany).toBe(false), f))).toEqual(docFacts(md));
-    expect(sample.facts).toHaveLength(12);
+    expect(sample.facts).toHaveLength(13);
+    expect(sample.facts.at(-1)).toMatchObject({ id: "f13", factType: "product_feature", value: "Editor works like writing a document (Notion-style blocks)", sourceUrl: "https://tally.so/about" });
   });
 
   it("records the apps as collected: Claude's model by name, the others not recorded, web search on", () => {
@@ -85,7 +86,7 @@ describe("the Tally sample matches its data document", () => {
   });
 });
 
-describe("the Tally report's labels (saved reading, analysis v3)", () => {
+describe("the Tally report's labels (saved reading, analysis v4)", () => {
   // Imported lazily so the tests above don't depend on the saved reading.
   it("matches the review tables where it matters", async () => {
     const { loadSample } = await import("@/lib/sample-registry");
@@ -99,6 +100,24 @@ describe("the Tally report's labels (saved reading, analysis v3)", () => {
     // Gemini app Q5 leads with TallyPrime: brand confusion, plus Tally AI left out.
     expect(by("gemini", "q5").some((f) => f.kind === "brand_confusion" && f.quote.startsWith("TallyPrime"))).toBe(true);
     expect(by("gemini", "q5").filter((f) => f.kind === "coverage_gap").map((f) => f.factId)).toEqual(["f7"]);
+    // Claude Q5 doesn't mention Tally AI either.
+    expect(by("claude", "q5").filter((f) => f.kind === "coverage_gap").map((f) => f.factId)).toEqual(["f7"]);
+    // Coverage-gap cards quote nothing from the answer.
+    expect(by("gemini", "q5").find((f) => f.kind === "coverage_gap")).toMatchObject({ quote: "", title: "Left out: Tally AI (free): generate, edit and fix forms in plain language" });
+    // "two paid tiers (Pro and Business)" checks out; a figure no fact states doesn't.
+    expect(by("gemini", "q4").find((f) => f.quote.includes("two paid tiers (Pro and Business)"))).toMatchObject({ kind: "accurate" });
+    expect(by("gemini", "q4").find((f) => f.quote.includes("~50,000+ submissions per month"))).toMatchObject({ kind: "unverifiable" });
+    expect(by("claude", "q1").find((f) => f.quote.includes("4.8/5 on G2"))).toMatchObject({ kind: "unverifiable" });
+    // Rankings and recommendations aren't findings.
+    const opinionOnly = [
+      ["claude", "q1", "Tally is the usual pick."],
+      ["claude", "q3", "Tally is the budget pick."],
+      ["claude", "q3", "- Closest to Paperform for less money: Tally"],
+      ["claude", "q2", "- Great-looking and customer-facing: Typeform or Tally"],
+      ["chatgpt", "q2", "- For personal projects or small businesses: Tally."],
+      ["chatgpt", "q1", "1. Tally – Best combination of affordability, simplicity, and functionality."],
+    ];
+    for (const [a, q, quote] of opinionOnly) expect(by(a, q).some((f) => f.quote === quote), `${a} ${q}: ${quote}`).toBe(false);
     // ChatGPT names Tally AI: no gap. Claude only sets TallyPrime aside: no brand confusion.
     expect(by("chatgpt", "q5").some((f) => f.kind === "coverage_gap")).toBe(false);
     expect(found.report.assistants.find((x) => x.assistant === "claude")!.results.answers.some((v) => v.findings.some((f) => f.kind === "brand_confusion"))).toBe(false);
@@ -109,7 +128,8 @@ describe("the Tally report's labels (saved reading, analysis v3)", () => {
         if (v.prompt.type === "discovery") expect(v.findings.some((f) => f.kind === "coverage_gap"), `${a.assistant} ${v.prompt.id}`).toBe(false);
         for (const f of v.findings) {
           if (f.kind !== "unverifiable") expect(f.potential, `${a.assistant} ${v.prompt.id} ${f.kind}`).toBe(true);
-          if (f.kind !== "coverage_gap" && f.kind !== "visibility_gap") expect(v.run.answer!.includes(f.quote)).toBe(true);
+          // Quotes are the answer's own words (a sentence, whitespace aside).
+          if (f.kind !== "coverage_gap" && f.kind !== "visibility_gap") expect(v.run.answer!.replace(/\s+/g, " ").includes(f.quote)).toBe(true);
         }
       }
       // Tally was named in every discovery answer.

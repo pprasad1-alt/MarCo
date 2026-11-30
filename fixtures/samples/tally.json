@@ -132,6 +132,13 @@
       "value": "Compares itself with Typeform, Jotform and Google Forms",
       "sourceUrl": "https://tally.so/features",
       "confirmedByCompany": false
+    },
+    {
+      "id": "f13",
+      "factType": "product_feature",
+      "value": "Editor works like writing a document (Notion-style blocks)",
+      "sourceUrl": "https://tally.so/about",
+      "confirmedByCompany": false
     }
   ],
   "assistants": {

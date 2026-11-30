@@ -69,3 +69,61 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
 
   return { sentences: sentences.slice(0, 3), startHereId: results.topFindings[0]?.id ?? null };
 }
+
+/** One assistant's results in a manually collected sample, for the combined summary. */
+export type AssistantResults = { label: string; results: SnapshotResults };
+
+const join = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/**
+ * The sample report's summary: up to 3 sentences comparing the assistants by counts.
+ * Mentions first, then which assistant's claims matched the facts, then brand confusion
+ * or left-out facts. Never a combined score.
+ */
+export function buildSampleSummary(assistants: AssistantResults[], brandName: string): Summary {
+  const sentences: string[] = [];
+  const kinds = (a: AssistantResults, kind: string) => a.results.answers.flatMap((v) => v.findings).filter((f) => f.kind === kind);
+
+  // 1. Mentions in answers to questions that don't name the brand.
+  const mentions = assistants.map((a) => {
+    const row = a.results.competitors.find((c) => c.isBrand);
+    return { label: a.label, count: row?.count ?? 0, total: row?.total ?? 0 };
+  });
+  if (mentions.length && mentions.every((m) => m.total > 0)) {
+    const all = mentions.every((m) => m.count === m.total && m.total === mentions[0].total);
+    sentences.push(
+      all
+        ? `${join(mentions.map((m) => m.label))} all named ${brandName} in ${mentions[0].count} of ${mentions[0].total} answers to questions that don't name it.`
+        : `${brandName} was named in ${mentions.map((m) => `${m.count} of ${m.total} ${m.label} answers`).join(", ")} to questions that don't name it.`,
+    );
+  }
+
+  // 2. Claims checked against the facts.
+  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length }));
+  const clean = checked.filter((c) => c.accurate > 0 && c.wrong === 0).map((c) => c.label);
+  const conflicts = checked.filter((c) => c.wrong > 0);
+  if (clean.length || conflicts.length) {
+    const parts: string[] = [];
+    if (clean.length) parts.push(`${join(clean)} matched every checked fact`);
+    if (conflicts.length) parts.push(conflicts.map((c) => `${c.label} made ${c.wrong} ${plural(c.wrong, "claim", "claims")} that may conflict with ${brandName}'s website`).join("; "));
+    sentences.push(`${parts.join(". ")}.`);
+  }
+
+  // 3. A different product with the same name, else facts left out.
+  const confused = assistants
+    .map((a) => {
+      const f = kinds(a, "brand_confusion")[0];
+      if (!f) return null;
+      const other = f.quote.match(new RegExp(`\\b(${brandName}[\\p{L}\\p{N}]+)`, "u"))?.[1];
+      return `${a.label} described ${other ?? `a different product named ${brandName}`} in its answer about “${f.question}”`;
+    })
+    .filter((s): s is string => Boolean(s));
+  if (confused.length) {
+    sentences.push(`${confused.join("; ")}.`);
+  } else {
+    const gaps = assistants.map((a) => ({ label: a.label, n: kinds(a, "coverage_gap").length })).filter((g) => g.n > 0);
+    if (gaps.length) sentences.push(`${gaps.map((g) => `${g.label} left out ${g.n} ${plural(g.n, "fact", "facts")}`).join(", ")} that ${brandName}'s website states.`);
+  }
+
+  return { sentences: sentences.slice(0, 3), startHereId: null };
+}

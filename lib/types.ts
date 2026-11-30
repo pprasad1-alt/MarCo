@@ -246,6 +246,11 @@ export const AnswerAnalysis = z.object({
       factId: z.string().nullable(),
       /** supports = matches the fact; contradicts = conflicts with it; none = no fact to check against. */
       relation: z.enum(["supports", "contradicts", "none"]),
+      /**
+       * A ranking, recommendation or judgement ("Best free option", "Best for startups") rather than a
+       * checkable statement (analysis v4). Never shown as a finding, unless it was linked to a fact.
+       */
+      opinion: z.boolean().optional(),
     }),
   ),
   /** Facts a good answer to THIS question would mention (for coverage gaps). */

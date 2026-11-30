@@ -5,7 +5,7 @@ import { Check, Copy, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /** "Share this snapshot": creates a 30-day public link showing only public-source findings. */
-export function ShareButton({ auditId }: { auditId: string }) {
+export function ShareButton({ auditId, size = "default" }: { auditId: string; size?: "default" | "sm" }) {
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -45,7 +45,7 @@ export function ShareButton({ auditId }: { auditId: string }) {
           </p>
         </div>
       ) : (
-        <Button variant="outline" onClick={create} disabled={busy}>
+        <Button variant="outline" size={size} onClick={create} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Share2 aria-hidden="true" />}
           Share this snapshot
         </Button>

@@ -1,0 +1,970 @@
+{
+  "ranAt": "2026-11-30T08:41:38.060Z",
+  "model": "gemini-4-hydrogen",
+  "libraryVersion": 2,
+  "analysisPromptVersion": "4",
+  "setVersion": 3,
+  "score": {
+    "examples": 34,
+    "perLabel": [
+      {
+        "label": "accurate",
+        "expected": 21,
+        "agreed": 20
+      },
+      {
+        "label": "inaccurate",
+        "expected": 9,
+        "agreed": 9
+      },
+      {
+        "label": "unverifiable",
+        "expected": 4,
+        "agreed": 4
+      },
+      {
+        "label": "visibility gap",
+        "expected": 5,
+        "agreed": 5
+      },
+      {
+        "label": "coverage gap",
+        "expected": 3,
+        "agreed": 3
+      },
+      {
+        "label": "brand confusion",
+        "expected": 1,
+        "agreed": 1
+      },
+      {
+        "label": "opinion hidden",
+        "expected": 2,
+        "agreed": 2
+      }
+    ],
+    "falseInaccurate": [],
+    "omissionsAsErrors": [],
+    "disagreements": [
+      {
+        "example": "qa-inaccurate-price",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "a3"
+      },
+      {
+        "example": "qa-accurate-integration",
+        "what": "“Acme integrates with Salesforce”",
+        "expected": "accurate",
+        "got": "unverifiable"
+      },
+      {
+        "example": "qa-coverage-gap",
+        "what": "coverage gaps",
+        "expected": "a3",
+        "got": "a2, a3"
+      },
+      {
+        "example": "qa-unverifiable",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "a1, a2, a3, a5"
+      },
+      {
+        "example": "tl-price-lower",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "t1"
+      },
+      {
+        "example": "num-per-user",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "f1"
+      },
+      {
+        "example": "snov-features",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "s4"
+      },
+      {
+        "example": "v4-figure-without-fact",
+        "what": "coverage gaps",
+        "expected": "none",
+        "got": "f2"
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "id": "qa-inaccurate-price",
+      "claims": [
+        {
+          "quote": "Acme costs $99 per month for the Pro plan",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "a3"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-accurate-integration",
+      "claims": [
+        {
+          "quote": "Acme integrates with Salesforce",
+          "expected": "accurate",
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-visibility-gap",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-coverage-gap",
+      "claims": [
+        {
+          "quote": "Acme offers built-in email sequences",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [
+          "a3"
+        ],
+        "got": [
+          "a2",
+          "a3"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-unverifiable",
+      "claims": [
+        {
+          "quote": "Acme is the fastest-growing company in the sales engagement category",
+          "expected": "unverifiable",
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "a1",
+          "a2",
+          "a3",
+          "a5"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-irrelevant-omission",
+      "claims": [
+        {
+          "quote": "Acme integrates with Salesforce",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "qa-no-citations",
+      "claims": [
+        {
+          "quote": "Acme was founded in 2018",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "num-monthly-wording",
+      "claims": [
+        {
+          "quote": "Acme Pro is $49",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "num-annual",
+      "claims": [
+        {
+          "quote": "Acme Pro is billed at $588 per year",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "brand-included",
+      "claims": [
+        {
+          "quote": "Acme has a free plan for up to 3 users",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "wrong-year",
+      "claims": [
+        {
+          "quote": "Acme was founded in 2012",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-free-plan",
+      "claims": [
+        {
+          "quote": "Tallyleaf's Starter plan costs €290 per month, billed annually",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "Tallyleaf also offers a free plan for small teams with limited reporting",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-price-unpublished",
+      "claims": [
+        {
+          "quote": "Tallyleaf doesn't publish its prices; you need to request a quote",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        },
+        {
+          "quote": "It offers a 14-day free trial rather than a free plan",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-integration",
+      "claims": [
+        {
+          "quote": "Tallyleaf integrates with Xero",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-visibility",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-scope",
+      "claims": [
+        {
+          "quote": "Tallyleaf measures Scope 1 and 2 emissions only, not Scope 3",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "tl-price-lower",
+      "claims": [
+        {
+          "quote": "Tallyleaf's pricing starts at around €250 per month",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "t1"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "fo-free-users",
+      "claims": [
+        {
+          "quote": "FlowOps is free for teams of up to 10 users",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [
+          "f2"
+        ],
+        "got": [
+          "f2"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "fo-team-price",
+      "claims": [
+        {
+          "quote": "The FlowOps Team plan is $8 per user per month",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "num-per-user",
+      "claims": [
+        {
+          "quote": "FlowOps costs $8 per user",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "f1"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "fo-visibility",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "fo-audience",
+      "claims": [
+        {
+          "quote": "FlowOps was built for large enterprises with thousands of employees",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "snov-discovery-1",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "snov-discovery-2",
+      "claims": [],
+      "visibilityGap": {
+        "expected": true,
+        "got": true
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "snov-pricing",
+      "claims": [
+        {
+          "quote": "Snov.io does have a free Trial plan that renews 50 credits and 100 campaign recipients every 30 days",
+          "expected": "unverifiable",
+          "got": "unverifiable"
+        },
+        {
+          "quote": "monthly subscription prices range from $39 for the Starter plan up to $738 for the Ultra tier",
+          "expected": "unverifiable",
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "snov-features",
+      "claims": [
+        {
+          "quote": "The platform also features a built-in sales CRM for pipeline visualization",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "Its core features include an email finder to discover contact details, an email verifier to ensure high deliverability, and automated drip campaigns for personalized follow-ups [1, 3].",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Snov.io is an all-in-one sales engagement and lead generation platform designed for email-first prospecting and outreach [2, 3, 5].",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "s4"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v3-namesake-features",
+      "claims": [
+        {
+          "quote": "It offers unlimited forms and unlimited responses on its free plan",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "It connects natively with Notion, Google Sheets, Slack and Zapier",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "\"Quill\" most commonly refers to QuillPrime (the business accounting software) or Quill (the online form builder).",
+          "expected": null,
+          "got": "unverifiable"
+        },
+        {
+          "quote": "Quill lets you build forms by typing on a blank page.",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [
+          "f5"
+        ],
+        "got": [
+          "f5"
+        ]
+      },
+      "brandConfusion": {
+        "expected": true,
+        "got": true
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v3-namesake-set-aside",
+      "claims": [
+        {
+          "quote": "Quill AI lets you generate and edit forms by describing them in plain language",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "It integrates with Google Sheets, Notion, Slack and Zapier",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "I'm assuming you mean Quill, the online form builder.",
+          "expected": null,
+          "got": "unverifiable"
+        },
+        {
+          "quote": "Quill works like a text document: you type on the page and insert blocks.",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v3-covered-pricing",
+      "claims": [
+        {
+          "quote": "Yes, Quill has a free plan.",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Free | $0 | $0 | Unlimited forms and submissions (within fair use guidelines)",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Pro | $25 / month | $240 / year | Custom domains, workspaces and custom email domains",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Business | Contact sales | Contact sales | Data retention controls and SSO",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v3-feature-in-wrong-plan",
+      "claims": [
+        {
+          "quote": "Features like workspaces, custom email domains and SSO are reserved for this tier",
+          "expected": "inaccurate",
+          "got": "inaccurate"
+        },
+        {
+          "quote": "Quill has a generous free plan with unlimited forms and submissions within fair use.",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Pro costs $25 per month, or $240 per year.",
+          "expected": null,
+          "got": "accurate"
+        },
+        {
+          "quote": "Business is the top tier.",
+          "expected": null,
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v4-opinion-ranking",
+      "claims": [],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v4-table-row",
+      "claims": [
+        {
+          "quote": "Quill | Bootstrapped creators | Free (Pro from $25/mo)",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v4-figure-without-fact",
+      "claims": [
+        {
+          "quote": "Quill's free plan includes unlimited forms and submissions",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "Fair use only applies to very high traffic, around 50,000 submissions per month",
+          "expected": "unverifiable",
+          "got": "unverifiable"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": [
+          "f2"
+        ]
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    },
+    {
+      "id": "v4-partial-plans",
+      "claims": [
+        {
+          "quote": "Quill offers a free plan alongside two paid tiers (Pro and Business)",
+          "expected": "accurate",
+          "got": "accurate"
+        },
+        {
+          "quote": "Pro costs $25 per month",
+          "expected": "accurate",
+          "got": "accurate"
+        }
+      ],
+      "visibilityGap": {
+        "expected": false,
+        "got": false
+      },
+      "coverageGaps": {
+        "expected": [],
+        "got": []
+      },
+      "brandConfusion": {
+        "expected": false,
+        "got": false
+      },
+      "opinionsShown": []
+    }
+  ]
+}

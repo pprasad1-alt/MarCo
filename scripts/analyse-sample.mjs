@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Reads the answers in a manually collected sample with Gemini (one batched call
- * per assistant) and saves the result next to it as <slug>.analysis.json.
+ * Reads the answers in a manually collected sample with Gemini (batched calls of
+ * up to 3 answers per assistant) and saves the result next to it as <slug>.analysis.json.
  *
  *   npm run sample:analyse -- fixtures/samples/acme.json
  *
@@ -50,7 +50,11 @@ for (const a of ASSISTANTS) {
     answer: sample.assistants[a].answers.find((x) => x.questionId === q.id).answer,
   }));
   process.stdout.write(`Reading ${ASSISTANT_LABELS[a]}'s ${items.length} answers... `);
-  const result = await liveAnalysisBatch({ brandName: sample.company.name, facts, items });
+  // Long answers: read in batches of up to 3, so one call doesn't run out of time.
+  const result = {};
+  for (let i = 0; i < items.length; i += 3) {
+    Object.assign(result, await liveAnalysisBatch({ brandName: sample.company.name, facts, items: items.slice(i, i + 3) }));
+  }
   out.assistants[a] = Object.fromEntries(
     items.map((i) => [i.id, { answerHash: answerHash(i.answer), analysis: result[i.id] }]),
   );

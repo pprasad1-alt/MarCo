@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
  * "Download as PDF": opens the browser's print window on a print-ready version of the
  * report (choose "Save as PDF"). Every collapsed section is expanded first and restored after.
  */
-export function PrintButton() {
+export function PrintButton({ size = "default" }: { size?: "default" | "sm" }) {
   return (
     <Button
       variant="outline"
+      size={size}
       onClick={() => {
         const closed = [...document.querySelectorAll("details:not([open])")];
         closed.forEach((d) => d.setAttribute("open", ""));

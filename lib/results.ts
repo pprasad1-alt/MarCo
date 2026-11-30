@@ -81,11 +81,6 @@ const FOCUS_WEIGHT: Record<FocusArea, number> = {
   company_credibility: 1,
 };
 
-function firstSentence(text: string): string {
-  const m = text.match(/^.*?[.!?](\s|$)/);
-  return (m ? m[0] : text).trim();
-}
-
 function lowerFirst(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
@@ -197,8 +192,9 @@ export function buildSnapshotResults(
           title:
             kind === "visibility_gap"
               ? "You weren't included in this answer"
-              : "A relevant fact was left out",
-          quote: kind === "visibility_gap" ? answer : firstSentence(answer),
+              : `Left out: ${fact?.value ?? "a relevant fact"}`,
+          // A coverage gap is about what's missing, so it quotes nothing from the answer.
+          quote: kind === "visibility_gap" ? answer : "",
           whyItMatters: whyItMatters(kind, prompt.focusArea, {
             competitorsNamed,
             fact,

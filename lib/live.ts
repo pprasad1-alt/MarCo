@@ -70,12 +70,19 @@ export async function liveAnswer(promptText: string, mode: ModeInfo): Promise<Li
  * Version of the prompt that reads AI answers (saved with feedback and eval results).
  * Bump it whenever the analysis prompt changes, and run `npm run eval` before it becomes the default.
  */
-export const ANALYSIS_PROMPT_VERSION = "3";
+export const ANALYSIS_PROMPT_VERSION = "4";
 
 const RawAnalysis = z.object({
   claims: z
-    .array(z.object({ excerpt: z.string(), factId: z.string().nullable().optional(), relation: z.enum(["supports", "contradicts", "none"]) }))
-    .max(20),
+    .array(
+      z.object({
+        excerpt: z.string(),
+        factId: z.string().nullable().optional(),
+        relation: z.enum(["supports", "contradicts", "none"]),
+        opinion: z.boolean().optional(),
+      }),
+    )
+    .max(40),
   relevantFactIds: z.array(z.string()).max(20),
   coveredFactIds: z.array(z.string()).max(40).default([]),
   namesakes: z.array(z.object({ name: z.string(), excerpt: z.string() })).max(10).default([]),
@@ -116,14 +123,15 @@ Tasks:
 1. claims: every statement in the answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
    - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
    - factId: the id of the known fact it is about, or null if no known fact covers it.
-   - relation: "supports" if it agrees with that fact, "contradicts" if it conflicts with it, "none" if factId is null.
-2. relevantFactIds: ids of at most 3 known facts that THIS question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts; for "Who founded it?", the founding facts). Leave it empty if the question is not specifically about ${input.brandName}.
+   - relation: "supports" if it agrees with that fact (also when it only names part of it, e.g. the plan names or one of the integrations), "contradicts" if it conflicts with it, "none" if factId is null.
+   - opinion: true if it is a ranking, recommendation or judgement rather than a checkable statement (for example "Best free option for creators", "Best for: startups", "Tally is the budget pick", "very easy to use"), else false.
+2. relevantFactIds: ids of at most 4 known facts that THIS question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts; for "Who founded it?", the founding facts). Leave it empty if the question is not specifically about ${input.brandName}.
 3. coveredFactIds: ids of ALL known facts that the answer states or describes, correctly or not, in any words (including in tables and lists).
 4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
    - name: the other product's or company's name.
    - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
 
-Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}`,
+Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}`,
     temperature: 0,
   });
 
@@ -153,7 +161,7 @@ export function checkAnalysis(raw: z.infer<typeof RawAnalysis>, answer: string, 
     if (seen.has(comparable(excerpt))) return [];
     seen.add(comparable(excerpt));
     const factId = c.factId && ids.has(c.factId) ? c.factId : null;
-    return [{ excerpt, factId, relation: factId ? c.relation : ("none" as const) }];
+    return [{ excerpt, factId, relation: factId ? c.relation : ("none" as const), ...(c.opinion ? { opinion: true } : {}) }];
   });
   const namesakes = (raw.namesakes ?? []).flatMap((n) => {
     const excerpt = squash(n.excerpt);
@@ -163,7 +171,7 @@ export function checkAnalysis(raw: z.infer<typeof RawAnalysis>, answer: string, 
   });
   return AnswerAnalysis.parse({
     claims,
-    relevantFactIds: [...new Set(raw.relevantFactIds.filter((id) => ids.has(id)))].slice(0, 3),
+    relevantFactIds: [...new Set(raw.relevantFactIds.filter((id) => ids.has(id)))].slice(0, 4),
     coveredFactIds: [...new Set((raw.coveredFactIds ?? []).filter((id) => ids.has(id)))],
     namesakes,
   });
@@ -198,14 +206,15 @@ For EACH answer above, report:
 1. claims: every statement in that answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
    - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
    - factId: the id of the known fact it is about, or null if no known fact covers it.
-   - relation: "supports" if it agrees with that fact, "contradicts" if it conflicts with it, "none" if factId is null.
-2. relevantFactIds: ids of at most 3 known facts that THAT question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts). Leave it empty if the question is not specifically about ${input.brandName}.
+   - relation: "supports" if it agrees with that fact (also when it only names part of it, e.g. the plan names or one of the integrations), "contradicts" if it conflicts with it, "none" if factId is null.
+   - opinion: true if it is a ranking, recommendation or judgement rather than a checkable statement (for example "Best free option for creators", "Best for: startups", "Tally is the budget pick", "very easy to use"), else false.
+2. relevantFactIds: ids of at most 4 known facts that THAT question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts). Leave it empty if the question is not specifically about ${input.brandName}.
 3. coveredFactIds: ids of ALL known facts that the answer states or describes, correctly or not, in any words (including in tables and lists).
 4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
    - name: the other product's or company's name.
    - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
 
-Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none"}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}]}`,
+Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}]}`,
     temperature: 0,
   });
   const out: Record<string, AnswerAnalysis> = {};

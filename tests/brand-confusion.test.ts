@@ -199,7 +199,7 @@ describe("several passages about the same other product", () => {
       },
     });
     expect(o.claims.filter((c) => c.label === "brand_confusion").map((c) => c.answerExcerpt)).toEqual(["QuillPrime is an accounting platform."]);
-    expect(o.claims.filter((c) => c.label === "unverifiable").map((c) => c.answerExcerpt)).toEqual(["Quill is a form builder"]);
+    expect(o.claims.filter((c) => c.label === "unverifiable").map((c) => c.answerExcerpt)).toEqual(["Quill is a form builder."]);
   });
 
   it("a passage named after a competitor (not the company's name) is never brand confusion", () => {

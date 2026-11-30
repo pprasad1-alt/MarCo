@@ -1,5 +1,6 @@
 import { ShieldQuestion } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
+import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { EVIDENCE_RULE } from "@/lib/priority";
@@ -35,6 +36,16 @@ export function FindingCard({
         <span className="text-sm text-slate-500">{FOCUS_AREA_LABELS[finding.focusArea]}</span>
       </div>
       <h3 className="font-semibold text-slate-900">{finding.title}</h3>
+      {finding.kind === "coverage_gap" && (
+        <p className="text-sm text-slate-500">
+          AI answer to: “{finding.question}”{" "}
+          {factHref && (
+            <a href={factHref} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 hover:underline">
+              Source
+            </a>
+          )}
+        </p>
+      )}
       {finding.needsVerification && (
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
           <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -50,13 +61,15 @@ export function FindingCard({
           {finding.priority.occurrences > 1 && ` (seen in ${finding.priority.occurrences} answers)`}
         </p>
       )}
-      <EvidenceQuote
-        quote={finding.quote}
-        attribution={`AI answer to: “${finding.question}”`}
-        sources={finding.citations}
-        whyItMatters={finding.whyItMatters}
-      />
-      {finding.fact && (
+      {finding.kind !== "coverage_gap" && (
+        <EvidenceQuote
+          quote={displayQuote(finding.quote)}
+          attribution={`AI answer to: “${finding.question}”`}
+          sources={finding.citations}
+          whyItMatters={finding.whyItMatters}
+        />
+      )}
+      {finding.fact && finding.kind !== "coverage_gap" && (
         <p className="rounded-lg border border-dashed p-3 text-sm text-slate-700">
           <span className="font-medium">Your website says: </span>
           {finding.fact.value}.{" "}

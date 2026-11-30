@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CircleAlert, Eye, EyeOff, FlaskConical, Globe, Info, UserRound } from "lucide-react";
+import { Bot, CalendarDays, CircleAlert, Cpu, Globe, Info, Link2, MessagesSquare } from "lucide-react";
 import { AnswersList } from "@/components/marco/answers-list";
-import { FindingBadge } from "@/components/marco/finding-badge";
+import { CopyLinkButton } from "@/components/marco/copy-link-button";
 import { FindingCard } from "@/components/marco/finding-card";
+import { PrintButton } from "@/components/marco/print-button";
+import { ReportLayout } from "@/components/marco/report-layout";
 import { Scorecard } from "@/components/marco/scorecard";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loadSample } from "@/lib/sample-registry";
-import type { AssistantReport, SideBySideRow } from "@/lib/samples";
-import { ASSISTANTS, ASSISTANT_LABELS } from "@/lib/samples";
-import { FOCUS_AREA_LABELS, type FindingKind } from "@/lib/types";
+import { overviewRows } from "@/lib/overview";
+import type { AssistantReport } from "@/lib/samples";
+import { buildSampleSummary } from "@/lib/summary";
 
 export const metadata: Metadata = {
   title: "Sample report · MarCo",
@@ -46,58 +48,83 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
 
   const { sample, assistants, sideBySide } = found.report;
   const date = longDate(sample.collectedOn);
+  const recorded = assistants.filter((a) => a.modelShown !== "Not recorded");
+  const unrecorded = assistants.filter((a) => a.modelShown === "Not recorded");
+  const models = [
+    ...recorded.map((a) => `${a.label}: ${a.modelShown}`),
+    ...(unrecorded.length ? [`${unrecorded.map((a) => a.label).join(" and ")}: not recorded`] : []),
+  ].join("; ");
+  const totalAnswers = assistants.reduce((n, a) => n + a.totalAnswers, 0);
+  const allSearch = assistants.every((a) => a.webSearchOn);
+  const confirmedAny = sample.facts.some((f) => f.confirmedByCompany);
+  const first = sample.isExample
+    ? `Example data: ${sample.company.name} is a fictional company, and these answers were written to show the format.`
+    : `Answers collected manually from the ChatGPT, Claude and Gemini apps on ${date}; MarCo's live audit uses Gemini.`;
+  const second = confirmedAny
+    ? "Findings rely on facts the company confirmed where marked, and a missing mention is a gap, not an error."
+    : `Findings are potential because ${sample.company.name} hasn't confirmed its facts, and a missing mention is a gap, not an error.`;
 
   return (
-    <div className="space-y-12">
-      <header className="space-y-4">
-        <p className="text-sm font-medium text-indigo-600">Sample report</p>
-        <h1 className="text-3xl font-semibold tracking-tight">How AI assistants describe {sample.company.name}</h1>
-        <p
-          role="note"
-          className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"
-        >
-          <UserRound className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
-          <span>
-            Sample report. Answers collected manually from the ChatGPT, Claude and Gemini apps on {date}. MarCo&apos;s
-            live audit currently uses Gemini; ChatGPT and Claude are on the roadmap.
-          </span>
-        </p>
-        {sample.isExample && (
-          <p className="flex items-start gap-1.5 text-sm text-slate-500">
-            <FlaskConical className="mt-0.5 size-4 shrink-0 text-yellow-700" aria-hidden="true" />
-            <span>
-              Example data: {sample.company.name} is a fictional company, and these answers were written to show the
-              format. Replace them with real collected answers.
-            </span>
-          </p>
-        )}
-        <p className="text-sm text-slate-500">
-          {sample.questions.length} questions, asked once in each app · collected by {sample.collectedBy} ·{" "}
-          <span className="break-all">{sample.company.url}</span>
-        </p>
-        <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
-          Each assistant is measured on its own; there is no combined score. Findings are potential unless they rely on
-          a fact the company confirmed. A missing mention is a gap, not an error.
-        </p>
-        {found.analysisProblem && (
+    <ReportLayout
+      eyebrow="Sample report"
+      title={`How AI describes ${sample.company.name}`}
+      details={[
+        { icon: Bot, text: assistants.map((a) => a.label).join(", "), srLabel: "Assistants" },
+        { icon: Cpu, text: models, srLabel: "Models" },
+        { icon: Globe, text: allSearch ? "Web search on" : "Web search on in some apps" },
+        { icon: CalendarDays, text: date, srLabel: "Collected" },
+        { icon: MessagesSquare, text: `${totalAnswers} AI answers` },
+        { icon: Link2, text: sample.company.url, srLabel: "Website" },
+      ]}
+      actions={
+        <>
+          <PrintButton size="sm" />
+          <CopyLinkButton />
+        </>
+      }
+      meta={
+        found.analysisProblem ? (
           <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {found.analysisProblem} Claims are shown as not checked.
           </p>
-        )}
-      </header>
-
-      <SideBySide rows={sideBySide} />
-
+        ) : undefined
+      }
+      note={`${first} ${second}`}
+      summary={buildSampleSummary(
+        assistants.map((a) => ({ label: a.label, results: a.results })),
+        sample.company.name,
+      )}
+      overview={{
+        columns: assistants.map((a) => ({ key: a.assistant, label: a.label })),
+        rows: overviewRows(
+          assistants.map((a) => ({
+            key: a.assistant,
+            results: a.results,
+            checked: (q) => sideBySide.find((r) => r.question.id === q)?.cells[a.assistant].checked ?? false,
+          })),
+          sample.company.name,
+        ),
+        brandName: sample.company.name,
+      }}
+      closing={{
+        title: "See it for your company",
+        text: `MarCo's free snapshot asks Gemini 5 buyer questions about your market and your company, and shows what it gets right, wrong or leaves out.`,
+        action: (
+          <Button asChild size="lg">
+            <Link href="/">Run a free snapshot</Link>
+          </Button>
+        ),
+      }}
+    >
       <section className="space-y-4" aria-labelledby="by-assistant">
         <div className="space-y-1">
           <h2 id="by-assistant" className="text-xl font-semibold tracking-tight">
             Results by assistant
           </h2>
-          <p className="text-sm text-slate-500">Each tab has its own scorecard, findings and answers.</p>
+          <p className="text-sm text-slate-500">Each tab has its own scorecard, findings and answers. There is no combined score.</p>
         </div>
-        <Tabs defaultValue="gemini" className="gap-6">
+        <Tabs defaultValue={assistants[0]?.assistant ?? "gemini"} className="gap-6">
           <TabsList className="w-full sm:w-fit">
             {assistants.map((a) => (
               <TabsTrigger key={a.assistant} value={a.assistant} className="px-4">
@@ -112,125 +139,7 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
           ))}
         </Tabs>
       </section>
-
-      <section className="space-y-3 rounded-xl border bg-slate-50 p-6">
-        <h2 className="text-xl font-semibold tracking-tight">See it for your company</h2>
-        <p className="text-slate-600">
-          MarCo&apos;s free snapshot asks Gemini 5 buyer questions about your market and your company, and shows what it
-          gets right, wrong or leaves out.
-        </p>
-        <Button asChild size="lg">
-          <Link href="/">Run a free snapshot</Link>
-        </Button>
-      </section>
-    </div>
-  );
-}
-
-function uniqueKinds(kinds: { kind: FindingKind; potential: boolean }[]) {
-  const seen = new Map<FindingKind, boolean>();
-  for (const k of kinds) if (!seen.has(k.kind)) seen.set(k.kind, k.potential);
-  return [...seen].map(([kind, potential]) => ({ kind, potential }));
-}
-
-function Mention({ row, assistant }: { row: SideBySideRow; assistant: (typeof ASSISTANTS)[number] }) {
-  const cell = row.cells[assistant];
-  if (row.question.type !== "discovery") return <span className="text-sm text-slate-500">Asked by name</span>;
-  return cell.mentioned ? (
-    <span className="inline-flex items-center gap-1.5 text-sm text-slate-800">
-      <Eye className="size-4 text-green-700" aria-hidden="true" />
-      Mentioned
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 text-sm text-slate-800">
-      <EyeOff className="size-4 text-blue-700" aria-hidden="true" />
-      Not mentioned
-    </span>
-  );
-}
-
-function Badges({ row, assistant }: { row: SideBySideRow; assistant: (typeof ASSISTANTS)[number] }) {
-  const cell = row.cells[assistant];
-  const kinds = uniqueKinds(cell.kinds);
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {kinds.map((k) => (
-        <FindingBadge key={k.kind} kind={k.kind} potential={k.potential} />
-      ))}
-      {!cell.checked && <span className="text-xs text-slate-500">Claims not checked yet</span>}
-      {cell.checked && kinds.length === 0 && <span className="text-xs text-slate-500">No findings</span>}
-    </div>
-  );
-}
-
-/** For each question: did each assistant mention the brand, and which findings it had (badges only). */
-function SideBySide({ rows }: { rows: SideBySideRow[] }) {
-  return (
-    <section className="space-y-4" aria-labelledby="side-by-side">
-      <div className="space-y-1">
-        <h2 id="side-by-side" className="text-xl font-semibold tracking-tight">
-          Side by side
-        </h2>
-        <p className="text-sm text-slate-500">The same questions in each app. Details are in each assistant&apos;s tab below.</p>
-      </div>
-
-      {/* Desktop: a table. */}
-      <div className="hidden overflow-hidden rounded-xl border md:block">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th scope="col" className="w-[34%] p-3 font-medium">
-                Question
-              </th>
-              {ASSISTANTS.map((a) => (
-                <th key={a} scope="col" className="p-3 font-medium">
-                  {ASSISTANT_LABELS[a]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.question.id} className="border-t align-top">
-                <th scope="row" className="p-3 font-normal">
-                  <span className="block font-medium text-slate-900">{row.question.text}</span>
-                  <span className="text-slate-500">{FOCUS_AREA_LABELS[row.question.focusArea]}</span>
-                </th>
-                {ASSISTANTS.map((a) => (
-                  <td key={a} className="space-y-2 p-3">
-                    <Mention row={row} assistant={a} />
-                    <Badges row={row} assistant={a} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Phone: one card per question. */}
-      <ol className="space-y-3 md:hidden">
-        {rows.map((row) => (
-          <li key={row.question.id} className="space-y-3 rounded-xl border p-4">
-            <div>
-              <p className="font-medium text-slate-900">{row.question.text}</p>
-              <p className="text-sm text-slate-500">{FOCUS_AREA_LABELS[row.question.focusArea]}</p>
-            </div>
-            <dl className="space-y-3">
-              {ASSISTANTS.map((a) => (
-                <div key={a} className="space-y-1.5 border-t pt-3">
-                  <dt className="text-sm font-medium text-slate-700">{ASSISTANT_LABELS[a]}</dt>
-                  <dd className="space-y-1.5">
-                    <Mention row={row} assistant={a} />
-                    <Badges row={row} assistant={a} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ol>
-    </section>
+    </ReportLayout>
   );
 }
 
