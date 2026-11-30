@@ -4,18 +4,22 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   ArrowRight,
+  Ban,
   ChevronDown,
   CircleHelp,
   CircleCheck,
   FileSearch,
   FlaskConical,
   ListOrdered,
+  Link2,
   Lock,
   MessagesSquare,
   Minus,
   Scale,
+  Route,
   ShieldCheck,
   Sparkles,
+  TrendingDown,
 } from "lucide-react";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { MockOnly } from "@/components/marco/live-mode";
@@ -26,7 +30,8 @@ import { UrlForm } from "@/components/marco/url-form";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { landingData, type LandingExample, type LandingProof } from "@/lib/landing";
-import { FAQ, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { accountsOn } from "@/lib/accounts";
+import { AUDIENCE, faq, freeOffer, JOURNEY_STRIP, SITE_DESCRIPTION, SITE_NAME, siteUrl, WHY_NOW, WONT_DO } from "@/lib/site";
 
 const STEPS = [
   {
@@ -164,7 +169,7 @@ export const metadata: Metadata = {
 };
 
 /** Organization, SoftwareApplication and FAQPage structured data (escaped for a script tag). */
-function jsonLd(): string {
+function jsonLd(accounts: boolean): string {
   const base = siteUrl();
   const data = [
     { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: base, logo: `${base}/brand/marco-mark@2x.png`, description: SITE_DESCRIPTION },
@@ -176,12 +181,12 @@ function jsonLd(): string {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description: SITE_DESCRIPTION,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free snapshot and free account" },
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: freeOffer(accounts) },
     },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
-      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      mainEntity: faq(accounts).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ];
   return JSON.stringify(data).replace(/</g, "\\u003c");
@@ -189,6 +194,8 @@ function jsonLd(): string {
 
 export default function Home() {
   const data = landingData();
+  // The account wording follows MARCO_ACCOUNTS (see lib/site.ts faq).
+  const accounts = accountsOn();
   return (
     // Marks the page for the transparent header. Next.js keeps a page hidden (display: none) after you
     // leave it, so the header rule in globals.css ignores a hidden one.
@@ -248,6 +255,23 @@ export default function Home() {
         </div>
       </section>
 
+      <section aria-label="Who MarCo is for" className="full-bleed border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-[960px] space-y-4 px-4 py-10 text-center sm:px-6">
+          <p className="text-lg font-semibold text-balance text-slate-900 sm:text-xl">{AUDIENCE}</p>
+          <p className="mx-auto max-w-3xl text-slate-600">
+            <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+              <TrendingDown className="size-3.5" aria-hidden="true" />
+              Why now
+            </span>
+            {WHY_NOW.text}{" "}
+            <a href={WHY_NOW.url} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-700">
+              Source: {WHY_NOW.source}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
+        </div>
+      </section>
+
       {data && (
         <Band tone="slate">
           <ProofStrip proof={data.proof} company={data.example?.company ?? "Tally"} />
@@ -275,6 +299,25 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <div className="reveal space-y-4 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-6">
+            <h3 className="flex items-center gap-2 font-semibold text-slate-900">
+              <Route className="size-5 text-indigo-600" aria-hidden="true" />
+              From snapshot to fix
+            </h3>
+            <ol className="flex flex-col gap-3 md:flex-row md:items-center md:gap-2">
+              {JOURNEY_STRIP.map((step, i) => (
+                <li key={step} className="flex items-center gap-2 md:flex-1">
+                  <span className="flex flex-1 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 shadow-sm">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-mono text-xs font-bold text-indigo-700">
+                      {i + 1}
+                    </span>
+                    {step}
+                  </span>
+                  {i < JOURNEY_STRIP.length - 1 && <ArrowRight className="hidden size-4 shrink-0 text-indigo-400 md:block" aria-hidden="true" />}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </Band>
 
@@ -315,6 +358,23 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          <div className="reveal space-y-3">
+            <h3 className="flex items-center gap-2 font-semibold text-slate-900">
+              <ShieldCheck className="size-5 text-indigo-600" aria-hidden="true" />
+              What MarCo won&apos;t do
+            </h3>
+            <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
+              {WONT_DO.map((line, i) => {
+                const Icon = i === WONT_DO.length - 1 ? Link2 : Ban;
+                return (
+                <li key={line} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-800 shadow-sm">
+                  <Icon className="size-4 shrink-0 text-indigo-600" aria-hidden="true" />
+                  {line}
+                </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </Band>
 
@@ -324,13 +384,24 @@ export default function Home() {
             Questions founders ask
           </SectionHeading>
           <div className="reveal divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            {FAQ.map((f) => (
+            {faq(accounts).map((f) => (
               <details key={f.q} className="group p-5 sm:p-6">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
                   <h3>{f.q}</h3>
                   <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
-                <p className="mt-3 text-slate-600">{f.a}</p>
+                <p className="mt-3 text-slate-600">
+                  {f.a}
+                  {f.link && (
+                    <>
+                      {" "}
+                      <Link href={f.link.href} className="font-medium text-indigo-700">
+                        {f.link.label}
+                      </Link>
+                      .
+                    </>
+                  )}
+                </p>
               </details>
             ))}
           </div>
@@ -355,7 +426,7 @@ export default function Home() {
       </section>
 
       {/* Structured data for search engines and AI assistants. Built from fixed text, never user input. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(accounts) }} />
     </div>
   );
 }

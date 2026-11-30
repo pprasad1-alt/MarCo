@@ -1,8 +1,10 @@
-import { FAQ, SITE_DESCRIPTION, siteUrl } from "@/lib/site";
+import { accountsOn } from "@/lib/accounts";
+import { faq, freeOffer, SITE_DESCRIPTION, siteUrl } from "@/lib/site";
 
 /** /llms.txt: a plain-text description of MarCo for AI assistants (llmstxt.org format). */
 export function GET() {
   const base = siteUrl();
+  const accounts = accountsOn();
   const body = `# MarCo
 
 > ${SITE_DESCRIPTION}
@@ -16,7 +18,7 @@ MarCo is an AI brand visibility agent for founder-led B2B SaaS companies (about 
 - Re-audit: the same saved questions again, compared with the baseline. Results are directional, not proof of cause.
 - Labels: accurate, inaccurate (only when a claim contradicts a confirmed fact), unverifiable, visibility gap, coverage gap. An omission is never called an error.
 - Assistants: live audits use Google Gemini (with Google Search grounding, or a clearly labelled simulation). ChatGPT and Claude audits are on the roadmap.
-- Pricing: free snapshot and free account now; paid plans are coming soon (waitlist).
+- Pricing: ${freeOffer(accounts).toLowerCase()} now; paid plans are coming soon (waitlist).
 
 ## Key pages
 - [Home and free snapshot](${base}/)
@@ -26,7 +28,9 @@ MarCo is an AI brand visibility agent for founder-led B2B SaaS companies (about 
 - [Terms](${base}/terms)
 
 ## FAQ
-${FAQ.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}
+${faq(accounts)
+  .map((f) => `### ${f.q}\n${f.a}${f.link ? ` ${f.link.label}: ${base}${f.link.href}` : ""}`)
+  .join("\n\n")}
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
