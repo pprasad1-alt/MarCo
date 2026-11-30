@@ -15,6 +15,8 @@ import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { EmailReportButton } from "@/components/marco/email-report";
+import { PrintButton } from "@/components/marco/print-button";
+import { PrintHeader } from "@/components/marco/print-header";
 import { ShareButton } from "@/components/marco/share-button";
 import { emailConfig } from "@/lib/email";
 import { SummaryBox } from "@/components/marco/summary-box";
@@ -25,7 +27,7 @@ import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Your free snapshot · MarCo" };
+export const metadata: Metadata = { title: "Your free snapshot · MarCo", robots: { index: false, follow: false } };
 
 export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[id]/results">) {
   const { id } = await props.params;
@@ -48,6 +50,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
   return (
     <div className="space-y-12">
       <JourneySteps current="Snapshot" />
+      <PrintHeader title={`Free snapshot: how AI describes ${brand.name}`} mode={bundle.audit.mode} createdAt={bundle.audit.createdAt} isSample={isMock} />
       <header className="space-y-3">
         <p className="text-sm font-medium text-indigo-600">Free snapshot</p>
         <h1 className="text-3xl font-semibold tracking-tight">How AI describes {brand.name}</h1>
@@ -76,6 +79,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
             </Link>
           </p>
         )}
+        <div className="print:hidden">
+          <PrintButton />
+        </div>
         {guard.viewer.user && brand.ownerId === guard.viewer.user.id && <ShareButton auditId={id} />}
         {guard.viewer.user && brand.ownerId === guard.viewer.user.id && emailConfig() && (
           <EmailReportButton auditId={id} email={guard.viewer.user.email} />
@@ -96,7 +102,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           </p>
         ) : (
           <p className="flex items-start gap-2 text-sm text-slate-600">
-            <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
             These findings are potential: they compare AI answers with facts read from your website, which you
             haven&apos;t confirmed yet. A missing mention is a gap, not an error.
           </p>

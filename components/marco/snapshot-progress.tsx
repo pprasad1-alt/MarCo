@@ -9,8 +9,10 @@ import { Progress } from "@/components/ui/progress";
 import { STEP_LABELS, STEPS_FOR } from "@/lib/steps";
 import type { SnapshotStatus } from "@/lib/audit";
 import type { AuditType } from "@/lib/types";
+import type { LiveQuestion } from "@/lib/live-progress";
 
-type Props = { initial: SnapshotStatus; auditType?: AuditType };
+type Status = SnapshotStatus & { live?: LiveQuestion[] };
+type Props = { initial: Status; auditType?: AuditType };
 
 /** Overall progress: each answer asked or classified counts as one unit; other steps count as one. */
 function percent(s: SnapshotStatus, steps: string[]): number {
@@ -27,7 +29,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
   const steps = STEPS_FOR[auditType];
   const resultsUrl = auditType === "snapshot" ? `/snapshot/${initial.auditId}/results` : `/audit/${initial.auditId}/report`;
   const router = useRouter();
-  const [status, setStatus] = useState<SnapshotStatus>(initial);
+  const [status, setStatus] = useState<Status>(initial);
   const [fatal, setFatal] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const running = useRef(false);
@@ -48,7 +50,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
           }
           break;
         }
-        const next = body as SnapshotStatus;
+        const next = body as Status;
         if (!mounted.current) break;
         setStatus(next);
         if (next.status === "done") {
@@ -154,7 +156,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
               {state === "current" && <Loader2 className="size-5 shrink-0 animate-spin text-indigo-600" aria-hidden="true" />}
               {state === "failed" && <TriangleAlert className="size-5 shrink-0 text-red-600" aria-hidden="true" />}
               {state === "pending" && <Circle className="size-5 shrink-0 text-slate-300" aria-hidden="true" />}
-              <span className={state === "pending" ? "text-slate-400" : "text-slate-900"}>
+              <span className={state === "pending" ? "text-slate-500" : "text-slate-900"}>
                 {STEP_LABELS[step]}
                 {step === status.step && counter && <span className="text-slate-500"> · {counter}</span>}
               </span>
@@ -165,6 +167,8 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
           );
         })}
       </ol>
+
+      {status.live && status.live.length > 0 && <LiveQuestions questions={status.live} />}
 
       {status.status === "waiting" && (
         <p role="status" className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
@@ -214,5 +218,42 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Each question as it is asked, with a short preview of each answer as soon as it arrives. */
+function LiveQuestions({ questions }: { questions: LiveQuestion[] }) {
+  return (
+    <section aria-labelledby="live-questions" className="space-y-3 border-t pt-5">
+      <h2 id="live-questions" className="text-sm font-semibold text-slate-700">
+        Questions and answers so far
+      </h2>
+      <ol className="space-y-3" aria-live="polite">
+        {questions.map((q) => (
+          <li key={q.n} className="space-y-1.5">
+            <p className="flex items-start gap-2 text-sm">
+              {q.state === "done" ? (
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-green-700" aria-hidden="true" />
+              ) : q.state === "asking" ? (
+                <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-indigo-600" aria-hidden="true" />
+              ) : (
+                <Circle className="mt-0.5 size-4 shrink-0 text-slate-300" aria-hidden="true" />
+              )}
+              <span className={q.state === "next" ? "text-slate-500" : "text-slate-900"}>
+                {q.text}
+                <span className="sr-only">{q.state === "done" ? " (answered)" : q.state === "asking" ? " (asking now)" : " (up next)"}</span>
+                {q.runs > 1 && <span className="text-slate-500"> · {q.answers.length} of {q.runs} runs</span>}
+              </span>
+            </p>
+            {q.answers.length > 0 && (
+              <blockquote className="ml-6 border-l-2 border-slate-200 pl-3 text-sm text-slate-600">
+                “{q.answers.at(-1)!.preview}”
+                {q.runs > 1 && <span className="block text-xs text-slate-500">Run {q.answers.at(-1)!.runNumber}</span>}
+              </blockquote>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

@@ -60,7 +60,7 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
           <AuditModeNote mode={bundle.audit.mode} brandName={brand.name} />
         )}
         <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           These findings are potential: they compare AI answers with facts as published on {brand.name}&apos;s own website.
           A missing mention is a gap, not an error.
         </p>

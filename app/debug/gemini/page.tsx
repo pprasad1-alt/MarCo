@@ -6,7 +6,7 @@ import { geminiConfig, generateGrounded, GeminiError } from "@/lib/gemini";
 import { getMode } from "@/lib/mode";
 import { searchWeb } from "@/lib/tavily";
 
-export const metadata: Metadata = { title: "Live services check · MarCo" };
+export const metadata: Metadata = { title: "Live services check · MarCo", robots: { index: false, follow: false } };
 export const maxDuration = 60;
 
 function Row({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {

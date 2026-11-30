@@ -1,9 +1,11 @@
-import { ArrowRight, FileSearch, FlaskConical, MessagesSquare, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, FileSearch, FlaskConical, MessagesSquare, ShieldCheck } from "lucide-react";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import { TrackView } from "@/components/marco/track-view";
 import { UrlForm } from "@/components/marco/url-form";
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { FAQ, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import { MockOnly } from "@/components/marco/live-mode";
 
 const STEPS = [
@@ -53,6 +55,36 @@ function FindingPreview() {
       </div>
     </figure>
   );
+}
+
+export const metadata: Metadata = {
+  title: "MarCo: see how AI describes your company",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+/** Organization, SoftwareApplication and FAQPage structured data (escaped for a script tag). */
+function jsonLd(): string {
+  const base = siteUrl();
+  const data = [
+    { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: base, logo: `${base}/brand/marco-mark@2x.png`, description: SITE_DESCRIPTION },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: base,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free snapshot and free account" },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+  ];
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 export default function Home() {
@@ -112,6 +144,26 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <section className="space-y-4" aria-labelledby="faq">
+        <h2 id="faq" className="text-xl font-semibold tracking-tight">
+          Questions founders ask
+        </h2>
+        <div className="divide-y rounded-xl border">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group p-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
+                <h3>{f.q}</h3>
+                <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <p className="mt-3 text-slate-600">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Structured data for search engines and AI assistants. Built from fixed text, never user input. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
 
       <p className="border-t pt-6 text-sm text-slate-500">
         AI services process public website content. Results are samples, and improvements are not guaranteed.

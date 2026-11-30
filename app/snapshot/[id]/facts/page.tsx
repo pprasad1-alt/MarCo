@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { FactReview } from "@/components/marco/fact-review";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Confirm your facts · MarCo" };
+export const metadata: Metadata = { title: "Confirm your facts · MarCo", robots: { index: false, follow: false } };
 
 export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">) {
   const { id } = await props.params;
@@ -30,10 +31,11 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
         </p>
       </header>
       {bundle.audit.questions && (
-        <section className="space-y-3 rounded-xl border p-4 sm:p-5" aria-labelledby="snapshot-questions">
-          <h2 id="snapshot-questions" className="font-semibold text-slate-900">
-            The questions we asked in your snapshot
-          </h2>
+        <details className="group space-y-3 rounded-xl border p-4 sm:p-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+            The questions we asked in your snapshot ({bundle.audit.questions.length})
+            <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
             {bundle.audit.questions.map((q) => (
               <li key={q.promptId}>
@@ -48,7 +50,7 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
             Next, you&apos;ll choose a focus area and see the 5 questions the deep audit will ask, written from the facts
             you confirm here. You can edit them before it runs.
           </p>
-        </section>
+        </details>
       )}
       <FactReview
         brandId={bundle.brand.id}

@@ -38,7 +38,7 @@ export function MetricTile({ label, count, total, explanation, howCalculated, no
           <PopoverPrimitive.Trigger
             onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
             onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-            className="-m-1 rounded-md p-1 text-slate-400 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="-m-1 rounded-md p-1 text-slate-500 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={`How "${label}" is calculated`}
           >
             <Info className="size-4" aria-hidden="true" />

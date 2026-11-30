@@ -48,3 +48,18 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      # Accessibility (axe, WCAG 2.1 A + AA) on the main pages, desktop and phone, in mock mode.
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Accessibility check
+        run: |
+          mkdir -p /tmp/marco-a11y
+          npx next start -p 3000 > /tmp/marco-a11y/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/ > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:3000/ > /dev/null || (cat /tmp/marco-a11y/server.log; exit 1)
+          npm run a11y
+        env:
+          BASE_URL: http://localhost:3000
+          MARCO_DATA_DIR: /tmp/marco-a11y
+          MARCO_ALLOW_MOCK_SIGNIN: "1"
+          NEXT_TELEMETRY_DISABLED: "1"

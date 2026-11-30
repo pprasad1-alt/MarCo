@@ -12,7 +12,7 @@ import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Re-audit · MarCo" };
+export const metadata: Metadata = { title: "Re-audit · MarCo", robots: { index: false, follow: false } };
 
 function describeSettings(settings: Record<string, unknown>): string {
   const entries = Object.entries(settings);

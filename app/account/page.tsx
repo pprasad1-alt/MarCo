@@ -6,9 +6,10 @@ import { DeleteAccountButton, RevokeLinkButton, SignOutButton } from "@/componen
 import { LocalDate } from "@/components/marco/local-date";
 import { currentViewer } from "@/lib/access";
 import { remainingAllowances } from "@/lib/allowances";
+import { companyHistory } from "@/lib/history";
 import { linkStatus } from "@/lib/share";
 import { readStore, storeBackend } from "@/lib/store";
-import { FOCUS_AREA_LABELS, type Allowance } from "@/lib/types";
+import type { Allowance } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Your account · MarCo", robots: { index: false } };
 
@@ -18,7 +19,6 @@ const ALLOWANCE_LABELS: Record<Allowance, string> = {
   reaudits: "Re-audits",
 };
 
-const AUDIT_LABELS = { snapshot: "Free snapshot", deep: "Deep audit", re_audit: "Re-audit" } as const;
 
 export default async function AccountPage() {
   await connection();
@@ -36,12 +36,7 @@ export default async function AccountPage() {
     brandIds.map(async (brandId) => {
       const data = await readStore({ brandId });
       const brand = data.brands.find((b) => b.id === brandId)!;
-      const audits = data.audits
-        .filter((a) => a.brandId === brandId)
-        .map((a) => ({ ...a, status: data.progress.find((p) => p.auditId === a.id)?.status ?? "running" }))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      const actions = data.actions.map((a) => ({ id: a.id, status: a.status, issue: data.issues.find((i) => i.id === a.issueId) }));
-      return { brand, audits, actions };
+      return { brand, history: companyHistory(data, brandId) };
     }),
   );
   const brandName = (id: string) => companies.find((c) => c.brand.id === id)?.brand.name ?? "A company";
@@ -78,7 +73,7 @@ export default async function AccountPage() {
 
       <section className="space-y-3" aria-labelledby="companies">
         <h2 id="companies" className="text-xl font-semibold tracking-tight">
-          Your companies
+          Your companies and history
         </h2>
         {companies.length === 0 ? (
           <div className="space-y-3 rounded-xl border p-6">
@@ -89,45 +84,26 @@ export default async function AccountPage() {
           </div>
         ) : (
           <ul className="space-y-4">
-            {companies.map(({ brand, audits, actions }) => (
+            {companies.map(({ brand, history }) => (
               <li key={brand.id} className="space-y-3 rounded-xl border p-4 sm:p-6">
                 <div>
                   <p className="font-semibold text-slate-900">{brand.name}</p>
                   <p className="text-sm break-all text-slate-500">{brand.url}</p>
                 </div>
-                <ul className="divide-y text-sm">
-                  {audits.map((a) => (
-                    <li key={a.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
-                      <span>
-                        <Link href={a.type === "snapshot" ? `/snapshot/${a.id}/results` : `/audit/${a.id}/report`} className="font-medium text-indigo-600 hover:underline">
-                          {AUDIT_LABELS[a.type]}
-                          {a.focusArea ? `: ${FOCUS_AREA_LABELS[a.focusArea]}` : ""}
-                        </Link>{" "}
-                        <span className="text-slate-500">
-                          · <LocalDate iso={a.createdAt} />
-                        </span>
-                      </span>
-                      <span className="text-slate-600">{a.status === "done" ? "Finished" : a.status === "failed" ? "Stopped (open to retry)" : "In progress"}</span>
+                <ol className="space-y-0 border-l pl-4 text-sm" aria-label={`History for ${brand.name}`}>
+                  {history.map((h, n) => (
+                    <li key={`${h.kind}-${h.href}-${n}`} className="relative py-2">
+                      <span className="absolute top-3.5 -left-[21px] size-2.5 rounded-full border-2 border-white bg-slate-400 ring-1 ring-slate-300" aria-hidden="true" />
+                      <span className="text-slate-500">
+                        <LocalDate iso={h.at} />
+                      </span>{" "}
+                      <Link href={h.href} className="font-medium text-indigo-600 hover:underline">
+                        {h.label}
+                      </Link>
+                      {h.detail && <span className="block text-slate-600">{h.detail}</span>}
                     </li>
                   ))}
-                </ul>
-                {actions.some((a) => a.status !== "Draft") && (
-                  <div className="space-y-1 text-sm">
-                    <p className="font-medium text-slate-700">Corrections</p>
-                    <ul className="space-y-1">
-                      {actions
-                        .filter((a) => a.status !== "Draft")
-                        .map((a) => (
-                          <li key={a.id}>
-                            <Link href={`/action/${a.id}`} className="text-indigo-600 hover:underline">
-                              {a.issue?.observedIssue ?? "Correction"}
-                            </Link>{" "}
-                            <span className="text-slate-500">· {a.status}</span>
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                )}
+                </ol>
               </li>
             ))}
           </ul>

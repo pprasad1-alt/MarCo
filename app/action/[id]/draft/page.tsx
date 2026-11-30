@@ -10,7 +10,7 @@ import { getActionBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Draft editor · MarCo" };
+export const metadata: Metadata = { title: "Draft editor · MarCo", robots: { index: false, follow: false } };
 
 export default async function DraftPage(props: PageProps<"/action/[id]/draft">) {
   const { id } = await props.params;

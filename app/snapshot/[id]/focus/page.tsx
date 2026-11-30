@@ -13,7 +13,7 @@ import { FOCUS_AREAS, type AuditQuestion } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Choose a focus area · MarCo" };
+export const metadata: Metadata = { title: "Choose a focus area · MarCo", robots: { index: false, follow: false } };
 
 export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">) {
   await connection();

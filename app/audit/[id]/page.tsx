@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SnapshotProgress } from "@/components/marco/snapshot-progress";
+import { liveQuestions } from "@/lib/live-progress";
 import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Running your deep audit · MarCo" };
+export const metadata: Metadata = { title: "Running your deep audit · MarCo", robots: { index: false, follow: false } };
 
 export default async function AuditProgressPage(props: PageProps<"/audit/[id]">) {
   const { id } = await props.params;
@@ -33,7 +34,7 @@ export default async function AuditProgressPage(props: PageProps<"/audit/[id]">)
           Each question is asked 3 separate times, with a fresh answer every time. We save progress as we go.
         </p>
       </div>
-      <SnapshotProgress auditType={bundle.audit.type} initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null }} />
+      <SnapshotProgress auditType={bundle.audit.type} initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null, live: liveQuestions(bundle) }} />
     </div>
   );
 }

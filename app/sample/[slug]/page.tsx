@@ -14,7 +14,10 @@ import type { AssistantReport, SideBySideRow } from "@/lib/samples";
 import { ASSISTANTS, ASSISTANT_LABELS } from "@/lib/samples";
 import { FOCUS_AREA_LABELS, type FindingKind } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Sample report · MarCo" };
+export const metadata: Metadata = {
+  title: "Sample report · MarCo",
+  description: "How ChatGPT, Claude and Gemini describe a real B2B SaaS company, side by side, with MarCo's findings for each assistant.",
+};
 
 /** "2026-11-29" -> "29 November 2026" (a calendar date, so no time zone shift). */
 function longDate(iso: string): string {
@@ -73,7 +76,7 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
           <span className="break-all">{sample.company.url}</span>
         </p>
         <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           Each assistant is measured on its own; there is no combined score. Findings are potential unless they rely on
           a fact the company confirmed. A missing mention is a gap, not an error.
         </p>
@@ -246,7 +249,7 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
       </p>
       {notChecked > 0 && (
         <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           Claims in {notChecked} of {report.totalAnswers} answers haven&apos;t been checked against the facts yet, so
           only mentions and visibility gaps are shown for them.
         </p>

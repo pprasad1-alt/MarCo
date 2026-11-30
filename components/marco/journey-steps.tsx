@@ -30,12 +30,12 @@ export function JourneySteps({ current }: { current: JourneyStep }) {
                   "grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium",
                   state === "done" && "border-indigo-600 bg-indigo-600 text-white",
                   state === "current" && "border-indigo-600 text-indigo-700",
-                  state === "todo" && "border-slate-300 text-slate-400",
+                  state === "todo" && "border-slate-300 text-slate-500",
                 )}
               >
                 {state === "done" ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
               </span>
-              <span className={cn(state === "todo" ? "text-slate-400" : state === "current" ? "font-medium text-slate-900" : "text-slate-600")}>
+              <span className={cn(state === "todo" ? "text-slate-500" : state === "current" ? "font-medium text-slate-900" : "text-slate-600")}>
                 {s}
                 {state === "done" && <span className="sr-only"> (done)</span>}
               </span>

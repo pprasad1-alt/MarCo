@@ -21,7 +21,7 @@ import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
 import { EVIDENCE_RULE } from "@/lib/priority";
 
-export const metadata: Metadata = { title: "Corrective action · MarCo" };
+export const metadata: Metadata = { title: "Corrective action · MarCo", robots: { index: false, follow: false } };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
