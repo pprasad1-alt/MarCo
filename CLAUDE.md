@@ -85,6 +85,9 @@ by the customer).
   through `npm run eval` (evals/labeled.json) before it becomes the default, with zero false
   "inaccurate" labels and zero omissions treated as errors. Bump ANALYSIS_PROMPT_VERSION in
   lib/live.ts when the analysis prompt changes; results are kept in evals/results/.
+- Claude Code: never call Gemini with the owner's key (npm run eval, sample:analyse, live checks) without
+  asking first and getting a yes. Say what the calls are for and roughly how many. The key shares the live
+  site's daily limit. Tests, browser checks and a11y use mock data and need no key.
 
 ## Design system
 Brand character: a trusted, plain-spoken expert partner. MarCo should feel like a
