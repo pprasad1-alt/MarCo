@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: limited
-          ? "Too many sign-in emails were sent recently. Please wait a few minutes and try again."
+          ? "Too many sign-in emails were sent recently. Please wait up to an hour before trying again; each new try can restart the wait."
           : "We couldn't send the sign-in email. Check the address and try again.",
       },
       { status: limited ? 429 : 400 },
