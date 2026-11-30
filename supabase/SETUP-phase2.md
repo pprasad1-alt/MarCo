@@ -7,6 +7,7 @@ Do these in order. Steps 1 to 3 take about 5 minutes.
 2. Paste all of `supabase/phase2.sql` and click **Run**. It creates the new tables with row-level
    security and copies your existing data across. The result shows `brands_migrated` (how many
    companies were copied). The old tables are kept as a backup.
+3. Paste all of `supabase/phase3.sql` and click **Run** (feedback on findings).
 
 ## 2. Login settings (Supabase -> Authentication)
 1. **Sign In / Providers -> Email**: enabled (it is by default). Magic links need no password settings.

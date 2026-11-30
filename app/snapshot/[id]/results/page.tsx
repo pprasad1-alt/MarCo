@@ -15,6 +15,7 @@ import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { ShareButton } from "@/components/marco/share-button";
+import { feedbackByFinding } from "@/lib/feedback";
 import { MOCK_FIXTURE } from "@/lib/mock";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
@@ -34,6 +35,9 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
   const { brand, runs } = bundle;
   const reviewed = Boolean(brand.factsReviewedAt);
   const results = buildSnapshotResults(bundle);
+  // "Is this finding right?": for the signed-in owner (or an admin), not on shared samples.
+  const canFeedback = Boolean(guard.viewer.user && (brand.ownerId === guard.viewer.user.id || guard.viewer.admin) && brand.visibility !== "public");
+  const feedbackMap = canFeedback ? await feedbackByFinding(id, guard.viewer.user!.id) : {};
   // Label by the mode that actually produced these answers.
   const isMock = runs.some((r) => r.mode === "MOCK");
 
@@ -108,7 +112,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} />
+              <FindingCard key={f.id} finding={f} feedback={canFeedback ? { auditId: id, initial: feedbackMap[f.id] } : undefined} />
             ))}
           </div>
         ) : (
@@ -119,7 +123,11 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         )}
       </section>
 
-      <AnswersList answers={results.answers} brandName={brand.name} />
+      <AnswersList
+        answers={results.answers}
+        brandName={brand.name}
+        feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
+      />
 
       <section className="space-y-4 rounded-xl border bg-slate-50 p-6">
         <div className="space-y-1">

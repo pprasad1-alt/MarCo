@@ -27,6 +27,7 @@ import type {
   Draft,
   ExtractedPage,
   Fact,
+  FindingFeedback,
   Gap,
   Issue,
   ShareLink,
@@ -95,6 +96,9 @@ export interface StoreBackend {
   getUsage(userId: string): Promise<AccountUsage>;
   /** Deletes every brand (and everything in it), share link and usage record an account owns. */
   deleteUserData(userId: string): Promise<number>;
+  /** Saves (or replaces) one account's feedback on one finding. */
+  saveFeedback(feedback: FindingFeedback): Promise<void>;
+  listFeedback(auditId: string, ownerId: string): Promise<FindingFeedback[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -111,6 +115,7 @@ type FileDoc = StoreData & {
   sampleBrandId?: string | null;
   shareLinks?: ShareLink[];
   usage?: Record<string, AccountUsage>;
+  feedback?: FindingFeedback[];
 };
 
 const ZERO_USAGE: AccountUsage = { deepAudits: 0, drafts: 0, reaudits: 0 };
@@ -237,8 +242,18 @@ const fileBackend: StoreBackend = {
       for (const u of urls) if (!stillUsed.has(u)) delete doc.extractionCache[u];
       doc.shareLinks = (doc.shareLinks ?? []).filter((l) => l.ownerId !== userId && !owned.has(l.brandId));
       if (doc.usage) delete doc.usage[userId];
+      doc.feedback = (doc.feedback ?? []).filter((f) => f.ownerId !== userId);
       return owned.size;
     });
+  },
+  async saveFeedback(feedback) {
+    await this.update({ brandId: feedback.brandId }, (d) => {
+      const doc = d as FileDoc;
+      doc.feedback = [...(doc.feedback ?? []).filter((f) => !(f.ownerId === feedback.ownerId && f.findingId === feedback.findingId)), feedback];
+    });
+  },
+  async listFeedback(auditId, ownerId) {
+    return (((await this.read({ brandId: "" })) as FileDoc).feedback ?? []).filter((f) => f.auditId === auditId && f.ownerId === ownerId);
   },
 };
 

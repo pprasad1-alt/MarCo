@@ -66,6 +66,12 @@ export async function liveAnswer(promptText: string, mode: ModeInfo): Promise<Li
   };
 }
 
+/**
+ * Version of the prompt that reads AI answers (saved with feedback and eval results).
+ * Bump it whenever the analysis prompt changes, and run `npm run eval` before it becomes the default.
+ */
+export const ANALYSIS_PROMPT_VERSION = "2";
+
 const RawAnalysis = z.object({
   claims: z
     .array(z.object({ excerpt: z.string(), factId: z.string().nullable().optional(), relation: z.enum(["supports", "contradicts", "none"]) }))

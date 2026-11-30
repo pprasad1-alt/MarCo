@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronDown, PenLine, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
+import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { feedbackByFinding } from "@/lib/feedback";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
@@ -14,7 +16,9 @@ import { getActionBundle } from "@/lib/store";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
+import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
+import { EVIDENCE_RULE } from "@/lib/priority";
 
 export const metadata: Metadata = { title: "Corrective action · MarCo" };
 
@@ -27,7 +31,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function safeHref(url: string): string | null {
+function safeHref(url: string | null | undefined): string | null {
+  if (!url) return null;
   try {
     const u = new URL(url);
     return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
@@ -66,6 +71,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const fact = factId ? bundle.facts.find((f) => f.id === factId) : undefined;
   const factHref = fact ? safeHref(fact.sourceUrl) : null;
   const isMock = bundle.runs.some((r) => r.mode === "MOCK");
+  const feedbackMap = await feedbackByFinding(issue.auditId, guard.viewer.user?.id);
   const stale = staleIssueIds(bundle).has(issue.id);
 
   const [firstEvidence, ...moreEvidence] = evidence;
@@ -138,6 +144,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
       </section>
 
       <div className="space-y-5 rounded-xl border p-5 sm:p-6">
+        <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedbackMap[issue.id]} />
         <Field label="Evidence">
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
@@ -208,7 +215,9 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
             </div>
             <div className="rounded-lg bg-slate-50 p-3">
               <dt className="text-sm text-slate-500">Evidence strength</dt>
-              <dd className="text-2xl font-semibold">{STRENGTH_LABELS[issue.evidenceStrength]}</dd>
+              <dd className="text-2xl font-semibold">
+                {STRENGTH_LABELS[issue.evidenceStrength]} <EvidenceRuleTip rule={EVIDENCE_RULE} />
+              </dd>
             </div>
           </dl>
         </Field>

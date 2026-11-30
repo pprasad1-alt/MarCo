@@ -111,6 +111,7 @@ describe.skipIf(!PG)("database (Postgres, Supabase roles imitated)", () => {
     psql(`insert into public.marco_index (key, brand_id) values ('sample', '${brand1}')`);
     // Phase 2: creates the tables and migrates the two brands.
     psql(execFileSync("cat", ["supabase/phase2.sql"], { encoding: "utf8" }));
+    psql(execFileSync("cat", ["supabase/phase3.sql"], { encoding: "utf8" }));
   }, 120_000);
 
   afterAll(() => {
@@ -200,10 +201,22 @@ describe.skipIf(!PG)("database (Postgres, Supabase roles imitated)", () => {
     expect(psqlFails(`select public.marco_use('${A}', 'owner_id', 1)`)).toMatch(/unknown allowance/);
   });
 
+  it("finding feedback: owners read only their own; one answer per finding", () => {
+    const row = (id: string, owner: string, brand: string, verdict: string) =>
+      `insert into public.finding_feedback (id, owner_id, brand_id, audit_id, finding_id, finding_type, label, potential, verdict)
+       values ('${id}', '${owner}', '${brand}', 'a', 'claim-1', 'finding', 'inaccurate', false, '${verdict}')`;
+    psql(row("fa", A, brand1, "no"));
+    psql(row("fb", B, brand2, "yes"));
+    expect(psqlFails(row("fa2", A, brand1, "yes"))).toMatch(/duplicate key/);
+    expect(psql(asUser(A, "select string_agg(id, ',') from public.finding_feedback"))).toBe("fa");
+    expect(psqlFails(`begin; set local role anon; select count(*) from public.finding_feedback; commit;`)).toMatch(/permission denied/);
+    expect(psqlFails(asUser(A, `update public.finding_feedback set verdict = 'yes'`))).toMatch(/permission denied/);
+  });
+
   it("deleting an account's data removes everything it owns, and nothing else", () => {
     psql(`insert into public.share_links (id, brand_id, audit_id, owner_id, expires_at) values ('h1', '${brand2}', 'a', '${B}', now() + interval '30 days')`);
     expect(psql(`select public.marco_delete_user_data('${B}')`)).toBe("1");
-    for (const table of ["brands", "facts", "audits", "audit_runs", "claims", "gaps", "audit_progress", "share_links"]) {
+    for (const table of ["brands", "facts", "audits", "audit_runs", "claims", "gaps", "audit_progress", "share_links", "finding_feedback"]) {
       expect(psql(`select count(*) from public.${table} where owner_id = '${B}'`), table).toBe("0");
     }
     expect(Number(psql(`select count(*) from public.audit_runs where owner_id = '${A}'`))).toBeGreaterThan(0);

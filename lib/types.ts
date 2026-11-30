@@ -128,8 +128,10 @@ export const Fact = z.object({
   brandId: Id,
   factType: FactType,
   value: z.string().min(1),
-  /** Page the fact was extracted from. */
-  sourceUrl: HttpUrl,
+  /** Page the fact was extracted from. Null only for a fact the founder added without a source. */
+  sourceUrl: HttpUrl.nullable(),
+  /** Added by the founder on Confirm facts (not read from the website). Never shown on share links. */
+  addedByFounder: z.boolean().optional(),
   /** Only confirmed facts can make a claim "inaccurate". */
   confirmed: z.boolean(),
   version: z.number().int().min(1),
@@ -142,7 +144,7 @@ export const Fact = z.object({
 export type Fact = z.infer<typeof Fact>;
 
 /** Shape Gemini must return when extracting facts (before ids are assigned). */
-export const ExtractedFact = Fact.pick({ factType: true, value: true, sourceUrl: true, topic: true });
+export const ExtractedFact = Fact.pick({ factType: true, value: true, topic: true }).extend({ sourceUrl: HttpUrl });
 export type ExtractedFact = z.infer<typeof ExtractedFact>;
 
 // ---------------------------------------------------------------------------
@@ -300,6 +302,8 @@ export const Claim = z.object({
   matchedFactVersion: z.number().int().min(1).nullable(),
   /** A source verified as supporting/contradicting the claim (separate from raw citations). */
   verifiedSourceUrl: HttpUrl.nullable(),
+  /** The reading said this contradicts a fact, but the numbers match: a person should check it. */
+  needsVerification: z.boolean().optional(),
 });
 export type Claim = z.infer<typeof Claim>;
 
@@ -375,6 +379,10 @@ export const ClaimCheck = z.object({
   factId: Id.nullable(),
   sourceUrl: HttpUrl.nullable(),
   supported: z.boolean(),
+  /** Based on a fact the founder added without a source: needs their explicit confirmation. */
+  needsAcknowledgement: z.boolean().optional(),
+  /** The founder ticked "I confirm this myself (no public source)". */
+  confirmedByYou: z.boolean().optional(),
 });
 export type ClaimCheck = z.infer<typeof ClaimCheck>;
 
@@ -462,3 +470,33 @@ export const AccountUsage = z.object({
 });
 export type AccountUsage = z.infer<typeof AccountUsage>;
 export type Allowance = keyof AccountUsage;
+
+// ---------------------------------------------------------------------------
+// finding_feedback ("Is this finding right? Yes / No")
+// ---------------------------------------------------------------------------
+
+export const FEEDBACK_REASONS = ["wrong_fact", "wrong_label", "not_relevant", "other"] as const;
+export const FeedbackReason = z.enum(FEEDBACK_REASONS);
+export type FeedbackReason = z.infer<typeof FeedbackReason>;
+
+export const FindingFeedback = z.object({
+  id: Id,
+  ownerId: Id,
+  brandId: Id,
+  auditId: Id,
+  /** A claim or gap id (snapshot findings) or an issue id (deep audits). */
+  findingId: Id,
+  findingType: z.enum(["finding", "issue"]),
+  label: FindingKind,
+  potential: z.boolean(),
+  verdict: z.enum(["yes", "no"]),
+  reason: FeedbackReason.nullable(),
+  note: z.string().max(500).nullable(),
+  modelId: z.string().nullable(),
+  promptId: z.string().nullable(),
+  promptVersion: z.number().int().nullable(),
+  /** Which version of the answer-reading prompt produced the evidence. */
+  analysisPromptVersion: z.string().nullable(),
+  createdAt: Timestamp,
+});
+export type FindingFeedback = z.infer<typeof FindingFeedback>;

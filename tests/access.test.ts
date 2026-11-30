@@ -15,6 +15,7 @@ import { POST as backupRoute } from "@/app/api/audits/[id]/backup/route";
 import { POST as deepRoute } from "@/app/api/audits/route";
 import { POST as signInRoute } from "@/app/api/auth/signin/route";
 import { POST as factsRoute } from "@/app/api/brands/[id]/facts/route";
+import { POST as addFactRoute } from "@/app/api/brands/[id]/facts/add/route";
 import { POST as issueRoute } from "@/app/api/issues/[id]/route";
 import { POST as revokeRoute } from "@/app/api/share/revoke/route";
 import { POST as shareRoute } from "@/app/api/share/route";
@@ -123,11 +124,13 @@ describe("accounts and ownership", () => {
       (await issueRoute(req(`/api/issues/${issueId}`, b, { dismissed: true }), ctx(issueId))).status,
       (await shareRoute(req("/api/share", b, { auditId: snapshotId }))).status,
       (await backupRoute(req(`/api/audits/${snapshotId}/backup`, b), ctx(snapshotId))).status,
+      (await addFactRoute(req(`/api/brands/${brandId}/facts/add`, b, { value: "Planted fact", focusArea: "pricing_plans" }), ctx(brandId))).status,
     ];
     expect(statuses).toEqual(Array(statuses.length).fill(403));
     // Nothing changed.
     const after = (await getSnapshotBundle(deepId))!;
     expect(after.facts.every((f) => f.confirmed && !f.rejected)).toBe(true);
+    expect(after.facts.some((f) => f.value === "Planted fact")).toBe(false);
     expect(after.actions.find((a) => a.id === actionId)!.status).toBe("Approved");
     expect(after.drafts.some((d) => d.text === "Hacked.")).toBe(false);
     expect(after.issues.find((i) => i.id === issueId)!.rejectedByUser).toBeFalsy();

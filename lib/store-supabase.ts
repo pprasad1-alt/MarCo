@@ -8,7 +8,7 @@
  * since (a version number), so concurrent saves never overwrite each other.
  */
 import type { StoreBackend, StoreData, StoreKey } from "@/lib/store";
-import type { AccountUsage, Allowance, ShareLink } from "@/lib/types";
+import type { AccountUsage, Allowance, FindingFeedback, ShareLink } from "@/lib/types";
 
 export class StoreError extends Error {}
 
@@ -199,6 +199,60 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
 
     async deleteUserData(userId) {
       return ((await rpc("marco_delete_user_data", { p_user: userId }, "deleting your data")) as number) ?? 0;
+    },
+
+    async saveFeedback(f) {
+      await call(
+        "finding_feedback?on_conflict=owner_id,finding_id",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: f.id,
+            owner_id: f.ownerId,
+            brand_id: f.brandId,
+            audit_id: f.auditId,
+            finding_id: f.findingId,
+            finding_type: f.findingType,
+            label: f.label,
+            potential: f.potential,
+            verdict: f.verdict,
+            reason: f.reason,
+            note: f.note,
+            model_id: f.modelId,
+            prompt_id: f.promptId,
+            prompt_version: f.promptVersion,
+            analysis_prompt_version: f.analysisPromptVersion,
+            created_at: f.createdAt,
+            updated_at: new Date().toISOString(),
+          }),
+        },
+        "saving your feedback",
+      );
+    },
+
+    async listFeedback(auditId, ownerId) {
+      const rows = (await call(
+        `finding_feedback?audit_id=eq.${encodeURIComponent(auditId)}&owner_id=eq.${encodeURIComponent(ownerId)}&select=*`,
+      )) as Record<string, unknown>[];
+      return rows.map((r) => ({
+        id: r.id as string,
+        ownerId: r.owner_id as string,
+        brandId: r.brand_id as string,
+        auditId: r.audit_id as string,
+        findingId: r.finding_id as string,
+        findingType: r.finding_type as FindingFeedback["findingType"],
+        label: r.label as FindingFeedback["label"],
+        potential: r.potential as boolean,
+        verdict: r.verdict as FindingFeedback["verdict"],
+        reason: (r.reason as FindingFeedback["reason"]) ?? null,
+        note: (r.note as string) ?? null,
+        modelId: (r.model_id as string) ?? null,
+        promptId: (r.prompt_id as string) ?? null,
+        promptVersion: (r.prompt_version as number) ?? null,
+        analysisPromptVersion: (r.analysis_prompt_version as string) ?? null,
+        createdAt: new Date(r.created_at as string).toISOString(),
+      }));
     },
   };
 }

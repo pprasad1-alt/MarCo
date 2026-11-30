@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "sample:analyse": "node scripts/analyse-sample.mjs"
+    "sample:analyse": "node scripts/analyse-sample.mjs",
+    "eval": "node scripts/eval.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

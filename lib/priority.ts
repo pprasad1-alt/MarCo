@@ -7,9 +7,31 @@ import type { EvidenceStrength, FindingKind, FocusArea, Issue } from "@/lib/type
 
 export type IssueKind = Exclude<FindingKind, "accurate">;
 
-export function evidenceStrength(occurrences: number): EvidenceStrength {
-  if (occurrences >= 3) return "high";
-  if (occurrences === 2) return "medium";
+export type EvidenceInput = {
+  /** How many runs (answers) showed the issue. */
+  occurrences: number;
+  /** The finding is about a fact (inaccurate, coverage gap, unverifiable claim). Visibility gaps need no fact. */
+  needsFact: boolean;
+  /** That fact was confirmed by the company. */
+  confirmedFact: boolean;
+  /** At least one of the answers listed sources. */
+  cited: boolean;
+  /** The number double check disagreed with the reading. */
+  needsVerification?: boolean;
+};
+
+/** The rule, in words (shown in the evidence tooltip). */
+export const EVIDENCE_RULE =
+  "High: seen in at least 2 runs, and based on a fact you confirmed (or a visibility gap, which needs no fact). " +
+  "Medium: seen in at least 2 runs, or seen once with a confirmed fact and cited sources. " +
+  "Low: everything else, including findings marked \u201cneeds verification\u201d.";
+
+/** Evidence strength from clear rules: repeat runs, a confirmed fact, citations. */
+export function evidenceStrength(e: EvidenceInput): EvidenceStrength {
+  if (e.needsVerification) return "low";
+  const basis = !e.needsFact || e.confirmedFact;
+  if (e.occurrences >= 2 && basis) return "high";
+  if (e.occurrences >= 2 || (e.confirmedFact && e.cited)) return "medium";
   return "low";
 }
 

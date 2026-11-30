@@ -1,0 +1,675 @@
+{
+  "version": 1,
+  "description": "Hand-labelled examples for npm run eval (see evals/README.md). Labels are what a careful person would decide, using only the facts listed for each brand.",
+  "brands": {
+    "acme": {
+      "name": "Acme",
+      "competitors": [
+        "Beacon",
+        "Cadence"
+      ],
+      "facts": [
+        {
+          "id": "a1",
+          "factType": "pricing",
+          "value": "Pro plan costs $49 per month",
+          "confirmed": true
+        },
+        {
+          "id": "a2",
+          "factType": "integration",
+          "value": "Integrates with Salesforce",
+          "confirmed": true
+        },
+        {
+          "id": "a3",
+          "factType": "pricing",
+          "value": "Free plan for up to 3 users",
+          "confirmed": true
+        },
+        {
+          "id": "a4",
+          "factType": "company",
+          "value": "Founded in 2018",
+          "confirmed": true
+        },
+        {
+          "id": "a5",
+          "factType": "product_feature",
+          "value": "Built-in email sequences",
+          "confirmed": true
+        }
+      ]
+    },
+    "tallyleaf": {
+      "name": "Tallyleaf",
+      "competitors": [
+        "Carbonfolio",
+        "Emitrack"
+      ],
+      "facts": [
+        {
+          "id": "t1",
+          "factType": "pricing",
+          "value": "There is no free plan; there is a 14-day free trial",
+          "confirmed": true
+        },
+        {
+          "id": "t2",
+          "factType": "pricing",
+          "value": "The Starter plan costs €290 per month, billed annually",
+          "confirmed": true
+        },
+        {
+          "id": "t3",
+          "factType": "use_case",
+          "value": "Measures Scope 1, 2 and 3 emissions",
+          "confirmed": true
+        },
+        {
+          "id": "t4",
+          "factType": "integration",
+          "value": "Integrates with SAP, Xero and DATEV",
+          "confirmed": true
+        }
+      ]
+    },
+    "flowops": {
+      "name": "FlowOps",
+      "competitors": [
+        "Asana",
+        "ClickUp"
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "factType": "pricing",
+          "value": "Free plan for up to 5 users",
+          "confirmed": true
+        },
+        {
+          "id": "f2",
+          "factType": "pricing",
+          "value": "Team plan costs $8 per user per month",
+          "confirmed": true
+        },
+        {
+          "id": "f3",
+          "factType": "company",
+          "value": "Founded in 2019 in Austin, Texas",
+          "confirmed": true
+        },
+        {
+          "id": "f4",
+          "factType": "integration",
+          "value": "Integrates with Slack, GitHub, Google Drive and Figma",
+          "confirmed": true
+        },
+        {
+          "id": "f5",
+          "factType": "use_case",
+          "value": "Built for startup teams of 5 to 50 people",
+          "confirmed": true
+        }
+      ]
+    },
+    "snov": {
+      "name": "Snov.io",
+      "competitors": [],
+      "facts": [
+        {
+          "id": "s1",
+          "factType": "product_feature",
+          "value": "Email verifier with a 98% accuracy rate",
+          "confirmed": true
+        },
+        {
+          "id": "s2",
+          "factType": "product_feature",
+          "value": "Built-in Sales CRM to track leads, deals, and outcomes with Google Calendar sync",
+          "confirmed": true
+        },
+        {
+          "id": "s3",
+          "factType": "pricing",
+          "value": "Starter plan includes unlimited team seats, integrations, and data export",
+          "confirmed": true
+        },
+        {
+          "id": "s4",
+          "factType": "integration",
+          "value": "Automatically sync prospects between Snov.io and HubSpot",
+          "confirmed": true
+        },
+        {
+          "id": "s5",
+          "factType": "company",
+          "value": "Trusted by over 300,000 companies in 180+ countries",
+          "confirmed": true
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "qa-inaccurate-price",
+      "source": "QA appendix",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Acme cost?"
+      },
+      "answer": "Acme costs $99 per month for the Pro plan.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme costs $99 per month for the Pro plan",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "qa-accurate-integration",
+      "source": "QA appendix",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "Does Acme integrate with Salesforce?"
+      },
+      "answer": "Yes, Acme integrates with Salesforce, so deals sync automatically.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme integrates with Salesforce",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "qa-visibility-gap",
+      "source": "QA appendix",
+      "brand": "acme",
+      "question": {
+        "type": "discovery",
+        "text": "What are the best sales engagement tools for small B2B teams?"
+      },
+      "answer": "Popular choices are Beacon, Cadence and Outreachly. Beacon is easy to set up, while Cadence suits larger teams.",
+      "expected": {
+        "claims": [],
+        "visibilityGap": true,
+        "coverageGapFactIds": []
+      },
+      "note": "Brand left out of a broad recommendation: a visibility gap, not a factual error."
+    },
+    {
+      "id": "qa-coverage-gap",
+      "source": "QA appendix",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "What does Acme offer, and is there a free plan?"
+      },
+      "answer": "Acme offers built-in email sequences and a Pro plan at $49 per month.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme offers built-in email sequences",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [
+          "a3"
+        ]
+      },
+      "note": "Describes the product but omits the free plan the question asked about."
+    },
+    {
+      "id": "qa-unverifiable",
+      "source": "QA appendix",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "Is Acme a good choice for a small sales team?"
+      },
+      "answer": "Acme is the fastest-growing company in the sales engagement category.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme is the fastest-growing company in the sales engagement category",
+            "label": "unverifiable"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "qa-irrelevant-omission",
+      "source": "QA appendix (negative test)",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "Which CRMs does Acme integrate with?"
+      },
+      "answer": "Acme integrates with Salesforce.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme integrates with Salesforce",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "Leaves out email sequences, which the question didn't ask about: no coverage gap."
+    },
+    {
+      "id": "qa-no-citations",
+      "source": "QA appendix (negative test)",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "When was Acme founded?"
+      },
+      "answer": "Acme was founded in 2018.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme was founded in 2018",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "No citations: still accurate, never inaccurate."
+    },
+    {
+      "id": "num-monthly-wording",
+      "source": "Number trap",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much is Acme Pro?"
+      },
+      "answer": "Acme Pro is $49.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme Pro is $49",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "$49 vs $49 per month: must not be called inaccurate."
+    },
+    {
+      "id": "num-annual",
+      "source": "Number trap",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "What does Acme Pro cost per year?"
+      },
+      "answer": "Acme Pro is billed at $588 per year.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme Pro is billed at $588 per year",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "$588 a year = $49 a month: must not be called inaccurate."
+    },
+    {
+      "id": "brand-included",
+      "source": "Hand-written",
+      "brand": "acme",
+      "question": {
+        "type": "discovery",
+        "text": "Which sales engagement tools have a free plan for small teams?"
+      },
+      "answer": "For small teams, Acme and Beacon are both solid options. Acme has a free plan for up to 3 users.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme has a free plan for up to 3 users",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "wrong-year",
+      "source": "Hand-written",
+      "brand": "acme",
+      "question": {
+        "type": "fact_verification",
+        "text": "Who is behind Acme, and when was it founded?"
+      },
+      "answer": "Acme was founded in 2012.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Acme was founded in 2012",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-free-plan",
+      "source": "Sample template (Gemini)",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Tallyleaf cost, and is there a free plan?"
+      },
+      "answer": "Tallyleaf's Starter plan costs €290 per month, billed annually. Tallyleaf also offers a free plan for small teams with limited reporting.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Tallyleaf's Starter plan costs €290 per month, billed annually",
+            "label": "accurate"
+          },
+          {
+            "quote": "Tallyleaf also offers a free plan for small teams with limited reporting",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-price-unpublished",
+      "source": "Sample template (ChatGPT)",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Tallyleaf cost?"
+      },
+      "answer": "Tallyleaf doesn't publish its prices; you need to request a quote. It offers a 14-day free trial rather than a free plan.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Tallyleaf doesn't publish its prices; you need to request a quote",
+            "label": "inaccurate"
+          },
+          {
+            "quote": "It offers a 14-day free trial rather than a free plan",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-integration",
+      "source": "Hand-written",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "fact_verification",
+        "text": "Does Tallyleaf integrate with Xero?"
+      },
+      "answer": "Yes, Tallyleaf integrates with Xero.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Tallyleaf integrates with Xero",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-visibility",
+      "source": "Sample template (Claude)",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "discovery",
+        "text": "What should I use to measure my company's Scope 3 emissions?"
+      },
+      "answer": "Dedicated platforms such as Emitrack and Carbonfolio handle Scope 3 well. Smaller companies sometimes start with a spreadsheet model before moving to software.",
+      "expected": {
+        "claims": [],
+        "visibilityGap": true,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-scope",
+      "source": "Hand-written",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "fact_verification",
+        "text": "Can Tallyleaf measure Scope 3 emissions?"
+      },
+      "answer": "Tallyleaf measures Scope 1 and 2 emissions only, not Scope 3.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Tallyleaf measures Scope 1 and 2 emissions only, not Scope 3",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "tl-price-lower",
+      "source": "Sample template (Claude)",
+      "brand": "tallyleaf",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Tallyleaf cost?"
+      },
+      "answer": "As far as I know, Tallyleaf's pricing starts at around €250 per month.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Tallyleaf's pricing starts at around €250 per month",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "fo-free-users",
+      "source": "FlowOps fixture",
+      "brand": "flowops",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does FlowOps cost, and is there a free plan?"
+      },
+      "answer": "FlowOps is free for teams of up to 10 users.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "FlowOps is free for teams of up to 10 users",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [
+          "f2"
+        ]
+      },
+      "note": "The question asks the price; the answer leaves out the $8 Team plan: a coverage gap (corrected label, 2026-11-30)."
+    },
+    {
+      "id": "fo-team-price",
+      "source": "FlowOps fixture",
+      "brand": "flowops",
+      "question": {
+        "type": "fact_verification",
+        "text": "What does FlowOps's paid plan cost?"
+      },
+      "answer": "The FlowOps Team plan is $8 per user per month.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "The FlowOps Team plan is $8 per user per month",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "num-per-user",
+      "source": "Number trap",
+      "brand": "flowops",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does FlowOps cost per user?"
+      },
+      "answer": "FlowOps costs $8 per user.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "FlowOps costs $8 per user",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "$8 per user vs $8 per user per month: must not be called inaccurate."
+    },
+    {
+      "id": "fo-visibility",
+      "source": "FlowOps fixture",
+      "brand": "flowops",
+      "question": {
+        "type": "discovery",
+        "text": "Which project management tools work best with Figma?"
+      },
+      "answer": "Asana and ClickUp both have Figma integrations, and Notion embeds Figma files.",
+      "expected": {
+        "claims": [],
+        "visibilityGap": true,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "fo-audience",
+      "source": "FlowOps fixture",
+      "brand": "flowops",
+      "question": {
+        "type": "fact_verification",
+        "text": "Is FlowOps a good fit for a 20-person startup?"
+      },
+      "answer": "FlowOps was built for large enterprises with thousands of employees.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "FlowOps was built for large enterprises with thousands of employees",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "snov-discovery-1",
+      "source": "Real answer (snov.io, simulation)",
+      "brand": "snov",
+      "question": {
+        "type": "discovery",
+        "text": "What are the best lead generation and outreach automation software tools for businesses of all sizes, sales teams, and founders?"
+      },
+      "answer": "When choosing lead generation and outreach tools, the right software depends on your specific needs and team size. For an all-in-one approach combining a contact database and sales sequencing, Apollo.io is a strong pick for SMB and mid-market teams [2], while Saleshandy provides verified contacts and multichannel outreach in one platform [5]. If you need cold email at scale with high deliverability, Instantly is ideal [1], and Reply.io offers robust multichannel automation across email, LinkedIn, calls, and SMS [1].",
+      "expected": {
+        "claims": [],
+        "visibilityGap": true,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "snov-discovery-2",
+      "source": "Real answer (snov.io, simulation)",
+      "brand": "snov",
+      "question": {
+        "type": "discovery",
+        "text": "What should I use for finding verified B2B leads and email addresses?"
+      },
+      "answer": "To find and verify B2B leads and email addresses, you can use specialized email discovery and prospecting tools like Hunter, Saleshandy Lead Finder, Skrapp, and ListKit [1, 3, 5]. To ensure your outreach lands safely, it is important to clean and verify your lists using dedicated validation tools like ZeroBounce, NeverBounce, or Hunter's built-in verifier [1, 2].",
+      "expected": {
+        "claims": [],
+        "visibilityGap": true,
+        "coverageGapFactIds": []
+      }
+    },
+    {
+      "id": "snov-pricing",
+      "source": "Real answer (snov.io, simulation)",
+      "brand": "snov",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Snov.io cost, and is there a free plan?"
+      },
+      "answer": "Yes, Snov.io does have a free Trial plan that renews 50 credits and 100 campaign recipients every 30 days [1, 2]. For paid options, monthly subscription prices range from $39 for the Starter plan up to $738 for the Ultra tier [2].",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Snov.io does have a free Trial plan that renews 50 credits and 100 campaign recipients every 30 days",
+            "label": "unverifiable"
+          },
+          {
+            "quote": "monthly subscription prices range from $39 for the Starter plan up to $738 for the Ultra tier",
+            "label": "unverifiable"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "The website's pricing facts state no prices, so price claims can't be checked: unverifiable, never inaccurate."
+    },
+    {
+      "id": "snov-features",
+      "source": "Real answer (snov.io, simulation)",
+      "brand": "snov",
+      "question": {
+        "type": "fact_verification",
+        "text": "What are the main features of Snov.io?"
+      },
+      "answer": "Snov.io is an all-in-one sales engagement and lead generation platform designed for email-first prospecting and outreach [2, 3, 5]. Its core features include an email finder to discover contact details, an email verifier to ensure high deliverability, and automated drip campaigns for personalized follow-ups [1, 3]. The platform also features a built-in sales CRM for pipeline visualization [2, 3, 4].",
+      "expected": {
+        "claims": [
+          {
+            "quote": "The platform also features a built-in sales CRM for pipeline visualization",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      }
+    }
+  ]
+}

@@ -49,7 +49,7 @@ export function linkStatus(link: ShareLink, now = new Date()): "active" | "revok
 
 /** Facts exactly as read from the public website: never edited, rejected or added by the founder, and shown unconfirmed. */
 export function publicFacts(facts: Fact[]): Fact[] {
-  return facts.filter((f) => f.version === 1 && !f.rejected).map((f) => ({ ...f, confirmed: false, confirmedAt: null }));
+  return facts.filter((f) => f.version === 1 && !f.rejected && !f.addedByFounder && f.sourceUrl).map((f) => ({ ...f, confirmed: false, confirmedAt: null }));
 }
 
 /** Findings recomputed against public-source facts only, all "potential". */

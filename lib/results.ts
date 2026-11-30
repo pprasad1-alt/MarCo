@@ -26,6 +26,8 @@ export type Finding = {
   factId?: string | null;
   /** What the website says, when the finding relates to a fact. */
   fact: Pick<Fact, "value" | "sourceUrl"> | null;
+  /** The reading said it contradicts a fact, but the numbers match: a person should check it. */
+  needsVerification?: boolean;
 };
 
 export type AnswerView = { run: AuditRun; prompt: Prompt; findings: Finding[] };
@@ -122,9 +124,14 @@ export function buildSnapshotResults(
               ? "May conflict with your website"
               : kind === "accurate"
                 ? "Matches your website"
-                : "Claim we couldn't check",
+                : c.needsVerification
+                  ? "Needs verification: the numbers match your website"
+                  : "Claim we couldn't check",
           quote: c.answerExcerpt,
-          whyItMatters: whyItMatters(kind, prompt.focusArea, { competitorsNamed, fact }),
+          whyItMatters: c.needsVerification
+            ? "MarCo's reading flagged this as a conflict, but the numbers match your website, so it isn't called inaccurate. Check the wording yourself."
+            : whyItMatters(kind, prompt.focusArea, { competitorsNamed, fact }),
+          ...(c.needsVerification ? { needsVerification: true } : {}),
           fact: fact ? { value: fact.value, sourceUrl: fact.sourceUrl } : null,
           factId: fact?.id ?? null,
         };
@@ -164,7 +171,13 @@ export function buildSnapshotResults(
     f.priority = {
       relevance: buyerRelevance(f.kind, f.focusArea),
       impact: businessImpact(f.kind, f.focusArea),
-      strength: evidenceStrength(occurrences),
+      strength: evidenceStrength({
+        occurrences,
+        needsFact: f.kind !== "visibility_gap",
+        confirmedFact: Boolean(f.factId && factById.get(f.factId)?.confirmed),
+        cited: f.citations.length > 0,
+        needsVerification: f.needsVerification,
+      }),
       occurrences,
     };
   }
