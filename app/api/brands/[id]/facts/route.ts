@@ -4,6 +4,7 @@ import { reopenDraftsForChangedFacts } from "@/lib/actions";
 import { reclassifySnapshots } from "@/lib/audit";
 import { guardRoute } from "@/lib/guard";
 import { updateStore } from "@/lib/store";
+import { track } from "@/lib/events";
 
 /** Saves the customer's fact review: confirm, edit or reject each fact. */
 export async function POST(request: Request, ctx: RouteContext<"/api/brands/[id]/facts">) {
@@ -42,8 +43,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/brands/[id]
     const reopened = reopenDraftsForChangedFacts(data, id, changed);
     // Snapshot findings are re-labelled against the facts as they are now.
     reclassifySnapshots(data, id);
-    return { ok: true as const, reopened: reopened.length };
+    return { ok: true as const, reopened: reopened.length, mode: data.audits.find((a) => a.brandId === id && a.type === "snapshot")?.mode ?? null };
   });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  await track("facts_confirmed", { userId: guard.viewer.user?.id, props: { mode: result.mode } });
   return NextResponse.json({ ok: true, reopenedDrafts: result.reopened });
 }

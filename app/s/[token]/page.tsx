@@ -10,7 +10,9 @@ import { Logo } from "@/components/marco/logo";
 import { SampleNote } from "@/components/marco/sample-note";
 import { Scorecard } from "@/components/marco/scorecard";
 import { Button } from "@/components/ui/button";
+import { SummaryBox } from "@/components/marco/summary-box";
 import { openSharedSnapshot } from "@/lib/share";
+import { buildSummary } from "@/lib/summary";
 
 export const metadata: Metadata = { title: "Shared snapshot · MarCo", robots: { index: false, follow: false } };
 
@@ -58,11 +60,13 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
           <AuditModeNote mode={bundle.audit.mode} brandName={brand.name} />
         )}
         <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
           These findings are potential: they compare AI answers with facts as published on {brand.name}&apos;s own website.
           A missing mention is a gap, not an error.
         </p>
       </header>
+
+      <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: false })} />
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <h2 id="scorecard" className="text-xl font-semibold tracking-tight">

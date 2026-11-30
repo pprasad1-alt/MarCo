@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+/**
+ * npm run a11y: automated accessibility check (axe, WCAG 2.1 A and AA) on MarCo's main
+ * pages, at desktop and phone size. Needs a running MarCo in mock mode with mock sign-in:
+ *   BASE_URL=http://localhost:3000 npm run a11y
+ * It signs in with the mock sign-in, runs a sample snapshot, confirms facts, runs a deep
+ * audit, and checks each page along the way. Exits with an error if anything fails.
+ */
+import { chromium, devices } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
+
+const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+let failures = 0;
+
+async function check(page, label) {
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  // The Next.js dev-tools badge is not part of MarCo.
+  const results = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();
+  if (results.violations.length === 0) {
+    console.log(`PASS ${label}`);
+    return;
+  }
+  failures += results.violations.length;
+  console.log(`FAIL ${label}`);
+  for (const v of results.violations) {
+    console.log(`  - [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length})`);
+    for (const n of v.nodes.slice(0, 3)) console.log(`      ${n.target.join(" ")}  ${(n.failureSummary ?? "").split("\n")[1]?.trim() ?? ""}`);
+  }
+}
+
+async function run(kind) {
+  const browser = await chromium.launch();
+  const context = await browser.newContext(kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const h1 = (text) => page.locator("main h1").filter({ hasText: text }).first().waitFor({ timeout: 90000 });
+  const go = async (path, heading, label) => {
+    await page.goto(BASE + path);
+    await h1(heading);
+    await check(page, `${kind} ${label}`);
+  };
+
+  await go("/", /See how AI represents/, "landing");
+  await go("/pricing", "Pricing", "pricing");
+  await go("/privacy", "Privacy", "privacy");
+  await go("/terms", "Terms", "terms");
+  await go("/sample/template", /How AI assistants describe/, "sample report");
+  await go("/signin", /Sign in/, "sign in");
+
+  // A snapshot, then the signed-in flow.
+  await page.goto(BASE + "/");
+  await page.getByLabel("Your company website").fill("flowops.com");
+  await page.getByRole("button", { name: "Run free snapshot" }).click();
+  await h1(/How AI describes/);
+  await check(page, `${kind} snapshot results`);
+  await page.getByRole("link", { name: /Create a free account/ }).click();
+  await page.getByLabel("Work email").fill(`a11y-${kind}@example.com`);
+  await page.getByRole("button", { name: /Sign in/ }).click();
+  await h1("Confirm your facts");
+  await check(page, `${kind} confirm facts`);
+  await page.getByRole("button", { name: "Confirm all remaining" }).click();
+  await page.getByRole("button", { name: "Save and choose a focus area" }).click();
+  await h1("Choose a focus area");
+  await page.locator("label").filter({ hasText: "Pricing and plans" }).click();
+  await check(page, `${kind} focus area and questions`);
+  await page.getByRole("button", { name: /Run deep audit/ }).click();
+  await h1(/What to fix/);
+  await check(page, `${kind} deep audit report`);
+  await page.getByRole("link", { name: /Open action card/ }).first().click();
+  await h1(/./);
+  await check(page, `${kind} action card`);
+  await go("/account", "Your account", "account");
+  await browser.close();
+}
+
+for (const kind of ["desktop", "phone"]) await run(kind);
+console.log(failures ? `\n${failures} accessibility problem(s) found.` : "\nNo accessibility problems found.");
+process.exitCode = failures ? 1 : 0;

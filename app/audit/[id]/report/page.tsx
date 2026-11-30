@@ -5,6 +5,10 @@ import { ArrowRight, RotateCw, TriangleAlert, ShieldQuestion } from "lucide-reac
 import { AnswersList } from "@/components/marco/answers-list";
 import { ComparisonView } from "@/components/marco/comparison-view";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { PrintButton } from "@/components/marco/print-button";
+import { PrintHeader } from "@/components/marco/print-header";
+import { SummaryBox } from "@/components/marco/summary-box";
+import { buildSummary } from "@/lib/summary";
 import { feedbackByFinding } from "@/lib/feedback";
 import type { FeedbackReason } from "@/lib/types";
 import { FindingBadge } from "@/components/marco/finding-badge";
@@ -29,7 +33,7 @@ import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
 import { EVIDENCE_RULE } from "@/lib/priority";
 
-export const metadata: Metadata = { title: "Deep audit report · MarCo" };
+export const metadata: Metadata = { title: "Deep audit report · MarCo", robots: { index: false, follow: false } };
 
 type IssueView = {
   issue: Issue;
@@ -55,10 +59,10 @@ function IssueCard({
 }) {
   const { issue, action } = view;
   return (
-    <article className="space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
+    <article id={`finding-${issue.id}`} className="scroll-mt-6 space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-slate-400" aria-label={`Priority rank ${rank}`}>
+          <span className="font-mono text-sm text-slate-500" aria-label={`Priority rank ${rank}`}>
             {String(rank).padStart(2, "0")}
           </span>
           <FindingBadge kind={issue.kind} />
@@ -165,6 +169,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
   return (
     <div className="space-y-12">
       <JourneySteps current={isReaudit ? "Re-audit" : "Fix"} />
+      <PrintHeader title={`${isReaudit ? "Re-audit" : "Deep audit"}: ${area} for ${brand.name}`} mode={audit.mode} createdAt={audit.createdAt} isSample={isMock} />
       <header className="space-y-3">
         <p className="text-sm font-medium text-indigo-600">
           {isReaudit ? "Re-audit" : "Deep audit"} · {area}
@@ -181,7 +186,12 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.
         </p>
+        <div className="print:hidden">
+          <PrintButton />
+        </div>
       </header>
+
+      <SummaryBox summary={{ ...buildSummary(results, { assistant: "Gemini", confirmed: true }), startHereId: open[0]?.issue.id ?? null }} />
 
       {comparison && baseline && (
         <ComparisonView comparison={comparison} baselineDate={baseline.audit.createdAt} />

@@ -104,6 +104,8 @@ export const Brand = z.object({
   createdAt: Timestamp,
   /** When the customer finished reviewing facts. Until then, every finding is "potential". */
   factsReviewedAt: Timestamp.nullable().optional(),
+  /** Admin-made prospect report (outreach), with when it was made. */
+  prospectAt: Timestamp.nullable().optional(),
 });
 export type Brand = z.infer<typeof Brand>;
 
@@ -500,3 +502,49 @@ export const FindingFeedback = z.object({
   createdAt: Timestamp,
 });
 export type FindingFeedback = z.infer<typeof FindingFeedback>;
+
+// ---------------------------------------------------------------------------
+// events (funnel) and waitlist
+// ---------------------------------------------------------------------------
+
+export const EVENT_NAMES = [
+  "landing_viewed",
+  "snapshot_started",
+  "snapshot_completed",
+  "share_link_created",
+  "signup",
+  "facts_confirmed",
+  "deep_audit_started",
+  "deep_audit_completed",
+  "action_card_opened",
+  "draft_generated",
+  "draft_approved",
+  "exported",
+  "marked_published",
+  "reaudit_run",
+  "pricing_viewed",
+  "waitlist_joined",
+] as const;
+export const EventName = z.enum(EVENT_NAMES);
+export type EventName = z.infer<typeof EventName>;
+
+/** Event properties: never personal data (no emails, URLs or company names). */
+export const EventProps = z.record(z.string(), z.union([z.string().max(40), z.number(), z.boolean()]));
+export type EventProps = z.infer<typeof EventProps>;
+
+export const MarcoEvent = z.object({
+  name: EventName,
+  userId: Id.nullable(),
+  props: EventProps,
+  createdAt: Timestamp,
+});
+export type MarcoEvent = z.infer<typeof MarcoEvent>;
+
+export const WaitlistEntry = z.object({
+  email: z.string().email().max(254),
+  plan: z.enum(["starter", "growth"]),
+  priceSeen: z.number().int().positive(),
+  userId: Id.nullable(),
+  createdAt: Timestamp,
+});
+export type WaitlistEntry = z.infer<typeof WaitlistEntry>;

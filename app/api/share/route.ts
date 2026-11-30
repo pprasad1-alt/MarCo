@@ -3,6 +3,7 @@ import { z } from "zod";
 import { guardRoute } from "@/lib/guard";
 import { createShareLink } from "@/lib/share";
 import { getSnapshotBundle } from "@/lib/store";
+import { track } from "@/lib/events";
 
 /** "Share this snapshot": creates a 30-day link to a public view. Signed-in owners only. */
 export async function POST(request: Request) {
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   if (!bundle) return NextResponse.json({ error: "We couldn't find that snapshot." }, { status: 404 });
   const result = await createShareLink(bundle, guard.viewer.user.id);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+  await track("share_link_created", { userId: guard.viewer.user.id, props: { mode: bundle.audit.mode ?? null } });
   const url = new URL(`/s/${result.token}`, request.url).toString();
   return NextResponse.json({ url, expiresAt: result.link.expiresAt }, { status: 201 });
 }

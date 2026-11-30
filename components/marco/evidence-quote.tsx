@@ -39,7 +39,7 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, class
   return (
     <figure className={cn("space-y-3", className)}>
       <blockquote className="relative rounded-lg border-l-4 border-slate-300 bg-slate-50 py-3 pr-4 pl-10 text-base text-slate-800">
-        <Quote className="absolute top-3.5 left-3 size-4 text-slate-400" aria-hidden="true" />
+        <Quote className="absolute top-3.5 left-3 size-4 text-slate-500" aria-hidden="true" />
         <p className="break-words whitespace-pre-line">{quote}</p>
       </blockquote>
 

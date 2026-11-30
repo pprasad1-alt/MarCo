@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SnapshotProgress } from "@/components/marco/snapshot-progress";
+import { liveQuestions } from "@/lib/live-progress";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Running your snapshot · MarCo" };
+export const metadata: Metadata = { title: "Running your snapshot · MarCo", robots: { index: false, follow: false } };
 
 export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[id]">) {
   const { id } = await props.params;
@@ -25,7 +26,7 @@ export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[
         <p className="break-all text-sm text-slate-500">{bundle.brand.url}</p>
         <p className="text-slate-600">We ask one question at a time and save progress as we go. This usually takes under a minute.</p>
       </div>
-      <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null }} />
+      <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null, live: liveQuestions(bundle) }} />
     </div>
   );
 }

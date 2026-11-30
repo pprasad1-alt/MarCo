@@ -9,7 +9,7 @@ import { isOwnerCookie, OWNER_COOKIE } from "@/lib/owner";
 import { listBackups } from "@/lib/store";
 import { FOCUS_AREA_LABELS, type FocusArea } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Demo backups · MarCo" };
+export const metadata: Metadata = { title: "Demo backups · MarCo", robots: { index: false, follow: false } };
 
 export default async function BackupsPage() {
   await connection();

@@ -27,7 +27,7 @@ import { FINDING_STYLES } from "@/lib/findings";
 import { MODES, MODE_COPY, getMode } from "@/lib/mode";
 import { ACTION_STATUSES, FINDING_KINDS } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Style guide · MarCo" };
+export const metadata: Metadata = { title: "Style guide · MarCo", robots: { index: false, follow: false } };
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (

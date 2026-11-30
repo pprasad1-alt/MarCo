@@ -67,7 +67,7 @@ export function UrlForm() {
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="h-11 w-full min-w-0 rounded-md sm:flex-1 border border-input bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none aria-invalid:border-red-500"
+          className="h-11 w-full min-w-0 rounded-md sm:flex-1 border border-input bg-white px-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none aria-invalid:border-red-500"
         />
         <Button type="submit" size="lg" className="h-11 px-5" disabled={submitting}>
           {submitting && <Loader2 className="animate-spin" aria-hidden="true" />}

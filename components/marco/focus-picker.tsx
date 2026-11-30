@@ -78,7 +78,7 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
             key={o.area}
             className={cn(
               "flex gap-3 rounded-xl border p-4 sm:p-5",
-              o.available ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed bg-slate-50 text-slate-400",
+              o.available ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed bg-slate-50 text-slate-500",
               selected === o.area && "border-indigo-600 ring-1 ring-indigo-600",
             )}
           >

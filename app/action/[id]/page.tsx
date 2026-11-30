@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronDown, PenLine, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { track } from "@/lib/events";
 import { feedbackByFinding } from "@/lib/feedback";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
@@ -20,7 +21,7 @@ import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
 import { EVIDENCE_RULE } from "@/lib/priority";
 
-export const metadata: Metadata = { title: "Corrective action · MarCo" };
+export const metadata: Metadata = { title: "Corrective action · MarCo", robots: { index: false, follow: false } };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -72,6 +73,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const factHref = fact ? safeHref(fact.sourceUrl) : null;
   const isMock = bundle.runs.some((r) => r.mode === "MOCK");
   const feedbackMap = await feedbackByFinding(issue.auditId, guard.viewer.user?.id);
+  await track("action_card_opened", { userId: guard.viewer.user?.id, props: { mode: bundle.audit.mode ?? null } });
   const stale = staleIssueIds(bundle).has(issue.id);
 
   const [firstEvidence, ...moreEvidence] = evidence;

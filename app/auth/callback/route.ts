@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { BROWSER_TOKEN_COOKIE, claimBrowserBrands, hashToken } from "@/lib/access";
 import { authKind, safeNextPath, supabaseServerClient } from "@/lib/auth";
+import { track } from "@/lib/events";
 import { errorKind, log } from "@/lib/log";
 
 /**
@@ -34,5 +35,7 @@ export async function GET(request: NextRequest) {
   await claimBrowserBrands({ id: data.user.id, email: data.user.email }, token ? hashToken(token) : null).catch((err) =>
     log.error({ event: "claim_failed", route: "auth_callback", kind: errorKind(err), message: (err as Error).message }),
   );
+  // A new account (created in the last 15 minutes) counts as a signup; returning users don't.
+  if (Date.now() - new Date(data.user.created_at).getTime() < 15 * 60_000) await track("signup", { userId: data.user.id });
   return res;
 }

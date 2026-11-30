@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { advanceSnapshot, SnapshotNotFoundError } from "@/lib/audit";
 import { guardAuditStep } from "@/lib/guard";
+import { liveQuestions } from "@/lib/live-progress";
+import { getSnapshotBundle } from "@/lib/store";
 import { errorKind, log } from "@/lib/log";
 
 // Live steps call Gemini and Tavily; allow up to a minute (Vercel limit).
@@ -13,7 +15,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   try {
     const guard = await guardAuditStep(request, id);
     if (!guard.ok) return guard.response;
-    return NextResponse.json(await advanceSnapshot(id));
+    const status = await advanceSnapshot(id);
+    const bundle = await getSnapshotBundle(id).catch(() => null);
+    return NextResponse.json({ ...status, live: bundle ? liveQuestions(bundle) : [] });
   } catch (err) {
     if (err instanceof SnapshotNotFoundError) {
       return NextResponse.json({ error: "We couldn't find that audit. Please start a new one." }, { status: 404 });

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CircleAlert, Loader2, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FACT_TYPE_LABELS } from "@/lib/findings";
+import { FACT_TYPE_FOCUS } from "@/lib/findings";
 import { cn } from "@/lib/utils";
-import type { Fact } from "@/lib/types";
+import { FOCUS_AREAS, FOCUS_AREA_LABELS, type Fact } from "@/lib/types";
 import { AddFactForm } from "@/components/marco/add-fact-form";
 
 type Decision = "confirm" | "reject" | "skip";
@@ -105,6 +105,123 @@ export function FactReview({
     }
   }
 
+  /** Keyboard shortcuts on a focused fact: C confirm, R reject, E edit, J/K (or arrows) next/previous. */
+  function onRowKey(e: React.KeyboardEvent<HTMLLIElement>, r: Row) {
+    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+    const move = (step: number) => {
+      const all = [...document.querySelectorAll<HTMLElement>("[data-fact-row]")];
+      all[all.indexOf(e.currentTarget) + step]?.focus();
+    };
+    const key = e.key.toLowerCase();
+    if (key === "c") update(r.fact.id, { decision: r.decision === "confirm" ? "skip" : "confirm", editing: false });
+    else if (key === "r") update(r.fact.id, { decision: r.decision === "reject" ? "skip" : "reject", editing: false });
+    else if (key === "e") update(r.fact.id, { editing: !r.editing });
+    else if (key === "j" || e.key === "ArrowDown") move(1);
+    else if (key === "k" || e.key === "ArrowUp") move(-1);
+    else return;
+    e.preventDefault();
+  }
+
+  function renderRow(r: Row) {
+
+          const href = safeHref(r.fact.sourceUrl);
+          const inputId = `fact-${r.fact.id}`;
+          return (
+            <li
+              key={r.fact.id}
+              tabIndex={0}
+              data-fact-row
+              onKeyDown={(e) => onRowKey(e, r)}
+              aria-label={`Fact: ${r.value}. ${r.decision === "confirm" ? "Confirmed" : r.decision === "reject" ? "Rejected" : "Not reviewed"}. Press C to confirm, R to reject, E to edit.`}
+              className={cn(
+                "space-y-3 rounded-xl border p-4 outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:p-5",
+                r.decision === "confirm" && "border-green-300 bg-green-50/40",
+                r.decision === "reject" && "border-slate-200 bg-slate-50",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-slate-500">
+                <span className="flex items-center gap-1.5 font-medium">
+                  {r.decision === "confirm" && (
+                    <>
+                      <Check className="size-4 text-green-700" aria-hidden="true" />
+                      <span className="text-green-800">Confirmed</span>
+                    </>
+                  )}
+                  {r.decision === "reject" && (
+                    <>
+                      <X className="size-4 text-slate-600" aria-hidden="true" />
+                      <span className="text-slate-700">Rejected: won&apos;t be used</span>
+                    </>
+                  )}
+                  {r.decision === "skip" && <span className="text-slate-500">Not reviewed</span>}
+                </span>
+              </div>
+
+              {r.editing ? (
+                <div className="space-y-1">
+                  <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
+                    Edit this fact
+                  </label>
+                  <input
+                    id={inputId}
+                    value={r.value}
+                    maxLength={300}
+                    onChange={(e) => update(r.fact.id, { value: e.target.value })}
+                    className="h-10 w-full rounded-md border border-input px-3 text-base focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
+                  />
+                </div>
+              ) : (
+                <p className={cn("text-base text-slate-900", r.decision === "reject" && "text-slate-500 line-through")}>
+                  {r.value}
+                </p>
+              )}
+
+              <p className="text-sm break-all text-slate-500">
+                {r.fact.addedByFounder && !href ? "Added by you · no source (confirmed by you)" : r.fact.addedByFounder ? "Added by you: " : "Found on: "}
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-indigo-600 hover:underline"
+                  >
+                    {href.replace(/^https?:\/\/(www\.)?/, "")}
+                  </a>
+                ) : r.fact.addedByFounder ? null : (
+                  r.fact.sourceUrl
+                )}
+                {r.value !== r.fact.value && <span className="text-slate-500"> · edited</span>}
+              </p>
+
+              <div className="flex flex-wrap gap-2" role="group" aria-label={`Decision for: ${r.value}`}>
+                <Button
+                  size="sm"
+                  variant={r.decision === "confirm" ? "default" : "outline"}
+                  aria-pressed={r.decision === "confirm"}
+                  onClick={() =>
+                    update(r.fact.id, { decision: r.decision === "confirm" ? "skip" : "confirm", editing: false })
+                  }
+                >
+                  <Check aria-hidden="true" /> {r.decision === "confirm" ? "Confirmed" : "Confirm"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => update(r.fact.id, { editing: !r.editing })}>
+                  <Pencil aria-hidden="true" /> {r.editing ? "Done editing" : "Edit"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-pressed={r.decision === "reject"}
+                  onClick={() =>
+                    update(r.fact.id, { decision: r.decision === "reject" ? "skip" : "reject", editing: false })
+                  }
+                >
+                  <X aria-hidden="true" /> {r.decision === "reject" ? "Undo reject" : "Reject"}
+                </Button>
+              </div>
+            </li>
+          );
+  }
+
   const addRow = (fact: Fact) => setRows((rs) => [...rs, { fact, decision: "confirm", value: fact.value, editing: false }]);
 
   if (rows.length === 0) {
@@ -198,103 +315,30 @@ export function FactReview({
         </fieldset>
       )}
 
-      <ul className="space-y-3">
-        {rows.map((r) => {
-          const href = safeHref(r.fact.sourceUrl);
-          const inputId = `fact-${r.fact.id}`;
-          return (
-            <li
-              key={r.fact.id}
-              className={cn(
-                "space-y-3 rounded-xl border p-4 sm:p-5",
-                r.decision === "confirm" && "border-green-300 bg-green-50/40",
-                r.decision === "reject" && "border-slate-200 bg-slate-50",
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
-                <span>{FACT_TYPE_LABELS[r.fact.factType]}</span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  {r.decision === "confirm" && (
-                    <>
-                      <Check className="size-4 text-green-700" aria-hidden="true" />
-                      <span className="text-green-800">Confirmed</span>
-                    </>
-                  )}
-                  {r.decision === "reject" && (
-                    <>
-                      <X className="size-4 text-slate-600" aria-hidden="true" />
-                      <span className="text-slate-700">Rejected: won&apos;t be used</span>
-                    </>
-                  )}
-                  {r.decision === "skip" && <span className="text-slate-500">Not reviewed</span>}
-                </span>
-              </div>
+      <p className="text-sm text-slate-500">
+        Keyboard: Tab to a fact, then <kbd className="rounded border px-1 font-mono text-xs">C</kbd> confirm,{" "}
+        <kbd className="rounded border px-1 font-mono text-xs">R</kbd> reject, <kbd className="rounded border px-1 font-mono text-xs">E</kbd> edit,{" "}
+        <kbd className="rounded border px-1 font-mono text-xs">J</kbd> / <kbd className="rounded border px-1 font-mono text-xs">K</kbd> next or previous.
+      </p>
 
-              {r.editing ? (
-                <div className="space-y-1">
-                  <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
-                    Edit this fact
-                  </label>
-                  <input
-                    id={inputId}
-                    value={r.value}
-                    maxLength={300}
-                    onChange={(e) => update(r.fact.id, { value: e.target.value })}
-                    className="h-10 w-full rounded-md border border-input px-3 text-base focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
-                  />
-                </div>
-              ) : (
-                <p className={cn("text-base text-slate-900", r.decision === "reject" && "text-slate-500 line-through")}>
-                  {r.value}
-                </p>
-              )}
-
-              <p className="text-sm break-all text-slate-500">
-                {r.fact.addedByFounder && !href ? "Added by you · no source (confirmed by you)" : r.fact.addedByFounder ? "Added by you: " : "Found on: "}
-                {href ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="text-indigo-600 hover:underline"
-                  >
-                    {href.replace(/^https?:\/\/(www\.)?/, "")}
-                  </a>
-                ) : r.fact.addedByFounder ? null : (
-                  r.fact.sourceUrl
-                )}
-                {r.value !== r.fact.value && <span className="text-slate-500"> · edited</span>}
-              </p>
-
-              <div className="flex flex-wrap gap-2" role="group" aria-label={`Decision for: ${r.value}`}>
-                <Button
-                  size="sm"
-                  variant={r.decision === "confirm" ? "default" : "outline"}
-                  aria-pressed={r.decision === "confirm"}
-                  onClick={() =>
-                    update(r.fact.id, { decision: r.decision === "confirm" ? "skip" : "confirm", editing: false })
-                  }
-                >
-                  <Check aria-hidden="true" /> {r.decision === "confirm" ? "Confirmed" : "Confirm"}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => update(r.fact.id, { editing: !r.editing })}>
-                  <Pencil aria-hidden="true" /> {r.editing ? "Done editing" : "Edit"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-pressed={r.decision === "reject"}
-                  onClick={() =>
-                    update(r.fact.id, { decision: r.decision === "reject" ? "skip" : "reject", editing: false })
-                  }
-                >
-                  <X aria-hidden="true" /> {r.decision === "reject" ? "Undo reject" : "Reject"}
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {FOCUS_AREAS.map((area) => {
+        const group = rows.filter((r) => FACT_TYPE_FOCUS[r.fact.factType] === area);
+        if (group.length === 0) return null;
+        const confirmedHere = group.filter((r) => r.decision === "confirm").length;
+        return (
+          <section key={area} className="space-y-3" aria-labelledby={`facts-${area}`}>
+            <h3 id={`facts-${area}`} className="flex flex-wrap items-baseline justify-between gap-2 font-semibold text-slate-900">
+              {FOCUS_AREA_LABELS[area]}
+              <span className="text-sm font-normal text-slate-500">
+                <span className="font-mono">{confirmedHere}</span> of <span className="font-mono">{group.length}</span> confirmed
+              </span>
+            </h3>
+            <ul className="space-y-3">
+              {group.map((r) => renderRow(r))}
+            </ul>
+          </section>
+        );
+      })}
 
       <AddFactForm brandId={brandId} onAdded={addRow} />
 

@@ -7,6 +7,7 @@ import { LiveModeBanner } from "@/components/marco/live-mode";
 import { Logo } from "@/components/marco/logo";
 import { UserNav } from "@/components/marco/user-nav";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,8 +20,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MarCo",
-  description: "See how AI represents your brand. Know what to improve.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "MarCo: see how AI describes your company", template: "%s" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME, title: "MarCo: see how AI describes your company", description: SITE_DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image", title: "MarCo: see how AI describes your company", description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -42,6 +47,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <a href="/sample" className="font-medium text-slate-600 hover:text-indigo-600">
                 Sample report
               </a>
+              <Link href="/pricing" className="font-medium text-slate-600 hover:text-indigo-600">
+                Pricing
+              </Link>
               <Suspense fallback={<span className="w-14" aria-hidden="true" />}>
                 <UserNav />
               </Suspense>

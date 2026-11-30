@@ -60,7 +60,7 @@ export function FindingFeedback({
 
   if (saved && !asking) {
     return (
-      <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600", compact && "text-xs")} role="status">
+      <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 print:hidden", compact && "text-xs")} role="status">
         {saved.verdict === "yes" ? (
           <ThumbsUp className="size-4 text-green-700" aria-hidden="true" />
         ) : (
@@ -77,7 +77,7 @@ export function FindingFeedback({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 print:hidden">
       <div className={cn("flex flex-wrap items-center gap-2 text-sm text-slate-600", compact && "text-xs")}>
         <span>Is this finding right?</span>
         <Button size="sm" variant="outline" className={cn(compact && "h-7 px-2")} disabled={busy} onClick={() => send("yes")}>
@@ -88,7 +88,7 @@ export function FindingFeedback({
           <ThumbsDown aria-hidden="true" />
           No
         </Button>
-        {busy && <Loader2 className="size-4 animate-spin text-slate-400" aria-hidden="true" />}
+        {busy && <Loader2 className="size-4 animate-spin text-slate-500" aria-hidden="true" />}
       </div>
       {asking && (
         <fieldset className="space-y-2 rounded-lg border bg-slate-50 p-3 text-sm">
