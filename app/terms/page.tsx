@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Scale } from "lucide-react";
 import { PageBand } from "@/components/marco/page-band";
+import { accountsOn } from "@/lib/accounts";
 
 export const metadata: Metadata = { title: "Terms · MarCo", description: "The plain-language terms for using the MarCo prototype." };
 
@@ -36,7 +37,10 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-slate-900">Free limits</h2>
         <p>
-          Free accounts include 1 deep audit, 1 corrective draft and 1 re-audit, and live snapshots are limited per hour
+          {accountsOn()
+            ? "Free accounts include 1 deep audit, 1 corrective draft and 1 re-audit,"
+            : "Each company gets 1 free deep audit, 1 corrective draft and 1 re-audit,"}{" "}
+          and live snapshots are limited per hour
           and per day so the service stays free. Limits may change while MarCo is a prototype.
         </p>
       </section>
