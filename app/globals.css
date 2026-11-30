@@ -79,6 +79,8 @@
   }
   html {
     color-scheme: light;
+    /* The header stays at the top while scrolling: keep "#finding-…" jumps and focused items below it. */
+    scroll-padding-top: 5rem;
   }
   body {
     @apply bg-background text-foreground font-sans;

@@ -20,8 +20,10 @@ type FindingStyle = {
   surface: string;
   /** Coloured left edge (border colour) for cards and stat tiles. */
   edge: string;
-  /** Small coloured dot shown beside the text label (decoration only). */
+  /** Small coloured dot (decoration only). */
   dot: string;
+  /** The finding's icon colour where the icon stands alone with its text label (overview rows). */
+  iconTone: string;
 };
 
 export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
@@ -34,6 +36,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-emerald-50/70 border-emerald-200",
     edge: "border-l-emerald-500",
     dot: "bg-emerald-500",
+    iconTone: "text-emerald-600",
   },
   inaccurate: {
     label: "Inaccurate",
@@ -44,6 +47,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-rose-50/70 border-rose-200",
     edge: "border-l-rose-500",
     dot: "bg-rose-500",
+    iconTone: "text-rose-600",
   },
   unverifiable: {
     label: "Unverifiable",
@@ -55,6 +59,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-amber-50/70 border-amber-200",
     edge: "border-l-amber-500",
     dot: "bg-amber-500",
+    iconTone: "text-amber-600",
   },
   visibility_gap: {
     label: "Visibility gap",
@@ -65,6 +70,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-blue-50/70 border-blue-200",
     edge: "border-l-blue-500",
     dot: "bg-blue-500",
+    iconTone: "text-blue-600",
   },
   coverage_gap: {
     label: "Coverage gap",
@@ -75,6 +81,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-violet-50/70 border-violet-200",
     edge: "border-l-violet-500",
     dot: "bg-violet-500",
+    iconTone: "text-violet-600",
   },
   brand_confusion: {
     label: "Brand confusion",
@@ -86,6 +93,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
     surface: "bg-orange-50/70 border-orange-200",
     edge: "border-l-orange-500",
     dot: "bg-orange-500",
+    iconTone: "text-orange-600",
   },
 };
 

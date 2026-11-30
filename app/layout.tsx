@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <LiveModeBanner />
         </Suspense>
-        <header className="site-header relative z-10 h-16 border-b border-slate-200 bg-white/95 backdrop-blur on-hero:border-white/10 on-hero:bg-transparent on-hero:backdrop-blur-none">
+        <header className="site-header sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur print:static on-hero:border-white/10 on-hero:bg-slate-950/95">
           <div className="mx-auto flex h-full max-w-[960px] items-center justify-between gap-4 px-4 sm:px-6">
             <Link href="/" aria-label="MarCo home" className="rounded-lg">
               <Logo />
