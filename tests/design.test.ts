@@ -17,6 +17,7 @@ describe("design helpers (display only)", () => {
       expect(s.surface).toMatch(/^bg-\w+-50/);
       expect(s.edge).toMatch(/^border-l-\w+-500$/);
       expect(s.dot).toMatch(/^bg-\w+-500$/);
+      expect(s.iconTone).toMatch(/^text-\w+-600$/);
       expect(s.label.length).toBeGreaterThan(0);
     }
     expect(FINDING_STYLES.inaccurate.surface).toContain("rose-50");

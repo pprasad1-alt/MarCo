@@ -133,11 +133,10 @@ function FindingCell({ cell }: { cell: OverviewRow["cells"][string] }) {
   if (!cell.top) return <span className="text-sm text-slate-500">No findings</span>;
   const style = FINDING_STYLES[cell.top.kind];
   const Icon = style.icon;
-  // A coloured dot plus the icon and text label, so colour is never the only signal.
+  // One coloured icon plus the text label, so colour is never the only signal.
   return (
     <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-800">
-      <span className={cn("size-2.5 shrink-0 rounded-full ring-2 ring-white", style.dot)} aria-hidden="true" />
-      <Icon className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+      <Icon className={cn("size-4 shrink-0", style.iconTone)} aria-hidden="true" />
       {findingLabel(cell.top.kind, cell.top.potential)}
     </span>
   );
@@ -156,9 +155,9 @@ export function OverviewTable({ columns, rows }: { columns: OverviewColumn[]; ro
       </SectionHeading>
 
       {/* Wider screens: a table. */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block print:block">
+      <div className="hidden overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm md:block print:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+          <thead className="sticky top-16 z-10 bg-slate-50 text-slate-600 shadow-[0_1px_0_0_var(--color-slate-200)] print:static">
             <tr>
               <th scope="col" className={columns.length > 1 ? "w-[34%] p-3 font-medium" : "w-[55%] p-3 font-medium"}>
                 Question
