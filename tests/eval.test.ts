@@ -29,6 +29,7 @@ function perfectReading(): Record<string, AnswerAnalysis> {
         return { excerpt: c.quote, factId, relation: c.label === "accurate" ? "supports" : c.label === "inaccurate" ? "contradicts" : "none" };
       }),
       relevantFactIds: ex.expected.coverageGapFactIds.map((id) => `${ex.brand}-${id}`),
+      namesakes: ex.expected.brandConfusion ? [{ name: ex.expected.brandConfusionName!, excerpt: ex.expected.brandConfusionQuote! }] : [],
     };
   }
   return map;
@@ -42,10 +43,12 @@ describe("labelled evaluation set", () => {
     expect([...labels].sort()).toEqual(["accurate", "inaccurate", "unverifiable"]);
     expect(set.examples.some((e) => e.expected.visibilityGap)).toBe(true);
     expect(set.examples.some((e) => e.expected.coverageGapFactIds.length > 0)).toBe(true);
+    expect(set.examples.some((e) => e.expected.brandConfusion)).toBe(true);
     for (const e of set.examples) {
       expect(set.brands[e.brand], e.id).toBeDefined();
       for (const c of e.expected.claims) expect(e.answer, e.id).toContain(c.quote);
       for (const id of e.expected.coverageGapFactIds) expect(set.brands[e.brand].facts.some((f) => f.id === id), e.id).toBe(true);
+      if (e.expected.brandConfusion) expect(e.answer, e.id).toContain(e.expected.brandConfusionQuote);
       if (e.question.type === "discovery") expect(e.question.text.includes(set.brands[e.brand].name), e.id).toBe(false);
     }
   });

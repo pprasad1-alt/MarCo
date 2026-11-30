@@ -86,7 +86,8 @@ describe("admin metrics", () => {
   it("reads the saved eval runs", async () => {
     const runs = await evalHistory();
     expect(runs.length).toBeGreaterThan(0);
-    expect(runs[0]).toMatchObject({ examples: 26, falseInaccurate: 0, omissionsAsErrors: 0 });
+    expect(runs[0]).toMatchObject({ falseInaccurate: 0, omissionsAsErrors: 0 });
+    expect(runs[0].examples).toBeGreaterThanOrEqual(26);
   });
 });
 

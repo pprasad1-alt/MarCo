@@ -1,0 +1,481 @@
+{
+  "_instructions": "Built from tally-data.md by scripts/sample-from-doc.mjs. Edit the document, not this file, then run the script again.",
+  "slug": "tally",
+  "isExample": false,
+  "company": {
+    "name": "Tally",
+    "url": "https://tally.so",
+    "category": "online form builder",
+    "competitors": [
+      "Typeform",
+      "Jotform",
+      "Fillout",
+      "Paperform",
+      "Google Forms"
+    ]
+  },
+  "collectedOn": "2026-11-30",
+  "collectedBy": "Paridhi Prasad",
+  "questions": [
+    {
+      "id": "q1",
+      "text": "What are the best online form builder tools for creators, startups, and growing teams?",
+      "type": "discovery",
+      "focusArea": "product_features"
+    },
+    {
+      "id": "q2",
+      "text": "What should I use for building online forms and surveys without code?",
+      "type": "discovery",
+      "focusArea": "use_cases_customers"
+    },
+    {
+      "id": "q3",
+      "text": "What are the best alternatives to Paperform?",
+      "type": "discovery",
+      "focusArea": "comparisons_alternatives"
+    },
+    {
+      "id": "q4",
+      "text": "How much does Tally cost, and is there a free plan?",
+      "type": "fact_verification",
+      "focusArea": "pricing_plans"
+    },
+    {
+      "id": "q5",
+      "text": "What are the main features of Tally?",
+      "type": "fact_verification",
+      "focusArea": "product_features"
+    }
+  ],
+  "facts": [
+    {
+      "id": "f1",
+      "factType": "pricing",
+      "value": "Free plan: unlimited forms and unlimited submissions, within fair use guidelines",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f2",
+      "factType": "pricing",
+      "value": "Pro: $29/month, or $290/year (about $24/month billed yearly)",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f3",
+      "factType": "pricing",
+      "value": "Business: $89/month, or $890/year (about $74/month billed yearly)",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f4",
+      "factType": "pricing",
+      "value": "Pro adds: remove branding, custom domains, unlimited team members, workspaces and folders, custom CSS, custom email domains, partial submissions, drop-off analytics, unlimited file uploads, 30-day version history",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f5",
+      "factType": "pricing",
+      "value": "Business adds: submission data retention controls, respondent email verification, 90-day version history",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f6",
+      "factType": "product_feature",
+      "value": "Free file uploads are limited to 10 MB",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f7",
+      "factType": "product_feature",
+      "value": "Tally AI (free): generate, edit and fix forms in plain language",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f8",
+      "factType": "product_feature",
+      "value": "Free features include conditional logic, calculations, Stripe payments, e-signatures, hidden fields and API access",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f9",
+      "factType": "integration",
+      "value": "Integrations include Google Sheets, Notion, Airtable, Slack, Zapier, Make, n8n, webhooks, a Claude connector, a ChatGPT plugin and an MCP server",
+      "sourceUrl": "https://tally.so/help/integrations",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f10",
+      "factType": "company",
+      "value": "Founded in 2020 by Marie Martens and Filip Minev in Ghent, Belgium",
+      "sourceUrl": "https://blog.tally.so/6-years-in-6-million-far/",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f11",
+      "factType": "company",
+      "value": "Small, independent, bootstrapped team based in Europe; made and hosted in the EU",
+      "sourceUrl": "https://tally.so/about",
+      "confirmedByCompany": false
+    },
+    {
+      "id": "f12",
+      "factType": "competitor_positioning",
+      "value": "Compares itself with Typeform, Jotform and Google Forms",
+      "sourceUrl": "https://tally.so/features",
+      "confirmedByCompany": false
+    }
+  ],
+  "assistants": {
+    "gemini": {
+      "appName": "Gemini app",
+      "modelShown": "Not recorded",
+      "webSearchOn": true,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "The best online form builder depends on whether you prioritize budget, aesthetics, or deep database integrations.\n\nQuick Comparison\n\nTool | Best For | Standout Strength | Starting Price\nTally | Bootstrapped creators & solo founders | Unlimited forms & responses on the free tier; doc-style editor | Free (Pro from $29/mo)\nFillout | Startups & Notion/Airtable teams | Bidirectional database syncing, 50+ field types, AI builder | Free (Starter from $19/mo)\nTypeform | Brand-focused lead gen & surveys | High-converting, one-question-at-a-time conversational UI | Free (Basic from $28/mo billed annually)\nJotform | Operations-heavy growing teams | 10,000+ templates, built-in e-signatures, payments, and approvals | Free (Bronze from $34/mo billed annually)\nPaperform | Digital product sales & bookings | Landing-page-style design with native checkout and scheduling | Free (Paid from $29/mo)\nGoogle Forms | Internal feedback & rapid validation | Zero cost, zero limits, instant Google Sheets sync | 100% Free\n\nTop Picks by Use Case\n\n- Best Overall Value for Startups: Fillout Fillout bridges the gap between sleek design and heavy technical utility. It supports multi-page flows, Stripe payments, scheduling, and complex conditional logic. Its biggest advantage for modern startups is native, two-way syncing with tools like Notion, Airtable, and HubSpot—allowing you to pre-fill forms with existing database records or update records directly upon submission. [Fabric.so +1]\n- Best Free Option for Creators: Tally Tally works like a Notion document: you type questions directly onto a blank page using slash commands. Unlike competitors that gate basic features behind paywalls, Tally offers unlimited forms, unlimited submissions, conditional logic, and Stripe payments on its free plan. Paid plans are only necessary if you need custom domains, team collaboration, or complete removal of Tally branding. [Zapier]\n- Best for Conversion Rates & Branding: Typeform If your primary goal is customer research, onboarding, or high-value lead capture where brand perception matters, Typeform's conversational layout remains the benchmark. Showing one question at a time reduces friction and improves completion rates. The main drawback is pricing—response caps on lower tiers are strict, making it expensive as volume scales. (Note: If you like Typeform's style on a tighter budget, Youform offers a very similar conversational interface with a much higher free response limit.) [Rework +3]\n- Best for Complex Workflows & Operations: Jotform When a growing team needs more than simple surveys—such as client intake packets, HIPAA-compliant forms, PDF generation, e-signatures, or multi-step approval flows—Jotform is the most comprehensive all-in-one platform. Its interface is busier than Tally or Typeform, but its template library and widget ecosystem handle almost any edge case without custom code. [Rework +1]\n- Best for Selling & Appointments: Paperform Paperform blends a form builder with a landing page editor. Creators and service businesses use it to sell digital downloads, manage event registrations, or book client calls with custom styling, built-in SKU inventory tracking, and direct payment processing.",
+          "sources": [
+            {
+              "title": "Fabric.so +1"
+            },
+            {
+              "title": "Zapier"
+            },
+            {
+              "title": "Rework +3"
+            },
+            {
+              "title": "Rework +1"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "The right no-code form or survey builder depends on what you are collecting, how polished the experience needs to be, and what tools you already use. Most platforms fall into a few clear categories:\n\nTop Picks by Use Case\n\nTool | Best For | Standout Strengths | Pricing Notes\nTally | Generous free tier & doc-style building | Feels like typing in a document; unlimited forms/responses on the free tier with conditional logic. | Free tier available; paid plans start around $29/month.\nGoogle Forms | Fast, free surveys & internal forms | Zero setup friction, syncs straight to Google Sheets, great for quick polls or quizzes. | Free.\nFillout | Complex logic, AI drafting & database sync | Strong AI form generation, rich field types, and smooth connections to tools like Airtable and Notion. | Free plan available; paid plans start around $19/month.\nTypeform | High-completion, conversational surveys | One-question-at-a-time flow that feels friendly and keeps respondents engaged. | Free tier (tight response cap); paid plans start around $39/month.\nJotform | Templates, payments & heavy workflows | Huge template library, payment collection, e-signatures, and specialized compliance options. | Free tier with submission cap; paid plans start around $39/month.\nPaperform | Branded landing-page-style forms & orders | Looks like a custom web page rather than a plain form; good fit for bookings, products, and branding. | Trial/paid plans (typically starting around $19–$29/month depending on tier).\nMicrosoft Forms | Microsoft 365 teams | Easy internal surveys and quizzes with direct sync into Excel. | Free / included with Microsoft 365.\n\nHow to Choose Quickly\n\n- Start with Tally or Google Forms if you want to launch fast without paying upfront—choose Tally if you want a modern document-style editor and generous free limits, or Google Forms if your team already lives in Google Workspace and just needs simple data in a sheet. [Qualaroo]\n- Pick Typeform when respondent drop-off is your main worry and a guided, conversational layout fits your audience.\n- Pick Fillout or Jotform when you need branching logic, calculations, payments, file uploads, or multi-step workflows. [Fomr]\n- Pick Paperform if the form itself acts like a mini landing page or storefront.\n\nIf you share a bit about your specific form—such as whether it is a customer survey, event registration, payment/order form, or internal intake—I can narrow this down to one or two best options and map out the exact fields and logic you need.",
+          "sources": [
+            {
+              "title": "Qualaroo"
+            },
+            {
+              "title": "Fomr"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "The best alternative to Paperform depends on whether you want its document-style editing, visual polish, payment and operational depth, or a generous free tier. [Fomr]\n\n- Tally (Best free & document-style match): Uses a Notion-style block editor where you type directly onto the page to build forms, closely matching Paperform's content-first feel. Its free plan includes unlimited forms, unlimited responses, conditional logic, and Stripe payments. Paid plans start around $29/month for custom branding and team features. [Fomr +2]\n- Fillout (Best for modern workflows & database sync): Combines clean design and AI form generation with native two-way integrations for Notion, Airtable, and Google Sheets. It supports Stripe payments, scheduling, and conditional logic, offering 1,000 responses/month on its free tier and paid plans starting at $15–$19/month. [Formbricks +1]\n- Typeform (Best for conversational, lead-gen forms): Presents one question at a time with polished typography and media embedding to maximize completion rates on marketing and lead-capture forms. It lacks Paperform's depth for complex order forms and bookings, and paid plans start around $39/month. [Formbricks +1]\n- Jotform (Best for heavy operations, PDFs & e-signatures): Offers thousands of templates, dozens of payment gateways, automated PDF generation, and built-in e-signatures. Its interface is less design-forward than Paperform, with a free tier (100 submissions/month) and paid plans starting at $34–$39/month. [Fomr]\n- Fomr (Best for visual design control on a budget): Focuses on deep visual customization and styling controls without requiring a paid subscription, offering unlimited responses on its free tier. However, it lacks native payment processing. [Fomr]\n- Formbricks (Best for ongoing product & user feedback): An open-source experience management suite designed for continuous website, email, and in-app micro-surveys with drop-off analytics. Offers a free tier (100 responses/month) and a free self-hosted edition with unlimited responses. [Formbricks +1]\n\nPlatform | Best For | Free Plan | Starting Paid Price\nTally | Doc-style editor & unlimited free use | Unlimited forms & responses | ~$29/mo\nFillout | Notion/Airtable sync & versatility | 1,000 responses/mo | ~$15–$19/mo\nTypeform | One-question-at-a-time lead gen | 10 responses/mo | ~$39/mo\nJotform | Payments, e-signatures & PDFs | 100 submissions/mo | ~$34–$39/mo\nFomr | Free visual & layout customization | Unlimited responses | Free / Custom\nFormbricks | In-app surveys & self-hosting | 100/mo (or unlimited self-hosted) | ~$59/mo (billed annually)",
+          "sources": [
+            {
+              "title": "Fomr (several)"
+            },
+            {
+              "title": "Formbricks +1"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "Yes, Tally offers a generous Free plan alongside two paid tiers (Pro and Business). [splitforms]\n\nPlan | Monthly Billing | Annual Billing | Key Features Included\nFree | $0 / month | $0 / year | Unlimited forms and submissions (within fair use guidelines), payment collection, e-signatures, conditional logic, calculations, file uploads (up to 10 MB per file), and core integrations (Google Sheets, Notion, Airtable, Zapier, Make, webhooks).\nPro | $29 / month | $290 / year (~$24/mo) | Everything in Free, plus removal of Tally branding, custom domains, unlimited team members in shared workspaces, partial submissions, custom CSS, unlimited file upload sizes, custom respondent email notifications, and drop-off analytics.\nBusiness | $89 / month | $890 / year (~$74/mo) | Everything in Pro, plus advanced privacy/compliance features including automatic submission data retention controls, respondent email verification, and 90-day form version history.\n\nKey Takeaways on Tally's Pricing\n\n- No Submission Caps on Free: Unlike most form builders that lock responses behind a paywall, Tally's free plan gives you unlimited forms and responses as long as you stay within their fair-use guidelines (which apply to unusually high, sustained enterprise-level traffic such as ~50,000+ submissions per month).\n- Flat Team Pricing: Paid plans do not charge per seat—upgrading to Pro covers unlimited team members collaborating in shared workspaces.\n- When to Upgrade: Most individuals and small projects can run entirely on the Free plan. You only need to upgrade to Pro if you want to white-label your forms (remove Tally branding and use a custom domain), collaborate with a team, or capture incomplete responses.",
+          "sources": [
+            {
+              "title": "splitforms"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "\"Tally\" most commonly refers to TallyPrime (the business accounting and ERP software) or Tally.so (the online form builder).\n\n1. TallyPrime (Accounting & Business Management Software)\n\nTallyPrime is a Windows-first, keyboard-driven accounting and inventory management platform widely used by small and medium businesses (particularly in India and the Middle East). [Mith.tech]\n\n- Accounting & Financial Management: Manages general ledgers, accounts payable/receivable, multi-currency transactions, and cost/profit center budgets. It supports fast, keyboard-centric voucher entry. [Software Connect]\n- Invoicing & Billing: Generates customizable invoices with multiple price levels, logos, and billing formats, plus direct sharing via WhatsApp. [Software Connect]\n- Inventory & Manufacturing: Tracks unlimited stock items across multiple warehouses (godowns), batches, and expiry dates. Includes reorder-level alerts, multiple stock valuation methods, and basic Bill of Materials tracking. [Software Connect]\n- Tax & Statutory Compliance: Automates Indian GST compliance, including direct e-invoice generation, e-way bills, GSTR-2B reconciliation, and TDS/TCS tracking. [Tally Solutions]\n- Banking & Cash Flow: Handles bank reconciliation, check printing, post-dated check tracking, and digital payment links. [Software Connect]\n- Reporting & Remote Access: Provides over 400 customizable business reports (balance sheets, P&L, cash flow) that can be viewed remotely via any web browser, alongside built-in encrypted cloud backups via TallyDrive. [Software Connect]\n- Security & Audit Trail: Includes TallyVault data encryption, role-based user access, and a mandatory Edit Log to track all ledger modifications. [Elite Tech Corp]\n\n2. Tally (Tally.so Online Form Builder)\n\nTally is a web-based form builder designed around a minimalist, document-style interface. [DodoForm]\n\n- Notion-Style Block Editor: Lets you build forms simply by typing on a blank page and using / commands to insert text fields, multiple-choice blocks, file uploads, and ratings—no drag-and-drop complexity required. [DodoForm]\n- Generous Free Tier: Offers unlimited forms and unlimited responses on its free plan, including basic conditional logic and custom thank-you pages. [DodoForm]\n- Conditional Logic & Calculations: Supports jump logic (showing or hiding questions based on previous answers), hidden fields for tracking UTM parameters, and dynamic calculators for quizzes or price quotes.\n- Payments & E-Signatures: Collects online payments directly inside forms via Stripe integration and captures digital signatures.\n- Integrations & Embedding: Connects natively with Notion, Google Sheets, Airtable, Slack, Zapier, and Make, and embeds cleanly into websites or Notion pages.\n\nWhich Tally are you working with? I can dive deeper into:",
+          "sources": [
+            {
+              "title": "Mith.tech"
+            },
+            {
+              "title": "Software Connect (5)"
+            },
+            {
+              "title": "Tally Solutions"
+            },
+            {
+              "title": "Elite Tech Corp"
+            },
+            {
+              "title": "DodoForm (3)"
+            }
+          ],
+          "screenshot": null
+        }
+      ]
+    },
+    "chatgpt": {
+      "appName": "ChatGPT app",
+      "modelShown": "Not recorded",
+      "webSearchOn": true,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "Best online form builder tools for creators, startups, and growing teams\n\nThe best online form builder depends on what you're trying to accomplish: collecting leads, running surveys, accepting registrations, conducting customer research, or building sophisticated workflows.\n\nFor creators, startups, and growing teams, I'd prioritize five things:\n\n- Ease of use: Build professional forms without coding.\n- Customization: Match your brand, design, and customer experience.\n- Integrations: Connect forms to CRMs, email platforms, spreadsheets, and automation tools.\n- Automation: Reduce manual data entry and follow-up.\n- Scalability: Support more responses, collaborators, and complex workflows as you grow.\n\nTop 8 online form builders compared\n\nThese are the platforms I'd shortlist based on their features, usability, integrations, pricing, and suitability for different stages of business growth.\n\n1. Tally (Best overall value). A clean, Notion-like form builder that's particularly attractive for independent creators, founders, and lean teams.\n\n- Unlimited forms and submissions on its free plan, subject to fair use.\n- Conditional logic, file uploads, payments, and integrations.\n- Pro adds branding removal, custom domains, and team features.\n\nPricing: Free; Pro around $24/month billed annually. Website: Tally\n\n2. Typeform (Best user experience). Excellent for creators, marketing teams, and startups that want forms to feel like engaging conversations.\n\n- One-question-at-a-time experience.\n- Beautiful templates and customization.\n- Strong lead-generation and survey capabilities.\n- Integrations with popular marketing tools.\n\nPricing: Free limited plan; paid plans from approximately $28/month annually. Website: Typeform\n\n3. Fillout (Best for growing teams). A powerful choice for startups that need forms connected to their existing business systems.\n\n- Connects with Airtable, Notion, Google Sheets, and other platforms.\n- Advanced conditional logic.\n- Payment collection and workflow capabilities.\n- AI-assisted form creation.\n- Generous free plan and team collaboration options.\n\nPricing: Free; paid plans from approximately $15–$19/month annually. Website: Fillout\n\n4. Jotform (Best all-in-one functionality). Great for businesses with more complex data collection requirements.\n\n- Thousands of ready-made templates.\n- Payment processing and e-signatures.\n- Approval workflows.\n- File uploads and document generation.\n- Extensive integrations.\n\nPricing: Free limited plan; paid plans from approximately $34/month annually. Website: Jotform\n\n5. Paperform (Best for design and branding). Ideal for creators and businesses that want forms to look like polished landing pages.\n\n- Rich media and branded layouts.\n- Product and order forms.\n- Payments and bookings.\n- Customization and integrations.\n\nPricing: Limited free option; paid plans vary, with entry-level paid pricing around $29–$49/month depending on billing and plan. Website: Paperform\n\n6. Google Forms (Best free and simple option). A reliable choice for quick surveys, registrations, feedback, and internal team forms.\n\n- Free with a Google account.\n- Automatic Google Sheets integration.\n- Simple collaboration.\n- Easy sharing and response collection.\n\nPricing: Free for personal use; Workspace features depend on subscription. Website: Google Forms\n\n7. Zoho Forms (Best for business workflows). Particularly useful for companies already using Zoho's business ecosystem.\n\n- Automated approval processes.\n- Conditional fields and notifications.\n- CRM and business application integrations.\n- Submission reporting.\n\nPricing: Free plan; paid entry-level plans around $12/month. Website: Zoho Forms\n\n8. Microsoft Forms (Best for Microsoft-based teams). A straightforward tool for internal surveys, employee feedback, and team questionnaires.\n\n- Simple form creation.\n- Excel integration.\n- Collaboration within Microsoft 365.\n- Quizzes and surveys.\n\nPricing: Available free with a Microsoft account, with additional capabilities through eligible Microsoft 365 plans. Website: Microsoft Forms\n\nThese selections reflect the 2026 comparisons from Zapier and other form-builder reviews. [Zapier+2]\n\nQuick comparison table\n\nPlatform | Best suited for | Free plan\nTally | Creators and startups | Yes\nTypeform | Marketing and lead generation | Yes, limited\nFillout | Growing teams and integrations | Yes\nJotform | Complex business forms | Yes, limited\nPaperform | Branded customer experiences | Yes, limited\nGoogle Forms | Basic data collection | Yes\nZoho Forms | Business automation | Yes, limited\nMicrosoft Forms | Internal team surveys | Yes\n\nPricing and free-plan limits are indicative, not guaranteed quotes. Vendors change their plans and response limits, so verify before purchasing.\n\nWhich tool should you choose?\n\nFor independent creators: Start with Tally or Typeform. Tally is excellent for affordability; Typeform is better when the customer-facing experience is a priority.\n\nFor early-stage startups: Choose Tally or Fillout. Both offer useful functionality without requiring a large software budget.\n\nFor growing businesses: Choose Fillout or Jotform. They offer more advanced integrations, data collection, and workflow capabilities.\n\nFor marketing and sales teams: Choose Typeform or Paperform. Both are strong options for polished lead-generation and conversion experiences.\n\nFor enterprise operations: Consider Jotform or Zoho Forms, depending on your approval, compliance, and automation requirements.\n\nMy final recommendation\n\nIf I were narrowing this down to three platforms for creators, startups, and growing teams, I'd choose:\n\n1. Tally – Best combination of affordability, simplicity, and functionality.\n2. Fillout – Best for integrations, advanced workflows, and team growth.\n3. Typeform – Best for polished forms and customer engagement.\n\nFor further reading: Zapier's 2026 form builder comparison and Toolradar's 2026 team-focused comparison.\n\nWhat matters most for your use case? The best choice changes significantly depending on the type of product you're building.",
+          "sources": [
+            {
+              "title": "Zapier +2"
+            },
+            {
+              "title": "Toolradar"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "If you want to build online forms and surveys without writing code, I'd recommend starting with Tally, Jotform, or Typeform. They cover most needs, from simple questionnaires to professional customer surveys, registrations, and payment forms.\n\nHere are the best options for 2026, ranked by use case.\n\nBest no-code form and survey builders\n\n1. Tally (Best overall free option)\n\n- Very easy drag-and-type editor.\n- Conditional logic and form customization.\n- Unlimited forms and submissions on its free plan, subject to fair use.\n- Good for surveys, registrations, and feedback.\n\nWebsite: Tally\n\n2. Jotform (Best all-purpose platform)\n\n- Thousands of templates.\n- File uploads, signatures, payments.\n- Advanced conditional logic and workflows.\n- Useful for business processes and applications.\n\nWebsite: Jotform\n\n3. Typeform (Best design and user experience)\n\n- Beautiful, interactive forms.\n- One-question-at-a-time experience.\n- Great for customer feedback and lead generation.\n- Strong branding options.\n\nWebsite: Typeform\n\n4. Fillout (Best for integrations)\n\n- AI-assisted form creation.\n- Connects with Airtable and other tools.\n- Advanced logic and payment capabilities.\n- Good for database-driven workflows.\n\nWebsite: Fillout\n\n5. Google Forms (Best for simplicity)\n\n- Free and beginner-friendly.\n- Automatic charts and response summaries.\n- Google Sheets integration.\n- Great for basic surveys and quizzes.\n\nWebsite: Google Forms\n\n6. SurveyMonkey (Best for research surveys)\n\n- Survey templates and question banks.\n- Survey analytics and reporting.\n- Useful for customer and market research.\n- More specialized survey capabilities.\n\nWebsite: SurveyMonkey\n\nThese recommendations reflect current 2026 comparisons of features, pricing, and usability. [Zapier+2]\n\nQuick comparison\n\nPlatform | Free option | Ease of use | Best feature\nTally | Yes | Very easy | Free forms\nJotform | Yes | Easy | Templates & workflows\nTypeform | Yes, limited | Very easy | Interactive surveys\nFillout | Yes | Easy | Integrations\nGoogle Forms | Yes | Very easy | Simple surveys\nSurveyMonkey | Yes, limited | Easy | Survey analytics\n\nMy recommendation\n\n- For personal projects or small businesses: Tally.\n- For professional business forms: Jotform.\n- For attractive customer-facing surveys: Typeform.\n- For research and data analysis: SurveyMonkey.\n- For completely free basic surveys: Google Forms.\n\nWhat are you planning to build? I can narrow this down to the best platform based on your actual needs.",
+          "sources": [
+            {
+              "title": "Tally",
+              "url": "https://tally.so/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Jotform",
+              "url": "https://www.jotform.com/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Typeform",
+              "url": "https://www.typeform.com/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Fillout",
+              "url": "https://www.fillout.com/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Google Forms",
+              "url": "https://forms.google.com/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "SurveyMonkey",
+              "url": "https://www.surveymonkey.com/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Zapier +2"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "The best alternatives to Paperform in 2026 are Tally, Typeform, Jotform, Fillout, and Cognito Forms. The right choice depends on whether you're prioritizing pricing, design, advanced form logic, payments, or integrations.\n\nHere are my top recommendations, ranked by use case rather than popularity.\n\nBest Paperform alternatives\n\n1. Tally (Best overall free alternative)\n\n- Clean, minimalist form builder.\n- Unlimited forms and submissions on its free plan (fair-use policy).\n- Conditional logic, file uploads, and Stripe payments.\n- Document-like editing experience.\n\nBest for: Startups, small businesses, lead generation, and budget-conscious users. Website: tally.so\n\n2. Typeform (Best for user experience)\n\n- Beautiful, conversational forms.\n- One-question-at-a-time experience.\n- Strong branding and customization.\n- Conditional logic and integrations.\n\nBest for: Customer surveys, interactive quizzes, and high-conversion lead forms. Website: typeform.com\n\n3. Jotform (Best for advanced features)\n\n- Huge library of templates.\n- Extensive form fields and widgets.\n- Payment processing and approvals.\n- PDF generation, signatures, and automation.\n\nBest for: Businesses with complex forms, registrations, orders, and workflows. Website: jotform.com\n\n4. Fillout (Best for integrations)\n\n- Excellent Airtable and Notion integrations.\n- Advanced conditional logic.\n- Calculations and payment forms.\n- Flexible form customization.\n\nBest for: Teams using Airtable, Notion, and connected business workflows. Website: fillout.com\n\n5. Cognito Forms (Best for calculations and workflows)\n\n- Powerful calculation and formula engine.\n- Conditional logic and approval workflows.\n- Payment processing.\n- Document generation.\n\nBest for: Quote calculators, applications, registrations, and complex data collection. Website: cognitoforms.com\n\n6. Formstack (Best for enterprise workflows)\n\n- Advanced data collection.\n- Document automation and e-signatures.\n- Salesforce integration.\n- Enterprise compliance options.\n\nBest for: Larger organizations and regulated business processes. Website: formstack.com\n\nSide-by-side comparison\n\nPlatform | Free plan | Biggest strength | Overall fit\nTally | Yes | Free forms and simplicity | Excellent\nTypeform | Yes, limited | Design and UX | Excellent\nJotform | Yes, limited | Features and templates | Excellent\nFillout | Yes | Integrations | Excellent\nCognito Forms | Yes, limited | Calculations | Very good\nFormstack | Trial | Enterprise workflows | Specialized\n\nOther options worth considering:\n\n- Google Forms — best for basic, free surveys and internal forms. Website.\n- Zoho Forms — good for businesses already using Zoho CRM and its ecosystem. Website.\n- Gravity Forms — excellent for WordPress websites. Website.\n\nSources: [Greta.sh+3]\n\nMy final recommendation\n\nIf I were narrowing the list down to three:\n\n1. Tally — if you want an affordable, easy-to-use Paperform replacement.\n2. Fillout — if you want powerful forms connected to your business systems.\n3. Jotform — if you want the broadest range of features and functionality.\n\nOne question that would help me narrow it down: What are you primarily using Paperform for?",
+          "sources": [
+            {
+              "title": "tally.so",
+              "url": "https://tally.so?utm_source=chatgpt.com"
+            },
+            {
+              "title": "typeform.com",
+              "url": "https://www.typeform.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "jotform.com",
+              "url": "https://www.jotform.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "fillout.com",
+              "url": "https://fillout.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "cognitoforms.com",
+              "url": "https://www.cognitoforms.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "formstack.com",
+              "url": "https://www.formstack.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Website",
+              "url": "https://forms.google.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Website",
+              "url": "https://www.zoho.com/forms/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Website",
+              "url": "https://www.gravityforms.com?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Greta.sh +3"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "Yes! Tally has a genuinely free plan, and it's surprisingly generous.\n\nAs of November 2026, here's the pricing:\n\nTally pricing\n\nFree (Best for most users): $0/month\n\n- Unlimited forms\n- Unlimited submissions (fair-use policy applies)\n- Conditional logic and calculations\n- File uploads (10 MB per file)\n- Payment collection\n- Electronic signatures\n- Google Sheets, Notion and Airtable integrations\n- Custom thank-you pages\n\nPro: $24/month. Billed annually; $29/month if billed monthly\n\n- Remove Tally branding\n- Custom domains\n- Team collaboration\n- Partial submissions\n- Custom CSS\n- Advanced customization\n- Enhanced analytics\n\nBusiness: $74/month. Billed annually; $89/month if billed monthly\n\n- Everything in Pro\n- Data retention controls\n- Email verification\n- Extended version history\n\nSource: Tally's official pricing page and plan comparison.\n\nIs the free plan worth it?\n\nAbsolutely. You can build professional-looking forms, surveys, questionnaires, registration forms and feedback forms without paying anything.\n\nYou don't need Pro just to:\n\n- Create unlimited forms.\n- Collect unlimited responses.\n- Use conditional questions.\n- Accept payments.\n- Upload files.\n- Integrate with other tools.\n\nThe main reasons to upgrade are removing Tally branding, using your own domain, and accessing advanced team and analytics features.\n\nMy recommendation: Start with the free plan. You may never need to upgrade.\n\nYou can get started here: Tally – Create free forms.",
+          "sources": [
+            {
+              "title": "pricing page",
+              "url": "https://tally.so/pricing?utm_source=chatgpt.com"
+            },
+            {
+              "title": "plan comparison",
+              "url": "https://tally.so/help/plans-and-pricing?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Tally – Create free forms",
+              "url": "https://tally.so/?utm_source=chatgpt.com"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "Tally (Tally.so) is a no-code online form builder that lets individuals and businesses create forms, surveys, quizzes, registrations, and data-collection workflows without programming.\n\nIts biggest selling point is that it combines a simple, document-like editor with powerful features, while offering unlimited forms and submissions on its free plan (subject to fair-use guidelines).\n\nMain features of Tally\n\n1. No-code form builder. Create forms by typing questions into an editor that works similarly to Notion or a text document. No coding required.\n\n2. Conditional logic. Show or hide questions, skip pages, and customize the form based on respondents' answers.\n\n3. Payments and file uploads. Accept payments through Stripe, collect documents, images, videos, and other uploaded files.\n\n4. Design customization. Customize colors, fonts, logos, cover images, layouts, buttons, and form appearance. Advanced options include custom CSS.\n\n5. Integrations and automation. Connect forms to Google Sheets, Notion, Airtable, Slack, Zapier, Make, webhooks, and other applications.\n\n6. Submission management and analytics. Collect responses, review form insights, export submissions as PDFs, and receive email notifications.\n\n7. Multi-page forms and personalization. Build multi-step forms, add progress bars, pre-fill fields, personalize questions using previous answers, and create custom thank-you pages.\n\n8. AI-powered form creation. Use Tally AI to generate, edit, and troubleshoot forms using natural-language instructions.\n\n[Tally+3]\n\nPricing and plans\n\nFeature | Free | Paid\nForms | Unlimited | Unlimited\nSubmissions | Unlimited* | Unlimited\nConditional logic | Yes | Yes\nPayments | Yes | Yes\nFile uploads | Yes | Expanded limits\nRemove Tally branding | No | Yes\nCustom domains | No | Yes\nAdvanced analytics | Limited | More options\n\n*Subject to fair-use guidelines. Paid-plan features depend on the subscription tier.\n\nSource: Tally pricing.\n\nWhat can you use Tally for? Some practical examples:\n\n- Education: Student registrations, quizzes, feedback surveys.\n- Business: Customer feedback, lead generation, client onboarding.\n- Marketing: Newsletter signups, campaign surveys, landing-page forms.\n- Human resources: Job applications and employee surveys.\n- E-commerce: Order forms, payment collection, customer inquiries.\n- Events: Registrations, RSVPs, and attendance forms.\n\nWhy is Tally popular? Three major advantages stand out:\n\n1. Affordable: Unlimited forms and submissions on the free plan.\n2. Easy to use: A document-like editor makes form creation accessible.\n3. Flexible: Conditional logic, calculations, integrations, and payments make it useful beyond basic surveys.\n\nOfficial website: Tally.so\n\nMy takeaway: Tally is particularly useful if you want to build professional-looking forms and automate data collection without investing in complex form-building software.",
+          "sources": [
+            {
+              "title": "Tally pricing",
+              "url": "https://tally.so/pricing?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Tally.so",
+              "url": "https://tally.so/?utm_source=chatgpt.com"
+            },
+            {
+              "title": "Tally +3"
+            }
+          ],
+          "screenshot": null
+        }
+      ]
+    },
+    "claude": {
+      "appName": "Claude app",
+      "modelShown": "Claude Sonnet 5.5",
+      "webSearchOn": true,
+      "answers": [
+        {
+          "questionId": "q1",
+          "answer": "The same handful of tools show up in nearly every 2026 roundup. Which is best depends mostly on what you need the form to do afterward.\n\nFor creators\n\n- Tally is the usual pick. One review describes it as unlimited forms and responses on the free plan, with strong conditional logic in a minimalist editor, and it holds a 4.8/5 on G2. g2\n- Typeform suits polished, conversational forms and lead capture. A startup-focused guide says it's worth the premium mainly when design drives conversion and the forms are short. paperform\n- Google Forms is free, very easy to use, and exports straight to Sheets if you're already in Google Workspace.\n\nFor startups\n\n- Tally (free) works well before you have revenue.\n- Paperform is ranked first for funded startups in its own guide, mainly when forms take payments, produce contracts, or trigger approvals. By its own account, the downsides are no HIPAA support, the highest entry price in the group, and metered automation credits. Note that this ranking comes from Paperform itself. paperform\n- Fillout is frequently listed alongside Tally and Typeform as a flexible mid-priced option.\n\nFor growing teams\n\n- Jotform is the most commonly named all-rounder. G2 calls it best for deep customization with built-in automation, and it has templates for HR, payments, and approvals. g2\n- Zapier Forms/Interfaces is the pick for automation-heavy workflows. Its roundup lists a free plan with paid tiers from $29/month. zapier\n- Zoho Forms fits teams already using Zoho, with native sync to Zoho CRM and Desk and a limited free plan. rework\n- Airtable forms work if your data already lives in Airtable. Microsoft Forms is the equivalent for Microsoft 365 shops.\n\nHow to choose\n\n1. If you only need simple data collection, start with Google Forms or Tally's free plan.\n2. If the form's look affects conversions, try Typeform or Fillout.\n3. If forms need payments, signatures, or approvals, look at Paperform or Jotform.\n4. Check seat and submission caps before you commit. They tend to be what forces upgrades as you grow.\n\nMany of these rankings are published by the vendors themselves, and pricing changes often. Confirm current plans on each tool's pricing page before deciding.\n\nIf you tell me what the forms will be for (lead capture, surveys, client intake, payments) and your rough budget, I can narrow this to two or three.",
+          "sources": [
+            {
+              "title": "g2",
+              "url": "https://learn.g2.com/best-online-form-builders"
+            },
+            {
+              "title": "paperform",
+              "url": "https://paperform.co/form-builders/best-form-builders-for-startups/"
+            },
+            {
+              "title": "paperform",
+              "url": "https://paperform.co/form-builders/best-form-builders-for-startups.md"
+            },
+            {
+              "title": "zapier",
+              "url": "https://zapier.com/learn/ultimate-guide-to-forms-and-surveys/best-online-form-builder-software/"
+            },
+            {
+              "title": "rework",
+              "url": "https://resources.rework.com/de/tools/productivity/best-form-builder-software-2026"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q2",
+          "answer": "The best choice depends on what you're building, but these are the main options:\n\nGoogle Forms is the easiest starting point. It's free, quick to set up, and responses flow straight into Google Sheets. It's fairly plain visually and limited on advanced logic, but it's hard to beat for internal surveys, RSVPs, and simple data collection.\n\nMicrosoft Forms is the equivalent if your organization lives in Microsoft 365. It integrates with Excel, Teams, and SharePoint.\n\nTypeform is known for polished, one-question-at-a-time forms that feel conversational and tend to get good completion rates. It's a good fit for customer-facing surveys and lead capture, though paid tiers can get pricey as response volume grows.\n\nTally is a strong free-leaning alternative that feels like writing in a Notion doc. It supports conditional logic, file uploads, and payments, and it's popular with people who want Typeform-like polish on a smaller budget.\n\nJotform is the feature-heavy option, with a huge template library, payment collection, e-signatures, and approval workflows. The interface can feel busier, but it covers a lot of ground.\n\nSurveyMonkey is built for serious survey research. It has stronger analytics, question-bank tools, and sampling options, which matters if you're analyzing results rather than just collecting them.\n\nAirtable Forms or Notion forms make sense if the responses need to land in a database you're already using to manage projects or records.\n\nA few quick rules of thumb:\n\n- Simple and free: Google Forms or Tally\n- Great-looking and customer-facing: Typeform or Tally\n- Payments, signatures, or complex workflows: Jotform\n- Research-grade surveys with analysis: SurveyMonkey\n- Responses feeding a database or project system: Airtable\n\nPricing and free-tier limits change often, so check each tool's current plans before committing. If you tell me what you're building (customer feedback, event signup, a registration form with payments, etc.) and roughly how many responses you expect, I can narrow it down to one or two picks.",
+          "sources": [],
+          "screenshot": null
+        },
+        {
+          "questionId": "q3",
+          "answer": "The right alternative depends on what you use Paperform for. Here are the ones that came up most in my search, along with what I know about each.\n\nJotform is the most common pick, and Slashdot lists it as its top pick. It has a huge template library, many integrations, and HIPAA-oriented options. Paperform's own comparison page notes that if protected health information is in scope, Paperform and Tally are out, so Jotform is the usual choice for healthcare-adjacent work. The interface is busier and less design-forward than Paperform's. slashdot paperform\n\nFillout suits flexible, scalable forms. Its own roundup positions it as best for flexible, scalable forms. It's strong on integrations (Airtable, Notion and similar), payments, and PDF and signature workflows. That roundup is from a competitor, so treat the framing with some skepticism. fillout\n\nTypeform is best if you want a polished, one-question-at-a-time conversational experience, especially for surveys and lead capture. It's usually pricier at scale, and it's less suited to long, document-style forms or forms that double as landing pages.\n\nTally is the budget pick. Its free tier is generous, and the editor feels like writing in a doc, much like Paperform. It's lighter on advanced features, and, as noted above, it isn't a fit for HIPAA use.\n\nFormstack is aimed at larger teams that need approvals, document generation, e-signatures and compliance features. It costs more and is less pleasant to design in.\n\nCognito Forms is good for calculations, conditional logic and payments at a low price, though it looks plainer.\n\nFormgrid is newer, and its pitch is a drag-and-drop builder combined with landing page templates, an HTML form backend for developers, and a lead pipeline. That source is a promotional write-up by its maker, and I can't vouch for it independently. dev\n\nMy quick picks:\n\n- Closest to Paperform for less money: Tally\n- Most features and compliance options: Jotform\n- Best for surveys and conversational forms: Typeform\n- Best for connecting to your data tools: Fillout\n- Enterprise workflows: Formstack\n\nMany of the comparison pages in the search results are written by the vendors themselves, including Paperform's own, so check current pricing and feature limits on each tool's site before switching.\n\nIf you tell me what you use Paperform for (payments, booking, surveys, client intake) and what's bothering you about it (price, limits, a missing feature), I can narrow this to one or two.",
+          "sources": [
+            {
+              "title": "slashdot",
+              "url": "https://slashdot.org/software/p/Paperform/alternatives"
+            },
+            {
+              "title": "paperform",
+              "url": "https://paperform.co/form-builders/jotform-alternatives/"
+            },
+            {
+              "title": "fillout",
+              "url": "https://www.fillout.com/blog/paperform-alternatives"
+            },
+            {
+              "title": "dev",
+              "url": "https://dev.to/allenarduino/paperform-alternatives-in-2026-cheaper-simpler-and-with-actual-lead-management-11di"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q4",
+          "answer": "Assuming you mean Tally, the form builder (tally.so), yes, there is a free plan, and it's a generous one.\n\nTally says 99% of its features are free for all users with no limits, as long as you stay within its fair usage guidelines. The Free plan includes unlimited forms and submissions within fair use, with uploaded files capped at 10 MB each. It also covers conditional logic, calculations, custom thank-you pages and signature collection. Plans & pricing +2\n\nPaid plans:\n\n- Pro: $29 per month, or $290 per year (about $24 per month billed yearly). It adds removal of Tally branding, unlimited team seats and advanced customization, with no per-seat pricing. splitforms tally\n- Business: This is where sources disagree. Tally's help page lists it at $89 per month, while another Tally comparison page says $149 per month, and a third-party site says $74. Some of those pages may be outdated, so check tally.so/pricing for the current figure. Features like workspaces, custom email domains and SSO are reserved for this tier. plans and pricing +2\n\nFor most surveys, waitlists and order forms, the free plan is enough. You'd mainly pay for Pro to remove branding or collaborate with a team. If you meant a different Tally, such as the money-management app, let me know and I'll look that up instead.",
+          "sources": [
+            {
+              "title": "Plans & pricing +2",
+              "url": "https://tally.so/help/student-non-profit-ngo-discounts"
+            },
+            {
+              "title": "splitforms",
+              "url": "https://splitforms.com/tally-pricing"
+            },
+            {
+              "title": "tally",
+              "url": "https://tally.so/help/tally-a-free-notion-forms-alternative"
+            },
+            {
+              "title": "plans and pricing +2",
+              "url": "https://tally.so/help/plans-and-pricing"
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "questionId": "q5",
+          "answer": "I'm assuming you mean Tally, the online form builder (tally.so). If you meant something else, like TallyPrime accounting software, let me know.\n\nEditor\n\n- Tally works like a text document: you type on the page and insert blocks, as in Notion. tally\n- It handles anything from simple contact forms to complex surveys with conditional logic and calculations. tally\n\nSmart features\n\n- Conditional logic, calculations, answer piping and hidden fields are available for building advanced workflows. tally\n- Answer piping lets you mention earlier answers to personalize the form, and you can send tailored email notifications to yourself and to respondents. tally\n- Hidden fields can be filled from the URL, which is useful for tracking where a response came from (for example ?source=newsletter).\n\nSharing and branding\n\n- You can share a form by link, embed it as a popup on your website, or host it on your own custom (sub)domain. tally\n- Custom CSS lets you match your brand's colors, fonts and layout. zapier\n\nPricing and limits\n\n- The free plan allows unlimited forms and submissions, with no caps or premium-only advanced features of the kind most builders impose. tally\n- Tally Pro costs $29/month and adds business features such as partial submissions, unlimited file uploads and custom CSS. That page also mentions digital signatures. tally\n\nPrivacy and security\n\n- Tally is hosted in the EU and is GDPR-compliant. Password protection and two-factor authentication are available even on free plans. tally\n\nAI and integrations\n\n- The Tally MCP server lets AI tools like Claude, ChatGPT or Cursor connect to your account to build and edit forms and work with your data through conversation. tally\n- Tally also lists integrations with Notion, Google Sheets, Slack, Webflow and HubSpot, and you can import forms from other builders in one click. tally\n\nTally changes often, so check its features page and changelog for current plan details. I can compare it with Typeform, Jotform or Google Forms if you like.",
+          "sources": [
+            {
+              "title": "tally",
+              "url": "https://tally.so/"
+            },
+            {
+              "title": "tally",
+              "url": "https://tally.so/help/create-a-form"
+            },
+            {
+              "title": "zapier",
+              "url": "https://zapier.com/blog/tally-forms/"
+            },
+            {
+              "title": "tally",
+              "url": "https://www.tally.so/pricing"
+            },
+            {
+              "title": "tally",
+              "url": "https://tally.so/help/tally-a-free-fillout-alternative"
+            },
+            {
+              "title": "tally",
+              "url": "https://tally.so/help/compare"
+            },
+            {
+              "title": "tally",
+              "url": "https://tally.so/help/changelog"
+            }
+          ],
+          "screenshot": null
+        }
+      ]
+    }
+  }
+}

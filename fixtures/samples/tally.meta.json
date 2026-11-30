@@ -1,0 +1,16 @@
+{
+  "slug": "tally",
+  "company": {
+    "name": "Tally",
+    "url": "https://tally.so",
+    "category": "online form builder",
+    "competitors": ["Typeform", "Jotform", "Fillout", "Paperform", "Google Forms"]
+  },
+  "collectedOn": "2026-11-30",
+  "collectedBy": "Paridhi Prasad",
+  "assistants": {
+    "chatgpt": { "appName": "ChatGPT app", "modelShown": "Not recorded", "webSearchOn": true },
+    "claude": { "appName": "Claude app", "modelShown": "Claude Sonnet 5.5", "webSearchOn": true },
+    "gemini": { "appName": "Gemini app", "modelShown": "Not recorded", "webSearchOn": true }
+  }
+}

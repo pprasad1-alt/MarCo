@@ -11,7 +11,8 @@ describe("manually collected sample reports", () => {
   it("the template is valid and is never the featured sample", () => {
     expect(sample.isExample).toBe(true);
     expect(sample.questions).toHaveLength(5);
-    expect(featuredSampleSlug()).toBeNull();
+    // The fictional template is never featured; the real Tally sample is.
+    expect(featuredSampleSlug()).toBe("tally");
     const found = loadSample("template");
     expect(found?.ok).toBe(true);
   });

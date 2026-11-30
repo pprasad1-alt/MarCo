@@ -46,7 +46,7 @@ const FOCUS_RELEVANCE: Record<FocusArea, 1 | 2 | 3> = {
 
 /** Buyer relevance 1-3: discovery questions and pricing/comparisons matter most to buyers. */
 export function buyerRelevance(kind: IssueKind, focusArea: FocusArea): 1 | 2 | 3 {
-  if (kind === "visibility_gap") return 3;
+  if (kind === "visibility_gap" || kind === "brand_confusion") return 3;
   return FOCUS_RELEVANCE[focusArea];
 }
 
@@ -61,6 +61,9 @@ export function businessImpact(kind: IssueKind, focusArea: FocusArea): 1 | 2 | 3
       return 2;
     case "unverifiable":
       return 1;
+    case "brand_confusion":
+      // Buyers may read about the wrong product under your name.
+      return 3;
   }
 }
 

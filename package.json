@@ -10,7 +10,8 @@
     "test": "vitest run",
     "sample:analyse": "node scripts/analyse-sample.mjs",
     "eval": "node scripts/eval.mjs",
-    "a11y": "node scripts/a11y.mjs"
+    "a11y": "node scripts/a11y.mjs",
+    "sample:from-doc": "node scripts/sample-from-doc.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

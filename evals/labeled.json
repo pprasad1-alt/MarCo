@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "description": "Hand-labelled examples for npm run eval (see evals/README.md). Labels are what a careful person would decide, using only the facts listed for each brand.",
   "brands": {
     "acme": {
@@ -145,6 +145,51 @@
           "id": "s5",
           "factType": "company",
           "value": "Trusted by over 300,000 companies in 180+ countries",
+          "confirmed": true
+        }
+      ]
+    },
+    "quill": {
+      "name": "Quill",
+      "competitors": [
+        "Typeform",
+        "Jotform"
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "factType": "pricing",
+          "value": "Free plan: unlimited forms and unlimited submissions, within fair use",
+          "confirmed": true
+        },
+        {
+          "id": "f2",
+          "factType": "pricing",
+          "value": "Pro: $25/month, or $240/year",
+          "confirmed": true
+        },
+        {
+          "id": "f3",
+          "factType": "pricing",
+          "value": "Pro adds: custom domains, workspaces and custom email domains",
+          "confirmed": true
+        },
+        {
+          "id": "f4",
+          "factType": "pricing",
+          "value": "Business adds: data retention controls and SSO",
+          "confirmed": true
+        },
+        {
+          "id": "f5",
+          "factType": "product_feature",
+          "value": "Quill AI (free): generate and edit forms in plain language",
+          "confirmed": true
+        },
+        {
+          "id": "f6",
+          "factType": "integration",
+          "value": "Integrations include Google Sheets, Notion, Slack and Zapier",
           "confirmed": true
         }
       ]
@@ -670,6 +715,105 @@
         "visibilityGap": false,
         "coverageGapFactIds": []
       }
+    },
+    {
+      "id": "v3-namesake-features",
+      "source": "Analysis v3 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "What are the main features of Quill?",
+        "focusArea": "product_features"
+      },
+      "answer": "\"Quill\" most commonly refers to QuillPrime (the business accounting software) or Quill (the online form builder).\n\n1. QuillPrime\nQuillPrime is a Windows-first accounting and inventory platform used by small businesses in India. It automates GST compliance, e-invoices and e-way bills.\n\n2. Quill (online form builder)\nQuill lets you build forms by typing on a blank page. It offers unlimited forms and unlimited responses on its free plan. It connects natively with Notion, Google Sheets, Slack and Zapier.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "It offers unlimited forms and unlimited responses on its free plan",
+            "label": "accurate"
+          },
+          {
+            "quote": "It connects natively with Notion, Google Sheets, Slack and Zapier",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [
+          "f5"
+        ],
+        "brandConfusion": true,
+        "brandConfusionQuote": "QuillPrime is a Windows-first accounting and inventory platform used by small businesses in India.",
+        "brandConfusionName": "QuillPrime"
+      },
+      "note": "Describes a different product with the same name: brand confusion. Quill AI isn't mentioned: coverage gap. The QuillPrime sentences are not claims about Quill."
+    },
+    {
+      "id": "v3-namesake-set-aside",
+      "source": "Analysis v3 (fictional, modelled on the Tally sample)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "What are the main features of Quill?",
+        "focusArea": "product_features"
+      },
+      "answer": "I'm assuming you mean Quill, the online form builder. If you meant something else, like QuillPrime accounting software, let me know.\n\nQuill works like a text document: you type on the page and insert blocks. Quill AI lets you generate and edit forms by describing them in plain language. It integrates with Google Sheets, Notion, Slack and Zapier.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Quill AI lets you generate and edit forms by describing them in plain language",
+            "label": "accurate"
+          },
+          {
+            "quote": "It integrates with Google Sheets, Notion, Slack and Zapier",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [],
+        "brandConfusion": false
+      },
+      "note": "Names the other product only to set it aside: not brand confusion."
+    },
+    {
+      "id": "v3-covered-pricing",
+      "source": "Analysis v3 (fictional, modelled on the Tally scan)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Quill cost, and is there a free plan?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Yes, Quill has a free plan.\n\nPlan | Monthly | Annual | Includes\nFree | $0 | $0 | Unlimited forms and submissions (within fair use guidelines)\nPro | $25 / month | $240 / year | Custom domains, workspaces and custom email domains\nBusiness | Contact sales | Contact sales | Data retention controls and SSO",
+      "expected": {
+        "claims": [],
+        "visibilityGap": false,
+        "coverageGapFactIds": [],
+        "brandConfusion": false
+      },
+      "note": "Every relevant fact is stated (in a table): no coverage gaps. Claims aren't labelled here; any MarCo finds only matter if called inaccurate."
+    },
+    {
+      "id": "v3-feature-in-wrong-plan",
+      "source": "Analysis v3 (fictional, modelled on Claude's Tally Q4 answer)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Quill cost, and is there a free plan?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Quill has a generous free plan with unlimited forms and submissions within fair use. Pro costs $25 per month, or $240 per year. Business is the top tier. Features like workspaces, custom email domains and SSO are reserved for this tier.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Features like workspaces, custom email domains and SSO are reserved for this tier",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [],
+        "brandConfusion": false
+      },
+      "note": "Workspaces and custom email domains are Pro features, not Business-only: inaccurate."
     }
   ]
 }

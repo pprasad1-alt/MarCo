@@ -51,7 +51,11 @@ export const Mode = z.enum(["MOCK", "SIMULATION", "GEMINI_AUDIT"]);
 /** Where one answer came from: a MarCo mode, or MANUAL (copied by hand from an assistant's app, for sample reports). */
 export const RunMode = z.enum([...Mode.options, "MANUAL"]);
 
-export const ClaimLabel = z.enum(["accurate", "inaccurate", "unverifiable"]);
+/**
+ * brand_confusion: the passage describes a different product or company with the same
+ * (or a similar) name, as if it were the company. A potential finding, never an error about the company.
+ */
+export const ClaimLabel = z.enum(["accurate", "inaccurate", "unverifiable", "brand_confusion"]);
 export type ClaimLabel = z.infer<typeof ClaimLabel>;
 
 export const GapType = z.enum(["visibility", "coverage"]);
@@ -77,6 +81,7 @@ export const FINDING_KINDS = [
   "unverifiable",
   "visibility_gap",
   "coverage_gap",
+  "brand_confusion",
 ] as const;
 export const FindingKind = z.enum(FINDING_KINDS);
 export type FindingKind = z.infer<typeof FindingKind>;
@@ -245,6 +250,17 @@ export const AnswerAnalysis = z.object({
   ),
   /** Facts a good answer to THIS question would mention (for coverage gaps). */
   relevantFactIds: z.array(z.string()),
+  /**
+   * Facts the answer states or describes, rightly or wrongly, in any words (analysis v3).
+   * A covered fact is never a coverage gap.
+   */
+  coveredFactIds: z.array(z.string()).optional(),
+  /**
+   * Passages describing a different product or company that shares or resembles the
+   * company's name, presented as part of the answer (analysis v3). A mention that only
+   * sets the other product aside ("if you meant X, let me know") isn't one.
+   */
+  namesakes: z.array(z.object({ name: z.string().min(1), excerpt: z.string().min(1) })).optional(),
 });
 export type AnswerAnalysis = z.infer<typeof AnswerAnalysis>;
 

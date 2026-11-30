@@ -148,7 +148,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
       ...bundle.claims.filter((c) => issue.claimIds.includes(c.id)).map((c) => c.auditRunId),
       ...bundle.gaps.filter((g) => issue.gapIds.includes(g.id)).map((g) => g.auditRunId),
     ]).size;
-    const perQuestion = issue.kind === "visibility_gap" || issue.kind === "unverifiable" || issue.kind === "accurate";
+    const perQuestion = issue.kind === "visibility_gap" || issue.kind === "unverifiable" || issue.kind === "brand_confusion" || issue.kind === "accurate";
     const pool = perQuestion && firstRun ? runs.filter((r) => r.promptId === firstRun.promptId).length : runs.length;
     return [
       {

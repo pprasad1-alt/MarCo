@@ -83,10 +83,12 @@ export function computeScorecard({ runs, promptFor, claims, gaps, ownHosts = [] 
   const mentioned = discovery.filter((r) => !gapsFor(r, "visibility")).length;
 
   // Only claims checked against CONFIRMED facts count toward verified accuracy.
-  const verifiable = claims.filter((c) => !c.potential && c.label !== "unverifiable");
+  // Passages about a different product with the same name (brand confusion) aren't claims about you.
+  const aboutYou = claims.filter((c) => c.label !== "brand_confusion");
+  const verifiable = aboutYou.filter((c) => !c.potential && c.label !== "unverifiable");
   const verifiedAccurate = verifiable.filter((c) => c.label === "accurate").length;
 
-  const unsupported = claims.filter((c) => c.label === "unverifiable").length;
+  const unsupported = aboutYou.filter((c) => c.label === "unverifiable").length;
   const withCoverageGap = factQs.filter((r) => gapsFor(r, "coverage")).length;
   const anySource = (rs: AuditRun[]) => rs.filter((r) => r.rawCitations.length > 0).length;
   const ownSite = (rs: AuditRun[]) => rs.filter((r) => citesOwnSite(r, ownHosts)).length;
@@ -114,7 +116,7 @@ export function computeScorecard({ runs, promptFor, claims, gaps, ownHosts = [] 
       id: "unsupported-claims",
       label: "Unsupported claims",
       count: unsupported,
-      total: claims.length,
+      total: aboutYou.length,
       explanation: "Claims about you that we couldn't check against your website.",
       howCalculated: "Claims with no matching fact on your website, divided by all claims the AI made about you.",
       notApplicableReason: "The AI made no claims about you.",
