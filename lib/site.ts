@@ -8,6 +8,11 @@ export function siteUrl(): string {
 }
 
 export const SITE_NAME = "MarCo";
+
+/** MarCo's tagline: the diagnosis and the correction. Used in the hero, page titles, share image, structured data and llms.txt. */
+export const TAGLINE = "See what AI says about you. Fix what's wrong.";
+/** The page title for the home page and the default title. */
+export const HOME_TITLE = `MarCo: ${TAGLINE}`;
 export const SITE_DESCRIPTION =
   "MarCo shows founder-led B2B SaaS companies how AI assistants like Gemini describe them, what they get wrong or leave out, and the evidence-backed correction to make first.";
 

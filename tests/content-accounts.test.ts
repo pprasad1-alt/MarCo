@@ -1,7 +1,7 @@
 /** Landing copy that follows MARCO_ACCOUNTS: with accounts off, no FAQ or llms.txt wording mentions accounts. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as llms } from "@/app/llms.txt/route";
-import { AUDIENCE, faq, freeOffer, JOURNEY_STRIP, WHY_NOW, WONT_DO } from "@/lib/site";
+import { AUDIENCE, faq, freeOffer, HOME_TITLE, JOURNEY_STRIP, TAGLINE, WHY_NOW, WONT_DO } from "@/lib/site";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -49,5 +49,13 @@ describe("landing additions", () => {
     expect(WHY_NOW.url).toMatch(/^https:\/\/www\.pewresearch\.org\/short-reads\/2025\/07\/22\//);
     expect(JOURNEY_STRIP).toEqual(["Confirm your facts", "Deep audit (5 questions × 3 runs)", "Action card with a sourced draft", "Re-audit with the same questions"]);
     expect(WONT_DO).toEqual(["Never publishes for you", "Never calls a missing mention an error", "Every drafted claim tied to a source"]);
+  });
+});
+
+describe("tagline", () => {
+  it("is used for the home title and in llms.txt", async () => {
+    expect(TAGLINE).toBe("See what AI says about you. Fix what's wrong.");
+    expect(HOME_TITLE).toBe(`MarCo: ${TAGLINE}`);
+    expect(await llms().text()).toContain(TAGLINE);
   });
 });

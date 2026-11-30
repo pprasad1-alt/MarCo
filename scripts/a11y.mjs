@@ -51,7 +51,7 @@ async function run(kind) {
     await check(page, `${kind} ${label}`);
   };
 
-  await go("/", /See how AI represents/, "landing");
+  await go("/", /See what AI says about you/, "landing");
   await go("/pricing", "Pricing", "pricing");
   await go("/privacy", "Privacy", "privacy");
   await go("/terms", "Terms", "terms");

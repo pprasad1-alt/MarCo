@@ -1,5 +1,5 @@
 import { accountsOn } from "@/lib/accounts";
-import { faq, freeOffer, SITE_DESCRIPTION, siteUrl } from "@/lib/site";
+import { faq, freeOffer, SITE_DESCRIPTION, siteUrl, TAGLINE } from "@/lib/site";
 
 /** /llms.txt: a plain-text description of MarCo for AI assistants (llmstxt.org format). */
 export function GET() {
@@ -7,7 +7,7 @@ export function GET() {
   const accounts = accountsOn();
   const body = `# MarCo
 
-> ${SITE_DESCRIPTION}
+> ${TAGLINE} ${SITE_DESCRIPTION}
 
 MarCo is an AI brand visibility agent for founder-led B2B SaaS companies (about 10 to 50 employees). Diagnosis is the product: it shows what AI assistants say, explains what is wrong or missing with the AI's exact words and sources, and recommends one evidence-backed correction. It never publishes anything itself.
 

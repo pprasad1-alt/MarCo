@@ -7,7 +7,7 @@ import { LiveModeBanner } from "@/components/marco/live-mode";
 import { Logo } from "@/components/marco/logo";
 import { UserNav } from "@/components/marco/user-nav";
 import "./globals.css";
-import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,11 +21,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: "MarCo: see how AI describes your company", template: "%s" },
+  title: { default: HOME_TITLE, template: "%s" },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  openGraph: { type: "website", siteName: SITE_NAME, title: "MarCo: see how AI describes your company", description: SITE_DESCRIPTION, url: "/" },
-  twitter: { card: "summary_large_image", title: "MarCo: see how AI describes your company", description: SITE_DESCRIPTION },
+  openGraph: { type: "website", siteName: SITE_NAME, title: HOME_TITLE, description: SITE_DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image", title: HOME_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <LiveModeBanner />
         </Suspense>
-        <header className="site-header sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur print:static on-hero:border-white/10 on-hero:bg-slate-950/95">
+        <header className="site-header sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur print:static">
           <div className="mx-auto flex h-full max-w-[960px] items-center justify-between gap-4 px-4 sm:px-6">
             <Link href="/" aria-label="MarCo home" className="rounded-lg">
               <Logo />
@@ -44,10 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-2">
               {/* Plain link (no prefetch): opening it may start a sample run. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a redirect, not prefetched */}
-              <a href="/sample" className="rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 on-hero:text-slate-100 on-hero:hover:bg-white/10 on-hero:hover:text-white">
+              <a href="/sample" className="site-nav-link rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
                 Sample report
               </a>
-              <Link href="/pricing" className="rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 on-hero:text-slate-100 on-hero:hover:bg-white/10 on-hero:hover:text-white">
+              <Link href="/pricing" className="site-nav-link rounded-lg px-2.5 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
                 Pricing
               </Link>
               <Suspense fallback={<span className="w-14" aria-hidden="true" />}>

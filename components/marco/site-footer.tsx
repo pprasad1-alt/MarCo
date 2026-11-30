@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DebugLinks } from "@/components/marco/debug-links";
 import { Logo } from "@/components/marco/logo";
+import { TAGLINE } from "@/lib/site";
 
 const LINK = "text-slate-600 transition-colors hover:text-indigo-700";
 
@@ -15,7 +16,7 @@ export function SiteFooter() {
             <Logo />
           </Link>
           <p className="max-w-xs text-slate-600">
-            Shows how AI assistants describe your company, and the evidence-backed correction to make first.
+            {TAGLINE}
           </p>
         </div>
         <nav aria-label="Product" className="space-y-3">

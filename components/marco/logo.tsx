@@ -18,7 +18,7 @@ export function Logo({ className }: { className?: string }) {
         priority
         className="size-8 rounded-lg ring-1 ring-slate-900/10"
       />
-      <span className="text-lg font-semibold tracking-tight text-slate-900 on-hero:text-white">MarCo</span>
+      <span className="site-logo-text text-lg font-semibold tracking-tight text-slate-900">MarCo</span>
     </span>
   );
 }
