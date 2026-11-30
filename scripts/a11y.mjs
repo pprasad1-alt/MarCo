@@ -47,6 +47,7 @@ async function run(kind) {
   await go("/privacy", "Privacy", "privacy");
   await go("/terms", "Terms", "terms");
   await go("/sample/template", /How AI describes/, "sample report");
+  await go("/sample/tally", /How AI describes/, "Tally sample report");
   await go("/signin", /Sign in/, "sign in");
 
   // A snapshot, then the signed-in flow.

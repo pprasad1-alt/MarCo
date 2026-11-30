@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { SnapshotProgress } from "@/components/marco/snapshot-progress";
 import { liveQuestions } from "@/lib/live-progress";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { Radar } from "lucide-react";
 import { getSnapshotBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
@@ -20,12 +22,10 @@ export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[
   const { auditId, step, index, totalQuestions, status, error, errorCode } = bundle.progress;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <JourneySteps current="Snapshot" />
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Running your free snapshot</h1>
-        <p className="break-all text-sm text-slate-500">{bundle.brand.url}</p>
-        <p className="text-slate-600">We ask one question at a time and save progress as we go. This usually takes under a minute.</p>
-      </div>
+      <PageBand inner="max-w-2xl" icon={Radar} eyebrow={bundle.brand.name} title="Running your free snapshot" above={<JourneySteps current="Snapshot" />}>
+        <p className="text-sm break-all text-slate-600">{bundle.brand.url}</p>
+        <p className="text-slate-700">We ask one question at a time and save progress as we go. This usually takes under a minute.</p>
+      </PageBand>
       <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null, live: liveQuestions(bundle) }} />
     </div>
   );

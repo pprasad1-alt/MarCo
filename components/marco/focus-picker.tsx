@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeading } from "@/components/marco/section-heading";
+import { MessageCircleQuestion } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, RotateCcw, Star } from "lucide-react";
@@ -77,7 +79,7 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
           <label
             key={o.area}
             className={cn(
-              "flex gap-3 rounded-xl border p-4 sm:p-5",
+              "flex gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 sm:p-5",
               o.available ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed bg-slate-50 text-slate-500",
               selected === o.area && "border-indigo-600 ring-1 ring-indigo-600",
             )}
@@ -120,9 +122,9 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
       {selected && planned.length > 0 && (
         <section className="space-y-4" aria-labelledby="planned-questions">
           <div className="space-y-1">
-            <h2 id="planned-questions" className="text-xl font-semibold tracking-tight">
+            <SectionHeading id="planned-questions" icon={MessageCircleQuestion}>
               The questions we&apos;ll ask
-            </h2>
+            </SectionHeading>
             <p className="text-sm text-slate-500">
               Written from your website and confirmed facts. Edit the wording if a buyer would put it differently. Re-audits
               ask exactly these questions again, so results stay comparable.

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { Scale } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 
 export const metadata: Metadata = { title: "Terms · MarCo", description: "The plain-language terms for using the MarCo prototype." };
 
 export default function TermsPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-8 text-slate-700">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Terms of use</h1>
-        <p className="text-sm text-slate-500">Last updated 30 November 2026. MarCo is a prototype, offered free of charge.</p>
-      </header>
+      <PageBand inner="max-w-2xl" icon={Scale} eyebrow="Legal" title="Terms of use">
+        <p className="text-sm text-slate-600">Last updated 30 November 2026. MarCo is a prototype, offered free of charge.</p>
+      </PageBand>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-slate-900">What MarCo does</h2>
         <p>

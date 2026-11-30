@@ -111,7 +111,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
 
   if (fatal) {
     return (
-      <div className="space-y-4 rounded-xl border p-6">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
         <p className="flex items-start gap-2 text-slate-800">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-red-600" aria-hidden="true" />
           {fatal}
@@ -138,7 +138,7 @@ export function SnapshotProgress({ initial, auditType = "snapshot" }: Props) {
   const failed = status.status === "failed";
 
   return (
-    <div className="space-y-6 rounded-xl border p-6">
+    <div className="space-y-6 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-4">
           <p className="text-sm font-medium text-slate-700">{pct}% complete</p>

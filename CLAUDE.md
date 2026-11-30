@@ -19,7 +19,8 @@ layer (lib/store.ts) so the database can replace it later.
 - SIMULATION: Gemini answers from pages MarCo retrieves via Tavily. Labeled
   "Simulation; not a measure of real-world Gemini visibility."
 - GEMINI AUDIT: native Google Search grounding. Labeled "Gemini audit".
-Mode is chosen automatically from environment variables and always shown to the user.
+Mode is chosen automatically from environment variables and always shown to the user: MOCK and SIMULATION
+as a site-wide strip; GEMINI AUDIT in each report's details line (no site-wide strip).
 Mock and real code paths return the SAME TypeScript types.
 
 ## Audit sizes
@@ -90,29 +91,41 @@ by the customer).
   site's daily limit. Tests, browser checks and a11y use mock data and need no key.
 
 ## Design system
-Brand character: a trusted, plain-spoken expert partner. MarCo should feel like a
-clear diagnostic report from a sharp consultant, not a hype-y marketing dashboard.
+Brand character: a trusted, sharp expert partner: polished and confident, never flashy. MarCo should
+feel like a clear diagnostic report from a sharp consultant, not a hype-y marketing dashboard.
 
 Principles
 1. Evidence first: every finding shows the AI's exact words (quote block), the source,
    and why it matters. The user should never have to trust MarCo blindly.
-2. Calm and credible: lots of white space, neutral colors, one accent color.
-   No gradients, no confetti, no gauges or single "AI visibility score".
+2. Calm and credible: navy bands, white and slate-50 sections, one accent colour. No confetti, no gauges,
+   no single "AI visibility score". The only gradient is the soft indigo glow on navy bands.
 3. One clear next step per screen: one primary button; everything else secondary.
 4. Plain language: no jargon (say "AI answers" not "LLM outputs"), no hype
    ("visibility doubled"), no guarantees. Sentence case for all headings and buttons.
 5. Mobile-friendly: works at 375px wide; tables become stacked cards on small screens.
-6. Accessible: WCAG AA contrast; color is NEVER the only signal (always icon + text label).
+6. Accessible: WCAG AA contrast (also white on navy and text on tinted cards); colour is NEVER the only
+   signal (always icon + text label). npm run a11y (axe) passes on desktop and phone.
+7. Fewer grey helper lines: explanations live in info tooltips (InfoTip, MetricTile popover).
 
 Tokens
-- Font: Geist Sans (Next.js default), Geist Mono for numbers in the scorecard.
-- Neutrals: slate scale. Background white, cards white with a 1px slate-200 border,
-  rounded-xl, subtle shadow only on hover.
-- Accent (brand, primary buttons, links): indigo-600.
-- Spacing: 4/8px grid; page max width 960px; generous padding (p-6 on cards).
-- Type scale: page title 30px semibold, section 20px semibold, body 16px, meta 14px slate-500.
+- Font: Geist Sans; Geist Mono, bold, for numbers (scorecard, proof strip, prices).
+- Colour: deep navy (slate-950) hero and report header bands with a soft radial indigo glow
+  (.navy-glow in app/globals.css), then full-width white sections alternating with slate-50 (.full-bleed).
+  Accent (brand, primary buttons, links, highlighted hero phrase): indigo-600 (indigo-300 on navy).
+- Finding types have tinted surfaces as well as badges (lib/findings.ts surface/edge/dot):
+  inaccuracy rose-50, brand confusion orange-50, coverage gap violet-50, unverifiable amber-50,
+  accurate emerald-50, visibility gap blue-50; cards get a 4px left edge in the type's colour.
+  Text on tinted surfaces is slate-600 or darker.
+- Type: hero headline 48-56px (40px on phones), tight tracking, key phrase in indigo; page title 30-36px;
+  section titles 28px with an icon in a soft indigo tile (SectionHeading); body 16px; meta 14px.
+- Surfaces: rounded-2xl cards, 1px slate-200 border, white, shadow-sm; shadow-md and a 2px lift on hover
+  (.card-lift). Generous padding (p-6, p-8 on large cards); 4/8px spacing grid; page max width 960px.
+- Page tops: PageBand (components/marco/page-band.tsx): navy for reports (snapshot, sample, deep audit,
+  share link), light slate-50 for the journey, pricing, legal and admin pages.
+- Motion: sections fade up as they scroll into view (.reveal, CSS scroll-driven animation only),
+  off for prefers-reduced-motion; content always shows where unsupported.
 
-Finding labels (badge = icon + text + color, same everywhere)
+Finding labels (badge = icon + text + colour, same everywhere)
 - Accurate: green, check icon
 - Inaccurate / Potential inaccuracy: red, alert icon
 - Unverifiable: amber, help icon
@@ -120,14 +133,22 @@ Finding labels (badge = icon + text + color, same everywhere)
 - Coverage gap: violet, puzzle-piece icon
 - Potential brand confusion: orange, shuffle icon (the answer describes a different product or company with
   the same name; always "potential", never an error about the company, never counted in claim accuracy)
-- Mode banner: MOCK = yellow strip, SIMULATION = amber strip, GEMINI AUDIT = subtle slate strip.
+- Overview rows: a coloured dot + icon + text label per result.
+- Mode banner: MOCK = yellow strip, SIMULATION = amber strip; GEMINI AUDIT has no strip (details line only).
 
 Components: use shadcn/ui (Button, Card, Badge, Progress, Tabs, Dialog, Textarea)
-and lucide-react icons. Build shared components once (FindingBadge, EvidenceQuote,
-MetricTile, ModeBanner, StatusPill) and reuse them on every screen.
+and lucide-react icons. Shared components, reused on every screen: FindingBadge, EvidenceQuote,
+MetricTile, ModeBanner, StatusPill, PageBand, SectionHeading, NoticePage, ReportLayout, SiteFooter.
+Assistant tabs on the sample report are pill tabs (selected = solid indigo).
 
-Scorecard metric tiles: big number as "3 of 10" with the rate small underneath
-("30%"), a one-line plain-English explanation, and an info tooltip on how it's calculated.
+Scorecard metric tiles: big bold number as "3 of 10" with the rate small underneath ("30%"),
+a coloured left edge by result (lib/metric-tone.ts; neutral when there is nothing to measure or no
+citations), and an info popover with the plain-English explanation and how it's calculated.
+
+Landing page: navy hero (headline, URL form with "We only read your public website.", a real example card
+from the Tally sample), proof strip, numbered "How it works" cards, "Asking ChatGPT yourself vs. MarCo",
+FAQ, navy call-to-action band, footer. Every number and quote on it comes from the sample data
+(lib/landing.ts), never typed by hand. The disclaimer lives in the footer, in small grey text.
 
 ## Voice guide
 MarCo sounds like a trusted, plain-spoken expert: calm, specific, honest about limits.
@@ -171,3 +192,4 @@ Out of scope before Nov 30: other AI assistants, billing, monthly monitoring, SE
 - 2026-11-30: Tally sample report (/sample/tally, now the featured sample). fixtures/samples/tally-data.md (the collected data) -> `npm run sample:from-doc -- fixtures/samples/tally-data.md fixtures/samples/tally.json` (lib/sample-doc.ts: answers word for word, Markdown formatting marks removed, table rows as lines, collector's bracketed notes left out, inline links + listed sources; tally.meta.json holds company and app details; screenshots linked only once the images are in public/samples/tally/). 5 questions, F1-F12 (none confirmed by Tally), ChatGPT/Claude (Claude Sonnet 5.5)/Gemini app, collected 2026-11-30 by Paridhi Prasad. Analysis prompt v3 (lib/live.ts): new finding "Potential brand confusion" (ClaimLabel/FindingKind brand_confusion; orange, shuffle icon): passages about a different product with the same name, one finding per other product per answer, never a claim about the company, never inaccurate, not in claim accuracy or unsupported claims; set-aside lines ("if you meant X, let me know") and names that don't contain the company's name are never brand confusion (code rules); deep audit: "Further investigation needed", distinct naming + Organization structured data, no draft; summary sentence. Coverage gaps: only facts from the question's own focus area that the answer doesn't address (a fact a claim is about, or listed in coveredFactIds, is never a gap). One claim per sentence; duplicate quotes merged. Eval: 30 examples (4 new), gemini-4-hydrogen: 0 false "inaccurate", 0 omissions as errors, all labelled findings agree; extra potential coverage gaps on 6 older examples without a focus area. Tally labels match the review tables except Claude Q5 (no Tally AI coverage gap: Gemini didn't count F7 as a fact the "main features" question asks about). Read-only re-check of the saved Tally Gemini scan: Q1 potential inaccuracy (F7), brand confusion in Q4 and Q5, no false Q4 coverage gaps. 269 Vitest tests; accounts-on browser flow passes; axe passes on all three Tally tabs (desktop + phone). Next: user sends the 15 screenshots; decide on the Claude Q5 gap.
 - 2026-11-30: Report clean-up, four parts. (1) Tally labels, analysis prompt v4: F13 (editor works like a document) added; claims carry `opinion` (rankings, recommendations, "Best for" cells) and are dropped unless linked to a fact; a figure no fact states is never accurate (lib/numbers.ts unknownNumbers; $0 and list numbers ignored); one claim per sentence (lib/classify.ts splitSentences: lines, then sentence ends; list numbers and 1-2 word pieces join the next), quoted whole, label order contradiction > unbacked figure / numbers to verify > checked part > unchecked remark; up to 4 relevant facts per question; coverage-gap cards show only "Left out: <fact>" (snapshot, sample, deep report, action card, email, prospect draft). Eval: 34 examples, gemini-4-hydrogen, 0 false inaccurate, 0 omissions as errors, opinions hidden. All Tally labels match the review tables (Claude Q5 now also gets the Tally AI gap). Analysis batches split by length (up to 5 answers / 15,000 characters per call, lib/audit.ts analysisBatchEnd; each batch saved, Try again re-reads only the failed one; test with the 5 real Tally scan answers in fixtures/samples/tally-scan-answers.json). (2) components/marco/report-layout.tsx shared by the snapshot and sample report: title + details line + small PDF/Share buttons (compact progress steps on the snapshot), one 2-sentence note box, summary box (sample: buildSampleSummary comparing assistants by counts), overview table (lib/overview.ts: mention + single most important badge per assistant), scorecard / top findings / answers (in tabs on the sample), closing box, debug items last. (3) Per-answer checks collapsed ("Show all X checks"; inaccurate, brand confusion, unverifiable first); answers render Markdown and plain " | " tables, lists and bold text (lib/answer-format.ts + AnswerText, display only, links as text; word-for-word test on all 15 Tally answers); sources grouped by website with counts; leading list markers hidden in quotes; deep-report debug items moved below the report. (4) Snapshot gated until facts are confirmed (lib/gating.ts): questions with 2-line previews and "Confirm your facts to see every answer and turn potential findings into verified ones."; share links always gated with their own message; public samples and /sample/[slug] fully open. 285 Vitest tests; browser checks (22 gating checks, accounts-off and accounts-on flows) and axe pass on desktop and phone. Next: PR and merge; run a fresh live snapshot to see v4 labels on real answers.
 - 2026-11-30: Gemini limit message fix. A 429 reply that lists a per-day limit is now always the daily limit (lib/gemini.ts classify), even when a per-minute limit is listed too, so MarCo stops retrying and says it resets at midnight Pacific instead of "wait a minute". 2 new tests in tests/live.test.ts. Next: check the key's usage in Google AI Studio; wait for the reset, set a lighter GEMINI_HELPER_MODEL or enable billing.
+- 2026-11-30: Visual design upgrade across all pages (no label, gating or data changes). Design system rewritten in CLAUDE.md: navy hero/report bands with an indigo glow (.navy-glow, .full-bleed), white/slate-50 sections, rounded-2xl cards with soft shadows and hover lift (.card-lift), fade-up on scroll (.reveal, CSS only, off for reduced motion), 28px section titles with icons (SectionHeading), finding types with tinted surfaces + coloured left edge + dot (lib/findings.ts surface/edge/dot). Site-wide "Gemini audit" strip removed (mock and simulation strips stay; reports keep the mode in the details line). New shared components: PageBand, SectionHeading, NoticePage (not found, errors, no access, dead share links), SiteFooter (product/legal links; the disclaimer moved here as "MarCo uses AI services to read public website content. Results are samples, not guarantees."). Landing: navy hero (56px headline, URL form with "We only read your public website."), real Tally example card (quote word for word, "Fact from tally.so", "Further investigation needed", no draft promised), proof strip computed from the Tally sample (lib/landing.ts: 3 assistants, 15 answers, 1 brand mix-up, 3 of 3 named Tally unprompted), numbered step cards, "Asking ChatGPT yourself vs. MarCo", FAQ, call-to-action band. Reports: navy header band, bigger summary box with accent edge, stat tiles with a coloured left edge by result (lib/metric-tone.ts) and explanations in the info popover, overview dots, tinted finding and issue cards, pill tabs on the sample; screenshot links removed. Journey, pricing, legal and admin pages use light PageBands. Pricing: new intro, Starter "Most popular", solid "Join the waitlist" enabled only for a valid-looking email (looksLikeEmail). F14 "Tally is an online form builder" (tally.so/about) added to the Tally data; every Tally label unchanged (compared before/after; no Gemini calls). siteUrl test: production address, never a preview URL. a11y: runs with reduced motion, now also checks /sample/tally; passes on desktop and phone (accounts on), plus a 21-page accounts-off check. 295 Vitest tests. Next: PR and merge, check the live site.

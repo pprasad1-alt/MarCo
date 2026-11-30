@@ -1,3 +1,5 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { BarChart3, History, ListOrdered } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -14,6 +16,11 @@ import { feedbackByFinding } from "@/lib/feedback";
 import type { FeedbackReason } from "@/lib/types";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { cn } from "@/lib/utils";
+import { FINDING_STYLES } from "@/lib/findings";
+import { ReportDetails } from "@/components/marco/report-layout";
+import { Building2, CalendarDays, FileText, MessagesSquare } from "lucide-react";
 import { Scorecard } from "@/components/marco/scorecard";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
@@ -60,10 +67,13 @@ function IssueCard({
 }) {
   const { issue, action } = view;
   return (
-    <article id={`finding-${issue.id}`} className="scroll-mt-6 space-y-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm sm:p-6">
+    <article
+      id={`finding-${issue.id}`}
+      className={cn("reveal card-lift scroll-mt-6 space-y-3 rounded-2xl border border-l-4 p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-slate-500" aria-label={`Priority rank ${rank}`}>
+          <span className="font-mono text-sm text-slate-600" aria-label={`Priority rank ${rank}`}>
             {String(rank).padStart(2, "0")}
           </span>
           <FindingBadge kind={issue.kind} />
@@ -71,7 +81,7 @@ function IssueCard({
         {action.outcome === "correction" && <StatusPill status={action.status} />}
       </div>
       <h3 className="font-semibold text-slate-900">{issue.observedIssue}</h3>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-600">
         {/* Visibility gaps already quote the question in their title. */}
         {!issue.observedIssue.includes(view.question) && <>Question: “{view.question}” · </>}
         <span className="font-medium text-slate-700">{view.seenIn}</span>
@@ -100,7 +110,7 @@ function IssueCard({
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <OutcomeBadge outcome={action.outcome} />
-        <span className="text-slate-500">
+        <span className="text-slate-600">
           Priority: buyer relevance <span className="font-mono text-slate-800">{issue.relevance}/3</span>, business
           impact <span className="font-mono text-slate-800">{issue.impact}/3</span>, evidence:{" "}
           <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span>{" "}
@@ -177,16 +187,28 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
 
   return (
     <div className="space-y-12">
-      <JourneySteps current={isReaudit ? "Re-audit" : "Fix"} />
-      <PrintHeader title={`${isReaudit ? "Re-audit" : "Deep audit"}: ${area} for ${brand.name}`} mode={audit.mode} createdAt={audit.createdAt} isSample={isMock} />
+      <PageBand
+        tone="navy"
+        icon={FileText}
+        eyebrow={`${isReaudit ? "Re-audit" : "Deep audit"} · ${area}`}
+        title={`What to fix: ${area.toLowerCase()}`}
+        above={
+          <>
+            <JourneySteps current={isReaudit ? "Re-audit" : "Fix"} compact onDark />
+            <PrintHeader title={`${isReaudit ? "Re-audit" : "Deep audit"}: ${area} for ${brand.name}`} mode={audit.mode} createdAt={audit.createdAt} isSample={isMock} />
+          </>
+        }
+      >
+        <ReportDetails
+          onDark
+          items={[
+            { icon: Building2, text: brand.name, srLabel: "Company" },
+            { icon: MessagesSquare, text: `${runs.length} AI answers (5 questions, 3 runs each)` },
+            { icon: CalendarDays, text: <LocalDate iso={audit.createdAt} />, srLabel: "Date" },
+          ]}
+        />
+      </PageBand>
       <header className="space-y-3">
-        <p className="text-sm font-medium text-indigo-600">
-          {isReaudit ? "Re-audit" : "Deep audit"} · {area}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">What to fix: {area.toLowerCase()}</h1>
-        <p className="text-sm text-slate-500">
-          {brand.name} · {runs.length} AI answers (5 questions, 3 runs each) · <LocalDate iso={audit.createdAt} />
-        </p>
         <AuditModeNote mode={audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {audit.savedAsBackupAt && <BackupLabel ranAt={audit.createdAt} />}
         <p className="text-slate-600">
@@ -207,9 +229,9 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
 
       {reaudits.length > 0 && (
         <section className="space-y-2" aria-labelledby="history">
-          <h2 id="history" className="text-xl font-semibold tracking-tight">
+          <SectionHeading id="history" icon={History}>
             Audit history
-          </h2>
+          </SectionHeading>
           <ul className="space-y-1 text-sm">
             {baselineId && baselineId !== audit.id && (
               <li>
@@ -232,9 +254,9 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
 
       <section className="space-y-4" aria-labelledby="issues">
         <div className="space-y-1">
-          <h2 id="issues" className="text-xl font-semibold tracking-tight">
+          <SectionHeading id="issues" icon={ListOrdered}>
             Issues, by priority
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-slate-500">
             Priority combines buyer relevance, business impact and how consistently the issue showed up across runs.
           </p>
@@ -253,13 +275,13 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border p-6 text-slate-600">
+          <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
             No open issues in this focus area. AI answers matched your confirmed facts, or you marked the issues as not
             relevant.
           </p>
         )}
         {allClear.length > 0 && (
-          <div className="space-y-2 rounded-xl border p-5 sm:p-6">
+          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6">
             <h3 className="font-semibold text-slate-900">Questions with nothing to fix</h3>
             <ul className="space-y-3">
               {allClear.map(({ issue, action, seenIn }) => (
@@ -280,7 +302,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           </div>
         )}
         {dismissed.length > 0 && (
-          <details className="rounded-xl border p-4">
+          <details className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
             <summary className="cursor-pointer text-sm font-medium text-slate-700">
               You said these aren&apos;t right ({dismissed.length})
             </summary>
@@ -309,7 +331,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
 
       <section
         aria-labelledby="next-step"
-        className="flex flex-col gap-4 rounded-xl border bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
       >
         <div className="space-y-1">
           <h2 id="next-step" className="font-semibold text-slate-900">
@@ -338,9 +360,9 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <div className="space-y-1">
-          <h2 id="scorecard" className="text-xl font-semibold tracking-tight">
+          <SectionHeading id="scorecard" icon={BarChart3}>
             Scorecard
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-slate-500">
             Separate measures, each shown as a count and a rate. There is no single overall score.
           </p>

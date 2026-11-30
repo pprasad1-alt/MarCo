@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { LayoutDashboard } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 import { connection } from "next/server";
 import { LocalDate } from "@/components/marco/local-date";
@@ -17,7 +19,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h2>
         {note && <p className="text-sm text-slate-500">{note}</p>}
       </div>
       {children}
@@ -41,18 +43,15 @@ export default async function AdminPage(props: PageProps<"/admin">) {
 
   return (
     <div className="space-y-12">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
-          <p className="text-slate-600">Last 7 and 30 days. Numbers are counts of events; visitors aren&apos;t tracked across visits.</p>
-        </div>
-        <Link href="/admin/prospects" className="font-medium text-indigo-600 hover:underline">
+      <PageBand icon={LayoutDashboard} eyebrow="Site owner" title="Admin">
+        <p className="text-slate-700">Last 7 and 30 days. Numbers are counts of events; visitors aren&apos;t tracked across visits.</p>
+        <Link href="/admin/prospects" className="inline-flex font-medium text-indigo-700 hover:underline">
           Prospect reports
         </Link>
-      </header>
+      </PageBand>
 
       <Section title="North star" note="Corrections marked published per active company (a company with a live audit in the last 30 days).">
-        <p className="rounded-xl border p-6">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
           <span className="font-mono text-3xl font-semibold">{star.perCompany === null ? "–" : star.perCompany.toFixed(2)}</span>
           <span className="block text-sm text-slate-600">
             {star.published} {star.published === 1 ? "correction" : "corrections"} published across {star.activeCompanies} active{" "}
@@ -68,7 +67,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         <Link href={includeSample ? "/admin" : "/admin?sample=1"} className="text-sm text-indigo-600 hover:underline">
           {includeSample ? "Exclude sample runs" : "Include sample runs"}
         </Link>
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -97,7 +96,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <Section title="Pricing test (30 days)" note="Starter shown at $49 or $79, 50/50 per browser.">
         <div className="grid gap-3 sm:grid-cols-2">
           {prices.map((p) => (
-            <p key={p.price} className="rounded-xl border p-5">
+            <p key={p.price} className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
               <span className="font-mono text-2xl font-semibold">${p.price}</span>
               <span className="block text-sm text-slate-600">
                 {p.joins} of {p.views} pricing views joined the waitlist ({pct(p.rate)})
@@ -110,7 +109,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <Section title="Cost per audit (30 days)" note="Estimated at paid rates (lib/pricing-rates.ts); a free-tier key costs $0. Live audits only.">
         <ul className="grid gap-3 sm:grid-cols-3">
           {costs.map((c) => (
-            <li key={c.type} className="rounded-xl border p-5">
+            <li key={c.type} className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
               <p className="text-sm text-slate-600">{AUDIT_LABELS[c.type]}</p>
               <p className="font-mono text-2xl font-semibold">{c.averageUsd === null ? "–" : formatUsd(c.averageUsd)}</p>
               <p className="text-sm text-slate-500">
@@ -123,7 +122,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       </Section>
 
       <Section title="Finding feedback (30 days)" note="“Is this finding right?” answers.">
-        <p className="rounded-xl border p-5 text-slate-700">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 text-slate-700">
           <span className="font-mono">{fb.yes}</span> yes · <span className="font-mono">{fb.no}</span> no
           {fb.total > 0 && <> ({pct(fb.yes / fb.total)} yes)</>}
           {fb.topNoReasons.length > 0 && (
@@ -138,7 +137,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         {evals.length === 0 ? (
           <p className="text-slate-600">No saved runs.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>

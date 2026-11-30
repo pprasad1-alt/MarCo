@@ -9,6 +9,8 @@ import { track } from "@/lib/events";
 import { feedbackByFinding } from "@/lib/feedback";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { Wrench } from "lucide-react";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import { StatusPill } from "@/components/marco/status-pill";
 import { CONTENT_CHECK_LABELS, STRENGTH_LABELS } from "@/lib/findings";
@@ -82,20 +84,21 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <JourneySteps current="Fix" />
-      <Link
-        href={`/audit/${bundle.audit.id}/report`}
-        className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline"
+      <PageBand
+        inner="max-w-3xl"
+        icon={Wrench}
+        eyebrow={`Corrective action · ${bundle.audit.focusArea ? FOCUS_AREA_LABELS[bundle.audit.focusArea] : ""}`}
+        title={issue.observedIssue}
+        above={
+          <>
+            <JourneySteps current="Fix" />
+            <Link href={`/audit/${bundle.audit.id}/report`} className="inline-flex items-center gap-1 text-sm text-indigo-700 hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /> Back to the report
+            </Link>
+          </>
+        }
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Back to the report
-      </Link>
-
-      <header className="space-y-3">
-        <p className="text-sm font-medium text-indigo-600">
-          Corrective action · {bundle.audit.focusArea ? FOCUS_AREA_LABELS[bundle.audit.focusArea] : ""}
-        </p>
         <FindingBadge kind={issue.kind} />
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">{issue.observedIssue}</h1>
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {stale && (
           <p
@@ -107,12 +110,12 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
             review. Run a re-audit to check the finding again.
           </p>
         )}
-      </header>
+      </PageBand>
 
       {/* Summary: the decision first, the evidence after. */}
       <section
         aria-label="Summary"
-        className="grid gap-5 rounded-xl border-2 border-indigo-100 bg-indigo-50/40 p-5 sm:grid-cols-[2fr_1fr] sm:p-6"
+        className="grid gap-5 rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 p-5 sm:grid-cols-[2fr_1fr] sm:p-6"
       >
         <div className="space-y-2">
           <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">Recommended action</h2>
@@ -145,7 +148,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         )}
       </section>
 
-      <div className="space-y-5 rounded-xl border p-5 sm:p-6">
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6">
         <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedbackMap[issue.id]} />
         <Field label="Evidence">
           <div className="space-y-4">

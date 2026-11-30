@@ -12,7 +12,7 @@ export const maxDuration = 60;
 function Row({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
   const Icon = ok ? CircleCheck : TriangleAlert;
   return (
-    <li className="space-y-1 rounded-xl border p-4">
+    <li className="space-y-1 rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
       <p className={`flex items-center gap-2 font-medium ${ok ? "text-green-800" : "text-red-800"}`}>
         <Icon className="size-4" aria-hidden="true" /> {title}: {ok ? "working" : "not working"}
       </p>

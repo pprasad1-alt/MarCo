@@ -29,7 +29,7 @@ export function AdminUnlockForm({ configured, unlocked, next }: { configured: bo
 
   if (!configured) {
     return (
-      <p className="rounded-xl border p-6 text-slate-600">
+      <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
         Admin unlock isn&apos;t set up yet. Add <code className="font-mono text-sm">MARCO_ADMIN_KEY</code> (a secret phrase
         of at least 12 characters) to the project&apos;s environment variables in Vercel, redeploy, then come back here.
       </p>
@@ -37,7 +37,7 @@ export function AdminUnlockForm({ configured, unlocked, next }: { configured: bo
   }
   if (unlocked) {
     return (
-      <div className="space-y-4 rounded-xl border p-6">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
         <p className="flex items-start gap-2 text-slate-800">
           <CircleCheck className="mt-0.5 size-5 shrink-0 text-green-700" aria-hidden="true" />
           Admin pages are unlocked in this browser.
@@ -53,7 +53,7 @@ export function AdminUnlockForm({ configured, unlocked, next }: { configured: bo
   }
   return (
     <form
-      className="space-y-3 rounded-xl border p-6"
+      className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-6"
       onSubmit={(e) => {
         e.preventDefault();
         void send({ key });

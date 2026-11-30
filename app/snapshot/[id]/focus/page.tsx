@@ -8,6 +8,8 @@ import { MOCK_DEEP_AREAS } from "@/lib/mock";
 import { buildSnapshotResults } from "@/lib/results";
 import { getSnapshotBundle } from "@/lib/store";
 import { JourneySteps } from "@/components/marco/journey-steps";
+import { PageBand } from "@/components/marco/page-band";
+import { Target } from "lucide-react";
 import { deepQuestionsFor } from "@/lib/audit";
 import { FOCUS_AREAS, type AuditQuestion } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
@@ -57,19 +59,17 @@ export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <JourneySteps current="Deep audit" />
-      <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Choose a focus area</h1>
-        <p className="text-slate-600">
+      <PageBand inner="max-w-2xl" icon={Target} eyebrow={bundle.brand.name} title="Choose a focus area" above={<JourneySteps current="Deep audit" />}>
+        <p className="text-slate-700">
           A deep audit looks closely at one area: 5 buyer questions, each asked 3 separate times so one unusual answer
           doesn&apos;t mislead you. Pick the area that matters most to your buyers right now.
         </p>
-        <p className="text-sm text-slate-500">
-          <Link href={`/snapshot/${id}/facts`} className="text-indigo-600 hover:underline">
+        <p className="text-sm text-slate-600">
+          <Link href={`/snapshot/${id}/facts`} className="text-indigo-700 hover:underline">
             Review your facts again
           </Link>
         </p>
-      </header>
+      </PageBand>
       <FocusPicker snapshotId={id} options={options} brandName={bundle.brand.name} />
     </div>
   );

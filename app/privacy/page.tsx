@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ShieldCheck } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -9,10 +11,9 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-8 text-slate-700">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Privacy notice</h1>
-        <p className="text-sm text-slate-500">Last updated 30 November 2026 (pricing waitlist, report emails and step counts added). MarCo is a prototype.</p>
-      </header>
+      <PageBand inner="max-w-2xl" icon={ShieldCheck} eyebrow="Legal" title="Privacy notice">
+        <p className="text-sm text-slate-600">Last updated 30 November 2026 (pricing waitlist, report emails and step counts added). MarCo is a prototype.</p>
+      </PageBand>
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-slate-900">What MarCo sends to other services</h2>

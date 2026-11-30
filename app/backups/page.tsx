@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Archive } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 import { connection } from "next/server";
 import { LocalDate } from "@/components/marco/local-date";
@@ -25,22 +27,21 @@ export default async function BackupsPage() {
   const backups = await listBackups();
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Demo backups</h1>
-        <p className="text-slate-600">
+      <PageBand inner="max-w-2xl" icon={Archive} eyebrow="Site owner" title="Demo backups">
+        <p className="text-slate-700">
           Saved real audits, for replaying if a live service fails during a demo. Each one is labelled “Saved result
           from [date]” when opened.
         </p>
-      </header>
+      </PageBand>
       {backups.length === 0 ? (
-        <p className="rounded-xl border p-6 text-slate-600">
+        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">
           No backups yet. Open a finished audit with <code>?debug=1</code> at the end of its address and choose “Save as
           demo backup”.
         </p>
       ) : (
         <ul className="space-y-3">
           {backups.map((b) => (
-            <li key={b.auditId} className="rounded-xl border p-4">
+            <li key={b.auditId} className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
               <Link
                 href={b.type === "snapshot" ? `/snapshot/${b.auditId}/results` : `/audit/${b.auditId}/report`}
                 className="font-medium text-indigo-600 hover:underline"

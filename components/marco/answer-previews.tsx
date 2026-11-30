@@ -1,3 +1,5 @@
+import { SectionHeading } from "@/components/marco/section-heading";
+import { MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { previewOf } from "@/lib/live-progress";
@@ -15,14 +17,14 @@ export function AnswerPreviews({ answers, action, message = GATED_MESSAGE }: { a
   return (
     <section aria-labelledby="all-answers" className="space-y-4">
       <div className="space-y-1">
-        <h2 id="all-answers" className="text-xl font-semibold tracking-tight">
+        <SectionHeading id="all-answers" icon={MessagesSquare}>
           The {answers.length} questions we asked
-        </h2>
+        </SectionHeading>
         <p className="text-sm text-slate-500">A short preview of each AI answer.</p>
       </div>
       <ol className="space-y-3">
         {answers.map(({ run, prompt }, i) => (
-          <li key={run.id} className="space-y-1.5 rounded-xl border p-4 sm:p-5">
+          <li key={run.id} className="space-y-1.5 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 sm:p-5">
             <p className="text-sm text-slate-500">
               Question {i + 1} · {FOCUS_AREA_LABELS[prompt.focusArea]} ·{" "}
               {prompt.type === "discovery" ? "Discovery (doesn't name you)" : "About your company"}

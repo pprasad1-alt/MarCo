@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { UserRound } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -45,16 +47,12 @@ export default async function AccountPage() {
 
   return (
     <div className="space-y-10">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
-          <p className="text-slate-600">{user.email}</p>
-        </div>
+      <PageBand icon={UserRound} eyebrow={user.email} title="Your account">
         <SignOutButton />
-      </header>
+      </PageBand>
 
       <section className="space-y-3" aria-labelledby="usage">
-        <h2 id="usage" className="text-xl font-semibold tracking-tight">
+        <h2 id="usage" className="text-2xl font-semibold tracking-tight sm:text-[28px]">
           Free account
         </h2>
         <p className="text-sm text-slate-500">
@@ -62,7 +60,7 @@ export default async function AccountPage() {
         </p>
         <ul className="grid gap-3 sm:grid-cols-3">
           {allowances.map((a) => (
-            <li key={a.kind} className="rounded-xl border p-4">
+            <li key={a.kind} className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
               <p className="text-sm text-slate-600">{ALLOWANCE_LABELS[a.kind]}</p>
               <p className="font-mono text-2xl font-semibold text-slate-900">
                 {Math.max(0, a.limit - a.used)} of {a.limit}
@@ -74,11 +72,11 @@ export default async function AccountPage() {
       </section>
 
       <section className="space-y-3" aria-labelledby="companies">
-        <h2 id="companies" className="text-xl font-semibold tracking-tight">
+        <h2 id="companies" className="text-2xl font-semibold tracking-tight sm:text-[28px]">
           Your companies and history
         </h2>
         {companies.length === 0 ? (
-          <div className="space-y-3 rounded-xl border p-6">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
             <p className="text-slate-600">No audits yet.</p>
             <Link href="/" className="font-medium text-indigo-600 hover:underline">
               Run a free snapshot
@@ -87,7 +85,7 @@ export default async function AccountPage() {
         ) : (
           <ul className="space-y-4">
             {companies.map(({ brand, history }) => (
-              <li key={brand.id} className="space-y-3 rounded-xl border p-4 sm:p-6">
+              <li key={brand.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 sm:p-6">
                 <div>
                   <p className="font-semibold text-slate-900">{brand.name}</p>
                   <p className="text-sm break-all text-slate-500">{brand.url}</p>
@@ -113,13 +111,13 @@ export default async function AccountPage() {
       </section>
 
       <section className="space-y-3" aria-labelledby="shared">
-        <h2 id="shared" className="text-xl font-semibold tracking-tight">
+        <h2 id="shared" className="text-2xl font-semibold tracking-tight sm:text-[28px]">
           Shared links
         </h2>
         {links.length === 0 ? (
           <p className="text-slate-600">You haven&apos;t shared any snapshots. Use “Share this snapshot” on a snapshot&apos;s results.</p>
         ) : (
-          <ul className="divide-y rounded-xl border">
+          <ul className="divide-y rounded-2xl border border-slate-200 bg-white shadow-sm">
             {links.map((l) => {
               const status = linkStatus(l);
               return (
@@ -147,8 +145,8 @@ export default async function AccountPage() {
         )}
       </section>
 
-      <section className="space-y-3 rounded-xl border border-red-200 p-6" aria-labelledby="delete">
-        <h2 id="delete" className="text-xl font-semibold tracking-tight">
+      <section className="space-y-3 rounded-2xl border border-red-200 bg-white shadow-sm p-6" aria-labelledby="delete">
+        <h2 id="delete" className="text-2xl font-semibold tracking-tight sm:text-[28px]">
           Delete your account
         </h2>
         <p className="text-slate-600">

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Send } from "lucide-react";
+import { PageBand } from "@/components/marco/page-band";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ProspectForm } from "@/components/marco/admin-prospects";
@@ -14,21 +16,26 @@ export default async function ProspectsPage() {
   const prospects = await storeBackend().listProspects();
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <Link href="/admin" className="text-sm text-indigo-600 hover:underline">
-          ← Admin
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Prospect reports</h1>
-        <p className="text-slate-600">
+      <PageBand
+        icon={Send}
+        eyebrow="Site owner"
+        title="Prospect reports"
+        above={
+          <Link href="/admin" className="text-sm text-indigo-700 hover:underline">
+            ← Admin
+          </Link>
+        }
+      >
+        <p className="text-slate-700">
           Run a snapshot for a company you&apos;d like to reach, then get a private share link and an editable email draft.
           MarCo never sends anything.
         </p>
-      </header>
+      </PageBand>
       <ProspectForm />
       {prospects.length === 0 ? (
         <p className="text-slate-600">No prospect reports yet.</p>
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y rounded-2xl border border-slate-200 bg-white shadow-sm">
           {prospects.map((p) => (
             <li key={p.brandId} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
               <span>

@@ -36,7 +36,7 @@ export function SignInForm({ next, mock }: { next: string; mock: boolean }) {
 
   if (state === "sent") {
     return (
-      <div role="status" className="space-y-3 rounded-xl border p-6">
+      <div role="status" className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
         <p className="flex items-start gap-2 font-medium text-slate-900">
           <MailCheck className="mt-0.5 size-5 shrink-0 text-indigo-600" aria-hidden="true" />
           Check your inbox
@@ -53,7 +53,7 @@ export function SignInForm({ next, mock }: { next: string; mock: boolean }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border p-6">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
       <label htmlFor="signin-email" className="block text-sm font-medium text-slate-700">
         Work email
       </label>

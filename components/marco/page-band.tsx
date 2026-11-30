@@ -14,6 +14,7 @@ export function PageBand({
   title,
   children,
   above,
+  inner = "max-w-[960px]",
   className,
 }: {
   tone?: "navy" | "light";
@@ -24,6 +25,8 @@ export function PageBand({
   children?: ReactNode;
   /** Small things above the eyebrow, e.g. progress steps. */
   above?: ReactNode;
+  /** Width of the band's content, to line up with the page below (e.g. "max-w-2xl"). */
+  inner?: string;
   className?: string;
 }) {
   const navy = tone === "navy";
@@ -36,10 +39,10 @@ export function PageBand({
       )}
       data-tone={tone}
     >
-      <div className="mx-auto max-w-[960px] space-y-4 px-4 py-10 sm:px-6 sm:py-12">
-        {above}
+      <div className={cn("mx-auto space-y-4 px-4 py-10 sm:px-6 sm:py-12", inner)}>
+        {above && <div className="flex flex-col items-start gap-3">{above}</div>}
         {eyebrow && (
-          <p className={cn("inline-flex items-center gap-2 text-sm font-medium", navy ? "text-indigo-200" : "text-indigo-700")}>
+          <p className={cn("flex items-center gap-2 text-sm font-medium", navy ? "text-indigo-200" : "text-indigo-700")}>
             {Icon && <Icon className="size-4" aria-hidden="true" />}
             {eyebrow}
           </p>
