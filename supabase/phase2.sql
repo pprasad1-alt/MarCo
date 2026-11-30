@@ -495,3 +495,7 @@ $$;
 revoke all on function public.marco_migrate_v1() from public, anon, authenticated;
 
 select public.marco_migrate_v1() as brands_migrated;
+
+-- Finish the copied rows' link checks now, so any later step in the same run (for example an extra
+-- "enable row level security" the SQL editor may add) can change these tables.
+set constraints all immediate;
