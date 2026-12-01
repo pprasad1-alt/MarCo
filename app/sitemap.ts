@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/pricing`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/ai-visibility-checklist`, changeFrequency: "monthly", priority: 0.6 },
     ...(sample ? [{ url: `${base}/sample/${sample}`, changeFrequency: "monthly" as const, priority: 0.6 }] : []),
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.3 },

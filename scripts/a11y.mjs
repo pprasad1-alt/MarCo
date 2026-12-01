@@ -53,6 +53,7 @@ async function run(kind) {
 
   await go("/", /See what AI says about you/, "landing");
   await go("/pricing", "Pricing", "pricing");
+  await go("/ai-visibility-checklist", /AI visibility checklist/, "AI visibility checklist");
   await go("/privacy", "Privacy", "privacy");
   await go("/terms", "Terms", "terms");
   await go("/sample/template", /How AI describes/, "sample report");

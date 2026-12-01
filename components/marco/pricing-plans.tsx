@@ -68,7 +68,7 @@ function Waitlist({ plan }: { plan: PlanKey }) {
 }
 
 /** The plans, with the Starter price this browser sees (assigned on first view). */
-export function PricingPlans({ initialPrice }: { initialPrice: number | null }) {
+export function PricingPlans({ initialPrice, free }: { initialPrice: number | null; free?: React.ReactNode }) {
   const [price, setPrice] = useState<number | null>(initialPrice);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -85,7 +85,8 @@ export function PricingPlans({ initialPrice }: { initialPrice: number | null }) 
     { key: "growth", price: GROWTH_PRICE },
   ];
   return (
-    <div className="grid gap-6 pt-2 sm:grid-cols-2">
+    <div className={cn("grid gap-6 pt-2", free ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+      {free}
       {plans.map(({ key, price: p }) => (
         <article
           key={key}

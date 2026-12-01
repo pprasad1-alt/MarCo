@@ -77,13 +77,13 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
         </p>
       </header>
 
-      <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: false })} />
+      <SummaryBox summary={buildSummary(results, { assistant: "Gemini", confirmed: false, company: brand.name })} />
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <SectionHeading id="scorecard" icon={BarChart3}>
           Scorecard
         </SectionHeading>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} />
+        <Scorecard metrics={results.scorecard} competitors={results.competitors} company={brand.name} />
       </section>
 
       <section className="space-y-4" aria-labelledby="top-findings">

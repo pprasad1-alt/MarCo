@@ -383,6 +383,13 @@ export default function Home() {
           <SectionHeading id="faq" icon={CircleHelp}>
             Questions founders ask
           </SectionHeading>
+          <p className="text-slate-600">
+            Want to start on your own?{" "}
+            <Link href="/ai-visibility-checklist" className="font-medium text-indigo-700">
+              Read the AI visibility checklist
+            </Link>
+            .
+          </p>
           <div className="reveal divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {faq(accounts).map((f) => (
               <details key={f.q} className="group p-5 sm:p-6">
