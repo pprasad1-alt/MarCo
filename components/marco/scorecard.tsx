@@ -21,7 +21,7 @@ const GROUPS: { title: string; description: string; ids: string[] }[] = [
 ];
 
 /** Who was named in discovery answers, one row each, with the brand on the same list. */
-export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
+export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; company?: string }) {
   if (rows.length === 0) return null;
   const total = rows.find((r) => r.isBrand)?.total ?? rows[0].total;
   return (
@@ -29,7 +29,7 @@ export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
       <div className="flex items-start justify-between gap-2">
         <h4 className="text-sm font-semibold text-slate-700">Who AI named</h4>
         <InfoTip label="How 'Who AI named' is counted">
-          In {total} discovery answers that don&apos;t name you. A competitor named in the question itself isn&apos;t
+          In {total} discovery answers that don&apos;t name {company ?? "you"}. A competitor named in the question itself isn&apos;t
           counted for that answer.
         </InfoTip>
       </div>
@@ -39,7 +39,7 @@ export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className={r.isBrand ? "font-semibold text-slate-900" : "text-slate-700"}>
                 {r.name}
-                {r.isBrand && <span className="font-normal text-slate-500"> (you)</span>}
+                {r.isBrand && !company && <span className="font-normal text-slate-500"> (you)</span>}
               </span>
               <span className="font-mono font-semibold text-slate-800">
                 {r.count} of {r.total}
@@ -59,11 +59,19 @@ export function CompetitorList({ rows }: { rows: CompetitorMention[] }) {
 }
 
 /** Separate metrics in three plain-language groups. Never a combined score. */
-export function Scorecard({ metrics, competitors = [] }: { metrics: Metric[]; competitors?: CompetitorMention[] }) {
+export function Scorecard({ metrics, competitors = [], company }: { metrics: Metric[]; competitors?: CompetitorMention[]; company?: string }) {
   const byId = new Map(metrics.map((m) => [m.id, m]));
   const used = new Set(GROUPS.flatMap((g) => g.ids));
   const other = metrics.filter((m) => !used.has(m.id));
-  const groups = [...GROUPS, ...(other.length ? [{ title: "Other", description: "", ids: other.map((m) => m.id) }] : [])];
+  // Read by someone else (share links): name the company instead of "you".
+  const base = company
+    ? GROUPS.map((g) => ({
+        ...g,
+        title: g.title.replace("Are you mentioned?", `Is ${company} mentioned?`),
+        description: g.description.replace("don't name you", `don't name ${company}`).replace("about you, checked against your facts", `about ${company}, checked against its website`),
+      }))
+    : GROUPS;
+  const groups = [...base, ...(other.length ? [{ title: "Other", description: "", ids: other.map((m) => m.id) }] : [])];
   return (
     <div className="space-y-8">
       {groups.map((g) => {
@@ -79,7 +87,7 @@ export function Scorecard({ metrics, competitors = [] }: { metrics: Metric[]; co
               {items.map((m) => (
                 <MetricTile key={m.id} {...m} />
               ))}
-              {g.ids.includes("unaided-mention") && <CompetitorList rows={competitors} />}
+              {g.ids.includes("unaided-mention") && <CompetitorList rows={competitors} company={company} />}
             </div>
           </div>
         );

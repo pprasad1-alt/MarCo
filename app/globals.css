@@ -18,6 +18,10 @@ body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .si
   color: #fff;
   background-color: rgb(255 255 255 / 0.1);
 }
+/* The landing page has the snapshot form itself, so the header's "Free snapshot" button is hidden there. */
+body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .site-cta {
+  display: none;
+}
 
 /*
   MarCo design tokens (see "Design system" in CLAUDE.md).

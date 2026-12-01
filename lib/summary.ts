@@ -20,9 +20,15 @@ export type Summary = { sentences: string[]; startHereId: string | null };
 /**
  * `assistant` is who gave the answers ("Gemini"). `confirmed` = facts were reviewed
  * (then "conflict with your confirmed facts"; otherwise "may conflict with your website").
+ * `company`: write about the company by name instead of "you" (share links, read by someone else).
  */
-export function buildSummary(results: SnapshotResults, opts: { assistant: string; confirmed: boolean }): Summary {
+export function buildSummary(results: SnapshotResults, opts: { assistant: string; confirmed: boolean; company?: string }): Summary {
   const sentences: string[] = [];
+  const you = opts.company ?? "you";
+  // Possessive of the company's name ("FlowOps'" / "Tally's").
+  const your = opts.company ? (/s$/i.test(opts.company) ? `${opts.company}'` : `${opts.company}'s`) : "your";
+  // In a sentence that already names the company: "its website".
+  const itsWebsite = opts.company ? "its website" : "your website";
   const brand = results.competitors.find((c) => c.isBrand);
   const total = brand?.total ?? 0;
 
@@ -35,11 +41,11 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
       .slice(0, 2)
       .map((c) => c.name);
     if (missed > 0 && rivals.length) {
-      sentences.push(`${opts.assistant} named ${list(rivals)} but not you in ${missed} of ${total} answers to questions that don't name you.`);
+      sentences.push(`${opts.assistant} named ${list(rivals)} but not ${you} in ${missed} of ${total} answers to questions that don't name ${you}.`);
     } else if (missed > 0) {
-      sentences.push(`${opts.assistant} left you out of ${missed} of ${total} answers to questions that don't name you.`);
+      sentences.push(`${opts.assistant} left ${you} out of ${missed} of ${total} answers to questions that don't name ${you}.`);
     } else {
-      sentences.push(`${opts.assistant} included you in ${brand.count} of ${total} answers to questions that don't name you.`);
+      sentences.push(`${opts.assistant} included ${you} in ${brand.count} of ${total} answers to questions that don't name ${you}.`);
     }
   }
 
@@ -49,10 +55,10 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
   const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "accurate" || f.kind === "unverifiable").length;
   if (inaccurate > 0) {
     sentences.push(
-      `${inaccurate} ${plural(inaccurate, "claim", "claims")} about you ${opts.confirmed ? plural(inaccurate, "conflicts", "conflict") + " with facts you confirmed" : plural(inaccurate, "may conflict", "may conflict") + " with your website"}.`,
+      `${inaccurate} ${plural(inaccurate, "claim", "claims")} about ${you} ${opts.confirmed ? plural(inaccurate, "conflicts", "conflict") + " with facts you confirmed" : plural(inaccurate, "may conflict", "may conflict") + ` with ${itsWebsite}`}.`,
     );
   } else if (claims > 0) {
-    sentences.push(`None of the ${claims} ${plural(claims, "claim", "claims")} about you ${opts.confirmed ? "conflicted with facts you confirmed" : "appeared to conflict with your website"}.`);
+    sentences.push(`None of the ${claims} ${plural(claims, "claim", "claims")} about ${you} ${opts.confirmed ? "conflicted with facts you confirmed" : `appeared to conflict with ${itsWebsite}`}.`);
   }
 
   // 3. A different product with the same name, or what's missing or unchecked.
@@ -60,11 +66,11 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
   const coverage = all.filter((f) => f.kind === "coverage_gap").length;
   const unverifiable = all.filter((f) => f.kind === "unverifiable").length;
   if (confusedAnswers > 0) {
-    sentences.push(`In ${confusedAnswers} ${plural(confusedAnswers, "answer", "answers")}, ${opts.assistant} may have described a different product with your name.`);
+    sentences.push(`In ${confusedAnswers} ${plural(confusedAnswers, "answer", "answers")}, ${opts.assistant} may have described a different product with ${opts.company ? `the name ${opts.company}` : "your name"}.`);
   } else if (coverage > 0) {
-    sentences.push(`${coverage} ${plural(coverage, "answer", "answers")} left out something your website says.`);
+    sentences.push(`${coverage} ${plural(coverage, "answer", "answers")} left out something ${your} website says.`);
   } else if (unverifiable > 0) {
-    sentences.push(`${unverifiable} ${plural(unverifiable, "claim", "claims")} couldn't be checked against your website.`);
+    sentences.push(`${unverifiable} ${plural(unverifiable, "claim", "claims")} couldn't be checked against ${your} website.`);
   }
 
   return { sentences: sentences.slice(0, 3), startHereId: results.topFindings[0]?.id ?? null };

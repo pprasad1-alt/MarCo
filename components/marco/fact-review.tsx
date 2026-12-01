@@ -315,7 +315,7 @@ export function FactReview({
         </fieldset>
       )}
 
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-500 pointer-coarse:hidden">
         Keyboard: Tab to a fact, then <kbd className="rounded border px-1 font-mono text-xs">C</kbd> confirm,{" "}
         <kbd className="rounded border px-1 font-mono text-xs">R</kbd> reject, <kbd className="rounded border px-1 font-mono text-xs">E</kbd> edit,{" "}
         <kbd className="rounded border px-1 font-mono text-xs">J</kbd> / <kbd className="rounded border px-1 font-mono text-xs">K</kbd> next or previous.
@@ -349,9 +349,14 @@ export function FactReview({
         </p>
       )}
 
-      <div className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">
-          Facts you don&apos;t confirm stay unconfirmed, and findings about them stay “potential”.
+      <p className="border-t pt-6 text-sm text-slate-500">
+        Facts you don&apos;t confirm stay unconfirmed, and findings about them stay “potential”.
+      </p>
+      {/* On phones the save button stays in view at the bottom of the screen while you work down the list. */}
+      <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgb(15_23_42/0.12)] backdrop-blur sm:static sm:mx-0 sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none print:hidden">
+        <p className="min-w-0 text-sm leading-tight text-slate-600 sm:hidden">
+          <span className="font-mono font-semibold text-slate-900">{counts.confirm}</span> of{" "}
+          <span className="font-mono">{rows.length}</span> confirmed
         </p>
         <Button size="lg" onClick={save} disabled={saving}>
           {saving && <Loader2 className="animate-spin" aria-hidden="true" />}

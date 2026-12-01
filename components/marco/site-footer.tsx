@@ -39,6 +39,11 @@ export function SiteFooter() {
                 Pricing
               </Link>
             </li>
+            <li>
+              <Link href="/ai-visibility-checklist" className={LINK}>
+                AI visibility checklist
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Legal" className="space-y-3">
