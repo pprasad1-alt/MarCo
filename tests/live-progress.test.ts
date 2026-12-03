@@ -22,6 +22,7 @@ describe("live progress", () => {
     // Before the website is read, no questions exist yet.
     expect(liveQuestions((await getSnapshotBundle(s.auditId))!)).toEqual([]);
     await advanceSnapshot(s.auditId, MOCK); // reading
+    await advanceSnapshot(s.auditId, MOCK); // crawl checks (mock report)
     await advanceSnapshot(s.auditId, MOCK); // facts: questions written
     await advanceSnapshot(s.auditId, MOCK); // question 1 answered
     await advanceSnapshot(s.auditId, MOCK); // question 2 answered

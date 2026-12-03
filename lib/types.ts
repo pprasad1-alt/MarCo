@@ -229,8 +229,53 @@ export const Audit = z.object({
   questions: z.array(AuditQuestion).optional(),
   /** Every Gemini and Tavily call made for this audit (cost logging). */
   usage: z.array(UsageRecord).optional(),
+  /** "Can AI tools read your site?": plain checks of the company's own website (snapshots). */
+  crawl: z.lazy(() => CrawlReport).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
+
+/** One check result shown with an icon and a text label. */
+export const CrawlStatus = z.enum(["allowed", "blocked", "partly_blocked", "present", "missing", "unknown"]);
+export type CrawlStatus = z.infer<typeof CrawlStatus>;
+
+/** Plain checks of whether AI tools can read the company's site. No AI involved (lib/crawl.ts). */
+export const CrawlReport = z.object({
+  checkedAt: Timestamp,
+  /** The site's origin, e.g. "https://acme.com". */
+  site: z.string(),
+  robots: z.object({
+    /** found: robots.txt was read; missing: there is none (nothing is blocked); unknown: it couldn't be read. */
+    file: z.enum(["found", "missing", "unknown"]),
+    crawlers: z.array(
+      z.object({
+        token: z.string(),
+        status: CrawlStatus,
+        /** Key page paths this crawler may not read (when partly blocked). */
+        blockedPaths: z.array(z.string()).default([]),
+      }),
+    ),
+  }),
+  pages: z.array(
+    z.object({
+      url: z.string(),
+      /** loads: 2xx; redirected: ended on another address; error: 4xx/5xx; unknown: couldn't be reached. */
+      reach: z.enum(["loads", "redirected", "error", "unknown"]),
+      httpStatus: z.number().int().nullable().default(null),
+      finalUrl: z.string().nullable().default(null),
+      /** Marked "noindex" in a meta tag or the X-Robots-Tag header. */
+      noindex: z.boolean().default(false),
+      /** Key text (or prices) only appears after scripts run: null when it couldn't be compared. */
+      needsScripts: z.boolean().nullable().default(null),
+      /** schema.org types found in JSON-LD, e.g. ["Organization", "FAQPage"]. */
+      structuredTypes: z.array(z.string()).default([]),
+      /** JSON-LD blocks that couldn't be read (invalid JSON). */
+      structuredInvalid: z.number().int().nonnegative().default(0),
+    }),
+  ),
+  sitemap: CrawlStatus,
+  llmsTxt: CrawlStatus,
+});
+export type CrawlReport = z.infer<typeof CrawlReport>;
 
 /**
  * What the AI (or mock data) read in one answer: which sentences are claims and
@@ -439,7 +484,7 @@ export const ExtractedPage = z.object({
 });
 export type ExtractedPage = z.infer<typeof ExtractedPage>;
 
-export const SNAPSHOT_STEPS = ["reading", "facts", "asking", "classifying", "diagnosing", "done"] as const;
+export const SNAPSHOT_STEPS = ["reading", "crawl", "facts", "asking", "classifying", "diagnosing", "done"] as const;
 export const SnapshotStep = z.enum(SNAPSHOT_STEPS);
 export type SnapshotStep = z.infer<typeof SnapshotStep>;
 
