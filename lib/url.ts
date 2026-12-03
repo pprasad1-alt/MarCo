@@ -59,6 +59,11 @@ function isPrivateIPv6(host: string): boolean {
   return false;
 }
 
+/** True when a resolved IP address (v4 or v6) is private, loopback, link-local or otherwise internal. */
+export function isPrivateAddress(ip: string): boolean {
+  return isPrivateIPv4(ip) || isPrivateIPv6(ip);
+}
+
 function isInternalHostname(host: string): boolean {
   return (
     host === "localhost" ||
