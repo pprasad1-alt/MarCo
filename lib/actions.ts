@@ -193,7 +193,7 @@ export async function writeFirstDraft(actionId: string, mode: Pick<ModeInfo, "mo
   const ids = new Set(latest.claimChecks.map((c) => c.factId).filter(Boolean));
   const draftFacts = facts.filter((f) => ids.has(f.id) && f.confirmed && !f.rejected);
   const runId = data.gaps.find((g) => issue.gapIds.includes(g.id))?.auditRunId ?? data.claims.find((c) => issue.claimIds.includes(c.id))?.auditRunId;
-  const question = data.auditRuns.find((r) => r.id === runId)?.promptText;
+  const question = data.auditRuns.find((r) => r.id === runId)?.promptText ?? audit?.coverage?.results.find((r) => r.actionId === actionId)?.question;
   const written: WrittenDraft =
     mode.mode === "MOCK" || draftFacts.length === 0
       ? { text: latest.text, links: [], writtenBy: "template" }

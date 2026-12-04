@@ -18,6 +18,7 @@ import { CONTENT_CHECK_LABELS, STRENGTH_LABELS } from "@/lib/findings";
 import { staleIssueIds } from "@/lib/results";
 import { getActionBundle } from "@/lib/store";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
+import { CoverageBadge } from "@/components/marco/coverage-badge";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
@@ -79,6 +80,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const feedbackMap = await feedbackByFinding(issue.auditId, guard.viewer.actorId ?? undefined);
   await track("action_card_opened", { userId: guard.viewer.user?.id, props: { mode: bundle.audit.mode ?? null } });
   const stale = staleIssueIds(bundle).has(issue.id);
+  const fromCoverage = issue.source === "website_coverage";
 
   const [firstEvidence, ...moreEvidence] = evidence;
   // Until the customer opens the editor, the draft is untouched: offer to "generate" it.
@@ -94,13 +96,23 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         above={
           <>
             <JourneySteps current="Fix" />
-            <Link href={`/audit/${bundle.audit.id}/report`} className="inline-flex items-center gap-1 text-sm text-indigo-700 hover:underline">
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back to the report
+            <Link
+              href={fromCoverage ? `/audit/${bundle.audit.id}/coverage` : `/audit/${bundle.audit.id}/report`}
+              className="inline-flex items-center gap-1 text-sm text-indigo-700 hover:underline"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" /> {fromCoverage ? "Back to website coverage" : "Back to the report"}
             </Link>
           </>
         }
       >
-        <FindingBadge kind={issue.kind} />
+        {fromCoverage && issue.coverageStatus ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <CoverageBadge status={issue.coverageStatus} />
+            <span className="text-sm text-slate-600">From your website coverage check</span>
+          </span>
+        ) : (
+          <FindingBadge kind={issue.kind} />
+        )}
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
         {stale && (
@@ -180,10 +192,14 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedbackMap[issue.id]} />
         <Field label="Evidence">
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Seen in {evidence.length} {evidence.length === 1 ? "answer" : "answers"}.
-            </p>
-            {issue.kind === "coverage_gap" && (
+            {fromCoverage ? (
+              <p className="rounded-lg border-l-4 border-slate-300 bg-slate-50 px-3 py-2 text-slate-800">{issue.evidenceExcerpt}</p>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Seen in {evidence.length} {evidence.length === 1 ? "answer" : "answers"}.
+              </p>
+            )}
+            {issue.kind === "coverage_gap" && !fromCoverage && (
               <p className="text-sm text-slate-700">
                 <span className="font-medium">Left out: </span>
                 {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}

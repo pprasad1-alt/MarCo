@@ -2,7 +2,8 @@
 
 **Status (2026-12-04):** item 4 (crawlability checks) is built and live. The rest is still a plan.
 Items added later from the strategy doc are listed under "Later" at the end. Also built from the strategy doc:
-brand voice for drafts (2026-12-04).
+brand voice for drafts (2026-12-04) and website coverage (2026-12-04: does your own site answer the
+audit's questions; one batched Gemini call per group of pages, cached on the audit).
 
 Plan only, except where marked built. Each section has a short technical plan, a cost estimate,
 risks, and the decisions you need to make first. Prices were checked on 30 November 2026 and
@@ -263,3 +264,18 @@ review and press publish themselves. Never auto-publish.
 - Merge and settle Phases 1–5 on the live site (sign-in, admin, own snapshot).
 - Re-check every price above on the providers' pricing pages.
 - Each item gets its own plan, tests and pull request, as in Phases 1–5.
+
+---
+
+## Later (from the strategy doc)
+
+Not built. Both add Gemini cost, so they wait until paying customers cover it.
+
+- **Founder-written questions.** The founder can replace or add audit questions; their questions are
+  tagged "customer-confirmed" so reports can tell them apart from MarCo's library. Extra Gemini cost:
+  every added question is one more grounded answer per run (3 per deep audit), plus its share of the
+  batched reading and of the website coverage check.
+- **Larger generated question library (30 to 60 per company).** Generated from the confirmed facts and
+  profile, for monitoring and a fuller picture. Extra Gemini cost: 30 to 60 grounded answers per run
+  instead of 5 (about 6 to 12 times a snapshot's answer calls), more reading batches, and a bigger
+  website coverage check. Needs its own daily caps and a real eval run before it becomes the default.

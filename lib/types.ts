@@ -197,7 +197,7 @@ export const UsageRecord = z.object({
   step: z.string(),
   at: Timestamp,
   provider: z.enum(["gemini", "tavily"]),
-  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "draft", "other"]),
+  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "draft", "coverage", "clarity", "other"]),
   model: z.string().nullable(),
   /** The answer this call produced, for answer calls. */
   runId: z.string().nullable().optional(),
@@ -247,10 +247,48 @@ export const Audit = z.object({
   questions: z.array(AuditQuestion).optional(),
   /** Every Gemini and Tavily call made for this audit (cost logging). */
   usage: z.array(UsageRecord).optional(),
+  /** "Website coverage": does the company's own website answer each of this audit's questions? (lib/coverage.ts) */
+  coverage: z.lazy(() => CoverageReport).optional(),
   /** "Can AI tools read your site?": plain checks of the company's own website (snapshots). */
   crawl: z.lazy(() => CrawlReport).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
+
+/** Website coverage: how well the pages MarCo read answer one audit question. */
+export const CoverageStatus = z.enum(["answered", "partly", "not_found", "conflicting"]);
+export type CoverageStatus = z.infer<typeof CoverageStatus>;
+
+export const CoveragePassage = z.object({ pageUrl: z.string(), quote: z.string().min(1) });
+export type CoveragePassage = z.infer<typeof CoveragePassage>;
+
+export const CoverageReport = z.object({
+  checkedAt: Timestamp,
+  mode: z.enum(["MOCK", "SIMULATION", "GEMINI_AUDIT"]),
+  modelId: z.string().nullable(),
+  /** The pages MarCo read (and checked). "Not found" means not found in these, not missing from the whole site. */
+  pagesRead: z.array(z.string()),
+  results: z.array(
+    z.object({
+      promptId: Id,
+      question: z.string(),
+      status: CoverageStatus,
+      /** The passage that answers (or partly answers) the question, word for word from a page read. */
+      passage: CoveragePassage.nullable(),
+      /** What is missing, in plain words (partly answered), or null. */
+      missing: z.string().max(300).nullable().default(null),
+      /** The two (or more) passages that disagree (conflicting). */
+      conflict: z.array(CoveragePassage).default([]),
+      /** The action card made from this result, once the founder asked for one. */
+      actionId: Id.nullable().default(null),
+    }),
+  ),
+  /** Facts that differ across pages (e.g. two different prices), each with the passages, word for word. */
+  conflicts: z.array(z.object({ topic: z.string().min(1).max(120), passages: z.array(CoveragePassage).min(2) })),
+  /** Batches read so far (each saved when it succeeds, so "Try again" re-reads only the rest). */
+  batchesDone: z.number().int().nonnegative(),
+  batches: z.number().int().min(1),
+});
+export type CoverageReport = z.infer<typeof CoverageReport>;
 
 /** One check result shown with an icon and a text label. */
 export const CrawlStatus = z.enum(["allowed", "blocked", "partly_blocked", "present", "missing", "unknown"]);
@@ -429,6 +467,9 @@ export const Issue = z.object({
   rejectedByUser: z.boolean(),
   /** Why the customer said "This isn't right" (optional). */
   rejectionReason: z.string().max(500).optional(),
+  /** Made from a website coverage result (not from AI answers), with that result's status. */
+  source: z.enum(["ai_answers", "website_coverage"]).optional(),
+  coverageStatus: CoverageStatus.optional(),
 });
 export type Issue = z.infer<typeof Issue>;
 
