@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronDown, PenLine, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
+import { namedBrandsOf } from "@/lib/named-brands";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
 import { track } from "@/lib/events";
 import { feedbackByFinding } from "@/lib/feedback";
@@ -191,6 +192,9 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
                 quote={firstEvidence.quote}
                 attribution={`Run ${firstEvidence.run.runNumber} · AI answer to: “${firstEvidence.run.promptText}”`}
                 sources={firstEvidence.run.rawCitations}
+                formatted
+                visibilityGap={issue.kind === "visibility_gap"}
+                namedInstead={issue.kind === "visibility_gap" ? namedBrandsOf(firstEvidence.run) : undefined}
               />
             )}
             {moreEvidence.length > 0 && issue.kind !== "coverage_gap" && (
@@ -209,6 +213,9 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
                       quote={e.quote}
                       attribution={`Run ${e.run.runNumber} · AI answer to: “${e.run.promptText}”`}
                       sources={e.run.rawCitations}
+                      formatted
+                      visibilityGap={issue.kind === "visibility_gap"}
+                      namedInstead={issue.kind === "visibility_gap" ? namedBrandsOf(e.run) : undefined}
                     />
                   ))}
                 </div>

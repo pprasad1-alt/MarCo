@@ -129,3 +129,20 @@ export function groupSources(sources: RawCitation[]): SourceGroup[] {
 export function displayQuote(quote: string): string {
   return quote.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "");
 }
+
+/**
+ * A visibility-gap quote: the answer's first 2 sentences (Markdown symbols and citation markers
+ * removed, headings and table rows skipped), so the card doesn't repeat the whole answer.
+ */
+export function leadSentences(answer: string, count = 2): string {
+  const lines = answer
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^\|/.test(l) && !/^[-*_]{3,}$/.test(l));
+  const plain = lines
+    .map((l) => l.replace(/^(?:[-*•]|\d+[.)])\s+/, "").replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "").replace(/\*\*|__|`/g, ""))
+    .map((l) => (/[.!?:;]$/.test(l) ? l : `${l}.`))
+    .join(" ");
+  const sentences = plain.match(/[^.!?]+(?:[.!?]+|$)(?:\s+|$)/g) ?? [plain];
+  return sentences.slice(0, count).join("").trim();
+}

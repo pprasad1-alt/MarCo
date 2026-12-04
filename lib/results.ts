@@ -2,6 +2,7 @@
  * Turns a finished snapshot into what the results screen shows:
  * scorecard, ranked findings, and every answer with its findings.
  */
+import { namedBrandsOf } from "@/lib/named-brands";
 import { findingKindForClaim, findingKindForGap } from "@/lib/findings";
 import {
   businessImpact,
@@ -50,6 +51,8 @@ export type Finding = {
   fact: Pick<Fact, "value" | "sourceUrl"> | null;
   /** The reading said it contradicts a fact, but the numbers match: a person should check it. */
   needsVerification?: boolean;
+  /** Visibility gaps: the brands the answer named instead (each appears in the answer). */
+  namedInstead?: string[];
 };
 
 export type AnswerView = { run: AuditRun; prompt: Prompt; findings: Finding[] };
@@ -195,6 +198,7 @@ export function buildSnapshotResults(
               : `Left out: ${fact?.value ?? "a relevant fact"}`,
           // A coverage gap is about what's missing, so it quotes nothing from the answer.
           quote: kind === "visibility_gap" ? answer : "",
+          ...(kind === "visibility_gap" ? { namedInstead: namedBrandsOf(run).slice(0, 6) } : {}),
           whyItMatters: whyItMatters(kind, prompt.focusArea, {
             competitorsNamed,
             fact,

@@ -68,10 +68,13 @@ export function FindingCard({
       )}
       {finding.kind !== "coverage_gap" && (
         <EvidenceQuote
-          quote={displayQuote(finding.quote)}
+          quote={finding.kind === "visibility_gap" ? finding.quote : displayQuote(finding.quote)}
           attribution={`AI answer to: “${finding.question}”`}
           sources={finding.citations}
           whyItMatters={finding.whyItMatters}
+          formatted
+          visibilityGap={finding.kind === "visibility_gap"}
+          namedInstead={finding.namedInstead}
         />
       )}
       {finding.fact && finding.kind !== "coverage_gap" && (
