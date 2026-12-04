@@ -1,0 +1,142 @@
+{
+  "_about": "Saved answer readings for `npm run eval -- --recorded`, which applies MarCo's labelling rules with no Gemini call. Each reading says where it came from. 'mocked' readings were written by hand in the shape Gemini returns (analysis v5); they test MarCo's rules, not whether Gemini makes the same reading. 'recorded' readings are saved from a real eval run.",
+  "readings": {
+    "kira-paraphrase-ownership": {
+      "source": "mocked",
+      "analysisPromptVersion": "5",
+      "note": "Hand-written v5 reading: paraphrases linked to the fact they restate.",
+      "analysis": {
+        "claims": [
+          {
+            "excerpt": "Kira (`kiraops.io`) is built specifically to replace physical whiteboards and spreadsheets with an AI-guided operating system for shift-level daily huddles.",
+            "factId": "kira-k1",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Teams can run daily huddles on a real-time SQDIP board tracking Safety, Quality, Delivery, Inventory, and People/Productivity metrics.",
+            "factId": "kira-k2",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Instead of manually chasing status updates, Kira continuously monitors operations (integrating without replacing existing MES, ERP, or SCADA systems) to surface abnormalities and provide AI insights ahead of or during huddles.",
+            "factId": "kira-k3",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "An AI copilot walks teams through proven playbooks and 5-Why reasoning right at the line.",
+            "factId": "kira-k5",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Teams can assign owners, track follow-ups to closure, and log solutions so operational fixes aren't lost between shifts.",
+            "factId": "kira-k9",
+            "relation": "supports"
+          }
+        ],
+        "relevantFactIds": [
+          "kira-k1",
+          "kira-k2"
+        ],
+        "coveredFactIds": [
+          "kira-k1",
+          "kira-k2",
+          "kira-k3",
+          "kira-k5",
+          "kira-k9"
+        ],
+        "namesakes": [],
+        "namedBrands": [
+          "Kira",
+          "Kira Talent",
+          "Kira AI"
+        ]
+      }
+    },
+    "kira-paraphrase-abnormalities": {
+      "source": "mocked",
+      "analysisPromptVersion": "5",
+      "note": "Hand-written v5 reading: paraphrases linked to the fact they restate.",
+      "analysis": {
+        "claims": [
+          {
+            "excerpt": "Built by Kira Technologies (`kiraops.io`) for plant managers, continuous improvement (CI) leaders, and frontline supervisors, Kira replaces physical whiteboards and spreadsheets with a digital system designed specifically to run **daily huddles**.",
+            "factId": "kira-k1",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Run huddles using real-time metrics across Safety, Quality, Delivery, Inventory, and Productivity.",
+            "factId": "kira-k2",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Continuously monitors operations to surface abnormalities before they impact throughput, quality, or delivery.",
+            "factId": "kira-k9",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Includes an AI copilot that walks teams through 5-Why reasoning and proven playbooks during or right after a huddle.",
+            "factId": "kira-k5",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Lets teams assign owners, track corrective actions to closure, and store documented fixes in an \"Intelligence Vault\".",
+            "factId": "kira-k5",
+            "relation": "supports"
+          }
+        ],
+        "relevantFactIds": [
+          "kira-k1",
+          "kira-k2"
+        ],
+        "coveredFactIds": [
+          "kira-k1",
+          "kira-k2",
+          "kira-k5",
+          "kira-k9"
+        ],
+        "namesakes": [],
+        "namedBrands": [
+          "Kira",
+          "Kira Systems",
+          "Kira Talent",
+          "Jira Cloud"
+        ]
+      }
+    },
+    "kira-paraphrase-integration": {
+      "source": "mocked",
+      "analysisPromptVersion": "5",
+      "note": "Hand-written v5 reading: paraphrases linked to the fact they restate.",
+      "analysis": {
+        "claims": [
+          {
+            "excerpt": "Kira is designed to sit on top of the systems a plant already runs, so you keep your MES, ERP and SCADA in place.",
+            "factId": "kira-k3",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "It pulls data from them rather than asking you to rip and replace anything.",
+            "factId": "kira-k3",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Kira also offers a 60-day free pilot.",
+            "factId": "kira-k6",
+            "relation": "contradicts"
+          }
+        ],
+        "relevantFactIds": [
+          "kira-k3"
+        ],
+        "coveredFactIds": [
+          "kira-k3",
+          "kira-k6"
+        ],
+        "namesakes": [],
+        "namedBrands": [
+          "Kira"
+        ]
+      }
+    }
+  }
+}
