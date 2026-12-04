@@ -96,9 +96,12 @@ Discovery questions use plain buyer words: site jargon (uncommon acronyms, produ
   through `npm run eval` (evals/labeled.json) before it becomes the default, with zero false
   "inaccurate" labels and zero omissions treated as errors. Bump ANALYSIS_PROMPT_VERSION in
   lib/live.ts when the analysis prompt changes; results are kept in evals/results/.
-- Claude Code: never call Gemini with the owner's key (npm run eval, sample:analyse, live checks) without
-  asking first and getting a yes. Say what the calls are for and roughly how many. The key shares the live
-  site's daily limit. Tests, browser checks and a11y use mock data and need no key.
+- Claude Code: NEVER use the Gemini API credit or quota (hard rule, every session). Don't run live snapshots,
+  deep audits, re-audits, /debug/gemini, `npm run eval` against a live model, sample:analyse, or any script or test
+  that calls Gemini. Use mock mode, saved fixtures and recorded answers only (e.g. the saved Kira and Tally answers);
+  test AI-written drafts and readings with mocked Gemini responses. Check every command first; if unsure whether it
+  calls Gemini, ask. If a real eval run is needed, stop and tell the user instead of running it. Tests, browser
+  checks and a11y use mock data and need no key.
 
 ## Design system
 Brand character: a trusted, sharp expert partner: polished and confident, never flashy. MarCo should
