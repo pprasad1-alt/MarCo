@@ -24,13 +24,16 @@ const GROUPS: { title: string; description: string; ids: string[] }[] = [
 export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; company?: string }) {
   if (rows.length === 0) return null;
   const total = rows.find((r) => r.isBrand)?.total ?? rows[0].total;
+  const named = rows.some((r) => r.named);
   return (
     <div className="card-lift space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-700">Who AI named</h4>
+        <h4 className="text-sm font-semibold text-slate-700">{named ? "Named most often" : "Who AI named"}</h4>
         <InfoTip label="How 'Who AI named' is counted">
-          In {total} discovery answers that don&apos;t name {company ?? "you"}. A competitor named in the question itself isn&apos;t
-          counted for that answer.
+          In {total} discovery answers that don&apos;t name {company ?? "you"}.{" "}
+          {named
+            ? "No competitors are confirmed yet, so this lists the 5 brands the answers named most often."
+            : "A competitor named in the question itself isn't counted for that answer."}
         </InfoTip>
       </div>
       <ul className="space-y-2">

@@ -266,6 +266,8 @@ export const AnswerAnalysis = z.object({
    * sets the other product aside ("if you meant X, let me know") isn't one.
    */
   namesakes: z.array(z.object({ name: z.string().min(1), excerpt: z.string().min(1) })).optional(),
+  /** Products or companies the answer lists or recommends, in order (analysis v5). Each appears in the answer. */
+  namedBrands: z.array(z.string().min(1)).optional(),
 });
 export type AnswerAnalysis = z.infer<typeof AnswerAnalysis>;
 

@@ -10,6 +10,7 @@
  * Everything Gemini returns is checked: quotes must appear word for word in the
  * answer and fact ids must be real, otherwise they are dropped (never invented).
  */
+import { mentionsBrand } from "@/lib/prompts";
 import { z } from "zod";
 import { DATA_RULE, pagesAsData } from "@/lib/facts";
 import { generateGrounded, generateJson, generateText } from "@/lib/gemini";
@@ -70,7 +71,7 @@ export async function liveAnswer(promptText: string, mode: ModeInfo): Promise<Li
  * Version of the prompt that reads AI answers (saved with feedback and eval results).
  * Bump it whenever the analysis prompt changes, and run `npm run eval` before it becomes the default.
  */
-export const ANALYSIS_PROMPT_VERSION = "4";
+export const ANALYSIS_PROMPT_VERSION = "5";
 
 const RawAnalysis = z.object({
   claims: z
@@ -86,6 +87,7 @@ const RawAnalysis = z.object({
   relevantFactIds: z.array(z.string()).max(20),
   coveredFactIds: z.array(z.string()).max(40).default([]),
   namesakes: z.array(z.object({ name: z.string(), excerpt: z.string() })).max(10).default([]),
+  namedBrands: z.array(z.string()).max(20).default([]),
 });
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -122,7 +124,7 @@ ${facts.map((f) => `${f.id}: ${f.value}`).join("\n") || "(none)"}
 Tasks:
 1. claims: every statement in the answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
    - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
-   - factId: the id of the known fact it is about, or null if no known fact covers it.
+   - factId: the id of the known fact it is about, or null if no known fact covers it. Match by MEANING, not wording: a claim that says the same thing as a fact in other words, or names part of it, is about that fact (for example "assign owners and track follow-ups" is about a fact "assign clear ownership"; "connects to your ERP" is about a fact "integrates with existing ERP systems").
    - relation: "supports" if it agrees with that fact (also when it only names part of it, e.g. the plan names or one of the integrations), "contradicts" if it conflicts with it, "none" if factId is null.
    - opinion: true if it is a ranking, recommendation or judgement rather than a checkable statement (for example "Best free option for creators", "Best for: startups", "Tally is the budget pick", "very easy to use"), else false.
 2. relevantFactIds: ids of at most 4 known facts that THIS question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts; for "Who founded it?", the founding facts). Leave it empty if the question is not specifically about ${input.brandName}.
@@ -130,8 +132,9 @@ Tasks:
 4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
    - name: the other product's or company's name.
    - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
+5. namedBrands: the names of the products or companies the answer recommends, lists or compares as options, in order of first mention (at most 10), written exactly as in the answer. Include ${input.brandName} if it is one of them.
 
-Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}`,
+Return JSON: {"claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}],"namedBrands":[]}`,
     temperature: 0,
   });
 
@@ -145,7 +148,7 @@ const RawBatchAnalysis = z.object({
 export type BatchItem = { id: string; question: string; answer: string };
 
 /** Keeps only claims and namesake passages whose quote appears word for word in the answer, and fact ids that exist. */
-export function checkAnalysis(raw: z.infer<typeof RawAnalysis>, answer: string, facts: Fact[]): AnswerAnalysis {
+export function checkAnalysis(raw: z.input<typeof RawAnalysis>, answer: string, facts: Fact[]): AnswerAnalysis {
   const ids = new Set(facts.filter((f) => !f.rejected).map((f) => f.id));
   const answerComparable = comparable(answer);
   const seen = new Set<string>();
@@ -174,6 +177,8 @@ export function checkAnalysis(raw: z.infer<typeof RawAnalysis>, answer: string, 
     relevantFactIds: [...new Set(raw.relevantFactIds.filter((id) => ids.has(id)))].slice(0, 4),
     coveredFactIds: [...new Set((raw.coveredFactIds ?? []).filter((id) => ids.has(id)))],
     namesakes,
+    // Names must appear in the answer itself; never added from elsewhere.
+    namedBrands: [...new Map((raw.namedBrands ?? []).map((n) => squash(n)).filter((n) => n.length >= 2 && n.length <= 60 && mentionsBrand(answer, n)).map((n) => [n.toLowerCase(), n])).values()].slice(0, 10),
   });
 }
 
@@ -205,7 +210,7 @@ ${input.items
 For EACH answer above, report:
 1. claims: every statement in that answer that is ABOUT ${input.brandName}, including what each plan costs and which plan includes which feature (ignore statements about other companies, including other products with a similar name).
    - excerpt: the exact words copied from the answer: ONE sentence, clause or list item, verbatim. Split longer passages into separate claims; never join two sentences.
-   - factId: the id of the known fact it is about, or null if no known fact covers it.
+   - factId: the id of the known fact it is about, or null if no known fact covers it. Match by MEANING, not wording: a claim that says the same thing as a fact in other words, or names part of it, is about that fact (for example "assign owners and track follow-ups" is about a fact "assign clear ownership"; "connects to your ERP" is about a fact "integrates with existing ERP systems").
    - relation: "supports" if it agrees with that fact (also when it only names part of it, e.g. the plan names or one of the integrations), "contradicts" if it conflicts with it, "none" if factId is null.
    - opinion: true if it is a ranking, recommendation or judgement rather than a checkable statement (for example "Best free option for creators", "Best for: startups", "Tally is the budget pick", "very easy to use"), else false.
 2. relevantFactIds: ids of at most 4 known facts that THAT question directly asks about (for "How much does it cost?", the pricing facts; for "What are its main features?", the product feature facts). Leave it empty if the question is not specifically about ${input.brandName}.
@@ -213,8 +218,9 @@ For EACH answer above, report:
 4. namesakes: passages where the answer describes a DIFFERENT product or company that has the same or a similar name as ${input.brandName} (for example another product called "${input.brandName}" or "${input.brandName}Something"), as part of answering. Do NOT include a passage that only mentions the other product to set it aside or to ask which one was meant (for example "If you meant X, let me know").
    - name: the other product's or company's name.
    - excerpt: the exact words copied from the answer (verbatim). List EVERY sentence or list item about the other product as its own entry, all with the same name.
+5. namedBrands: the names of the products or companies the answer recommends, lists or compares as options, in order of first mention (at most 10), written exactly as in the answer. Include ${input.brandName} if it is one of them.
 
-Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}]}]}`,
+Return JSON with one entry per answer id: {"answers":[{"id":"","claims":[{"excerpt":"","factId":null,"relation":"none","opinion":false}],"relevantFactIds":[],"coveredFactIds":[],"namesakes":[{"name":"","excerpt":""}],"namedBrands":[]}]}`,
     temperature: 0,
   });
   const out: Record<string, AnswerAnalysis> = {};

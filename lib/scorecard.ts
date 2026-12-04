@@ -2,6 +2,7 @@
  * Scorecard (CLAUDE.md "Scorecard"): separate metrics, counts shown with rates,
  * and NO combined score.
  */
+import { namedBrandsOf } from "@/lib/named-brands";
 import { mentionsBrand } from "@/lib/prompts";
 import type { AuditRun, Claim, Gap, Prompt } from "@/lib/types";
 
@@ -19,7 +20,8 @@ export type Metric = {
 };
 
 /** How often each competitor (and the brand itself) was named in discovery answers. */
-export type CompetitorMention = { name: string; count: number; total: number; isBrand: boolean };
+/** `named`: the row comes from the brands AI named most often (no confirmed competitors). */
+export type CompetitorMention = { name: string; count: number; total: number; isBrand: boolean; named?: boolean };
 
 export type ScorecardInput = {
   runs: AuditRun[];
@@ -58,10 +60,25 @@ export function citesOwnSite(run: AuditRun, ownHosts: string[]): boolean {
  */
 export function competitorMentions({ runs, promptFor, gaps, competitors, brandName }: ScorecardInput): CompetitorMention[] {
   const discovery = runs.filter((r) => r.status === "completed" && r.answer && promptFor(r).type === "discovery");
-  const rows = competitors.map((name) => {
+  const rows: CompetitorMention[] = competitors.map((name) => {
     const fair = discovery.filter((r) => !mentionsBrand(r.promptText, name));
     return { name, count: fair.filter((r) => mentionsBrand(r.answer ?? "", name)).length, total: fair.length, isBrand: false };
   });
+  if (competitors.length === 0) {
+    // No confirmed competitors: the 5 brands AI named most often in discovery answers.
+    const tally = new Map<string, { name: string; runs: Set<string> }>();
+    for (const r of discovery) {
+      for (const name of namedBrandsOf(r)) {
+        if (brandName && (mentionsBrand(name, brandName) || mentionsBrand(brandName, name))) continue;
+        const key = name.toLowerCase();
+        const t = tally.get(key) ?? { name, runs: new Set<string>() };
+        t.runs.add(r.id);
+        tally.set(key, t);
+      }
+    }
+    const top = [...tally.values()].sort((a, b) => b.runs.size - a.runs.size || a.name.localeCompare(b.name)).slice(0, 5);
+    for (const t of top) rows.push({ name: t.name, count: t.runs.size, total: discovery.length, isBrand: false, named: true });
+  }
   if (brandName) {
     rows.push({
       name: brandName,
