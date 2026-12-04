@@ -136,9 +136,16 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
               text: "Check what MarCo read on your website, then run a deeper audit on one focus area and get a specific, evidence-backed correction you can review and publish yourself.",
               action:
                 guard.viewer.user || !accountsOn() ? (
-                  <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
-                    <Link href={`/snapshot/${id}/facts`}>Continue: confirm your facts</Link>
-                  </Button>
+                  <>
+                    <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
+                      <Link href={`/snapshot/${id}/facts`}>Continue: confirm your facts</Link>
+                    </Button>
+                    {reviewed && (
+                      <Button asChild size="lg" variant="outline" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
+                        <Link href={`/audit/${id}/coverage`}>Check your website coverage</Link>
+                      </Button>
+                    )}
+                  </>
                 ) : (
                   <Button asChild size="lg" className="h-auto w-full py-3 text-center whitespace-normal sm:w-auto">
                     <Link href={`/signin?next=${encodeURIComponent(`/snapshot/${id}/facts`)}`}>

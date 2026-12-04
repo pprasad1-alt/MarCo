@@ -356,6 +356,9 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
               <RotateCw aria-hidden="true" /> {isReaudit ? "Run another re-audit" : "Re-audit"}
             </Link>
           </Button>
+          <Link href={`/audit/${audit.id}/coverage`} className="text-sm text-indigo-600 hover:underline">
+            Website coverage
+          </Link>
           {snapshotId && (
             <a
               href={`/snapshot/${snapshotId}/facts?return=${audit.id}`}

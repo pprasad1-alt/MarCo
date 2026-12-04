@@ -83,6 +83,7 @@ async function run(kind) {
   await page.getByRole("button", { name: /Run deep audit/ }).click();
   await h1(/What to fix/);
   await check(page, `${kind} deep audit report`);
+  const reportUrl = new URL(page.url()).pathname;
   const cardHrefs = await page.getByRole("link", { name: /Open action card/ }).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   await page.getByRole("link", { name: /Open action card/ }).first().click();
   await h1(/./);
@@ -97,6 +98,10 @@ async function run(kind) {
   await page.getByRole("link", { name: /Generate draft|Open draft/ }).first().click();
   await h1(/^Draft for /);
   await check(page, `${kind} correction draft`);
+  // Website coverage for the deep audit (mock reading of the fixture pages).
+  await page.goto(new URL(reportUrl.replace(/\/report$/, "/coverage"), page.url()).toString());
+  await page.getByRole("heading", { name: "Results by question" }).waitFor({ timeout: 90000 });
+  await check(page, `${kind} website coverage`);
   await go("/account", "Your account", "account");
   await browser.close();
 }

@@ -37,6 +37,8 @@ export const PURPOSE_LABELS: Record<UsageRecord["purpose"], string> = {
   page_read: "Reading website pages",
   web_search: "Web search (simulation)",
   draft: "Writing correction drafts",
+  coverage: "Checking website coverage",
+  clarity: "Brand-name clarity check",
   other: "Other",
 };
 
