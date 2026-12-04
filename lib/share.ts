@@ -8,6 +8,7 @@
  * confirmed, edited, rejected or added, drafts, or deep audits; every finding stays
  * "potential".
  */
+import { withoutVoice } from "@/lib/brand-voice";
 import { hashToken, newToken } from "@/lib/access";
 import { classifyAnswer } from "@/lib/classify";
 import { getPrompt } from "@/lib/prompts";
@@ -76,7 +77,9 @@ export async function openSharedSnapshot(token: string, now = new Date()): Promi
   if (!link) return { ok: false, reason: "not_found" };
   const status = linkStatus(link, now);
   if (status !== "active") return { ok: false, reason: status };
-  const bundle = await getSnapshotBundle(link.auditId);
-  if (!bundle?.brand || bundle.audit.type !== "snapshot") return { ok: false, reason: "not_found" };
+  const found = await getSnapshotBundle(link.auditId);
+  if (!found?.brand || found.audit.type !== "snapshot") return { ok: false, reason: "not_found" };
+  // The brand voice is private: never part of what a share link can see.
+  const bundle = withoutVoice(found);
   return { ok: true, link, bundle, results: publicResults(bundle) };
 }

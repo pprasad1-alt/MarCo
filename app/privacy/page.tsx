@@ -32,7 +32,10 @@ export default function PrivacyPage() {
             and the AI answers, to read your facts, answer the questions and check the answers.
           </li>
           <li>
-            We send only public website content and the questions.{" "}
+            If you add a brand voice, Gemini also receives it when it writes a draft, as guidance for tone and wording only.
+          </li>
+          <li>
+            We send only public website content, the questions and the brand voice you add.{" "}
             {accounts ? "We never send your email address or account details to either service." : "We never send anything personal to either service."}
           </li>
           {accounts && (
@@ -51,6 +54,10 @@ export default function PrivacyPage() {
           <li>
             For each company you audit: the website text MarCo read, the facts and your edits to them, the questions,
             the AI answers with their sources, findings, corrections and drafts.
+          </li>
+          <li>
+            Your brand voice, if you add one (up to about 4,000 characters of pasted or uploaded text; the file itself isn&apos;t
+            kept). It is private: never shown on share links or saved reports.
           </li>
           <li>Share links you create (only a scrambled fingerprint of each link) and how much of your free allowance you&apos;ve used.</li>
           <li>

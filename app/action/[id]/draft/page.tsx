@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { DraftEditor } from "@/components/marco/draft-editor";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { PageBand } from "@/components/marco/page-band";
-import { PenLine } from "lucide-react";
+import { MessageSquareQuote, PenLine } from "lucide-react";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { track } from "@/lib/events";
@@ -56,6 +56,12 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
           <p className="text-sm text-slate-600">Full recommendation: {action.destination}</p>
         )}
         <p className="text-slate-700">Fixes: {issue.observedIssue}</p>
+        {latestDraft.brandVoiced && (
+          <p className="flex items-center gap-1.5 text-sm text-slate-700">
+            <MessageSquareQuote className="size-4 text-indigo-600" aria-hidden="true" />
+            Written in your brand voice, using only facts you confirmed.
+          </p>
+        )}
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={bundle.brand!.name} />
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
       </PageBand>

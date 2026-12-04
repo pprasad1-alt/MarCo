@@ -86,7 +86,7 @@ export const WHY_NOW = {
 export const JOURNEY_STRIP = [
   "Confirm your facts",
   "Deep audit (5 questions \u00d7 3 runs)",
-  "Action card with a sourced draft",
+  "Action card with a draft in your brand voice",
   "Re-audit with the same questions",
 ];
 

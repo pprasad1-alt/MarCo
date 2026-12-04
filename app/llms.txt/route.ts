@@ -14,7 +14,7 @@ MarCo is an AI brand visibility agent for founder-led B2B SaaS companies (about 
 ## What it does
 - Free snapshot: 5 buyer questions (3 that don't name the company, 2 about it), each asked once, with a scorecard and the top findings.
 - Fact confirmation: facts read from the company's own website, confirmed, edited or rejected by the founder.
-- Deep audit: 5 questions in one focus area, each asked 3 times, ranked issues and a corrective action card with a draft.
+- Deep audit: 5 questions in one focus area, each asked 3 times, ranked issues and a corrective action card with a draft. Drafts in your brand voice, using only facts you confirmed.
 - Re-audit: the same saved questions again, compared with the baseline. Results are directional, not proof of cause.
 - Labels: accurate, inaccurate (only when a claim contradicts a confirmed fact), unverifiable, visibility gap, coverage gap. An omission is never called an error.
 - Assistants: live audits use Google Gemini (with Google Search grounding, or a clearly labelled simulation). ChatGPT and Claude audits are on the roadmap.

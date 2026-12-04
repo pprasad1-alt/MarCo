@@ -1,7 +1,8 @@
 # MarCo roadmap (Phase 6 groundwork)
 
 **Status (2026-12-04):** item 4 (crawlability checks) is built and live. The rest is still a plan.
-Items added later from the strategy doc are listed under "Later" at the end.
+Items added later from the strategy doc are listed under "Later" at the end. Also built from the strategy doc:
+brand voice for drafts (2026-12-04).
 
 Plan only, except where marked built. Each section has a short technical plan, a cost estimate,
 risks, and the decisions you need to make first. Prices were checked on 30 November 2026 and

@@ -20,7 +20,8 @@ export default function AboutPage() {
         <p>
           MarCo shows founder-led B2B software companies how AI assistants describe them. It asks the questions buyers
           ask, checks the answers against facts from the company&apos;s own website, and recommends a specific correction,
-          or tells you when none is needed. Diagnosis is the product: MarCo never publishes anything for you.
+          or tells you when none is needed. Drafts in your brand voice, using only facts you confirmed. Diagnosis is the
+          product: MarCo never publishes anything for you.
         </p>
       </section>
       <section className="space-y-2">

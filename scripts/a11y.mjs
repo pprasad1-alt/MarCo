@@ -72,6 +72,8 @@ async function run(kind) {
   await page.getByLabel("Work email").fill(`a11y-${kind}@example.com`);
   await page.getByRole("button", { name: /Sign in/ }).click();
   await h1("Confirm your facts");
+  // Open the brand voice section so its form is checked too.
+  await page.locator("summary", { hasText: "Brand voice" }).click();
   await check(page, `${kind} confirm facts`);
   await page.getByRole("button", { name: "Confirm all remaining" }).click();
   await page.getByRole("button", { name: "Save and choose a focus area" }).click();
