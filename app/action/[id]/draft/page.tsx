@@ -11,6 +11,7 @@ import { track } from "@/lib/events";
 import { getActionBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
 import { guardPage } from "@/lib/guard";
+import { draftDestinationLabel, writeFirstDraft } from "@/lib/actions";
 
 export const metadata: Metadata = { title: "Draft editor · MarCo", robots: { index: false, follow: false } };
 
@@ -18,6 +19,11 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
   const { id } = await props.params;
   const guard = await guardPage({ actionId: id }, "write", `/action/${id}/draft`);
   if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
+  const first = await getActionBundle(id);
+  if (first && first.action.outcome === "correction" && first.latestDraft && !first.latestDraft.writtenBy && first.bundle.brand?.visibility !== "public") {
+    // First look: write the draft from the confirmed facts (Gemini, or the template).
+    await writeFirstDraft(id, { mode: first.bundle.audit.mode ?? "MOCK" });
+  }
   const data = await getActionBundle(id);
   if (!data?.bundle.brand) notFound();
   const { action, issue, bundle, latestDraft } = data;
@@ -33,10 +39,7 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
         eyebrow="Draft editor"
         title={
           <>
-            Draft for{" "}
-            {action.draftDestination
-              ? `your ${action.draftDestination.charAt(0).toLowerCase()}${action.draftDestination.slice(1)}`
-              : action.destination}
+            Draft for {draftDestinationLabel(action.draftDestination ?? action.destination)}
           </>
         }
         above={

@@ -179,7 +179,7 @@ export const UsageRecord = z.object({
   step: z.string(),
   at: Timestamp,
   provider: z.enum(["gemini", "tavily"]),
-  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "other"]),
+  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "draft", "other"]),
   model: z.string().nullable(),
   /** The answer this call produced, for answer calls. */
   runId: z.string().nullable().optional(),
@@ -419,6 +419,8 @@ export const Draft = z.object({
   exportedAt: Timestamp.nullable(),
   /** Set only when the customer confirms they published it. */
   publishedAt: Timestamp.nullable(),
+  /** How the first revision was written: by Gemini from the linked facts, or by the fixed template. */
+  writtenBy: z.enum(["ai", "template"]).optional(),
 });
 export type Draft = z.infer<typeof Draft>;
 
