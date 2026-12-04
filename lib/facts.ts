@@ -96,6 +96,7 @@ Rules:
 - brand.category: a short plain category buyers would search for, in their words (e.g. "carbon accounting software", "email outreach software"). Never include the company name.
 - brand.buyer: who it is for, in plain words (e.g. "mid-sized European companies", "small sales teams"). Empty string if the pages don't say.
 - brand.useCases: 2 to 3 main jobs buyers use it for, phrased to follow "What should I use for …" (e.g. "measuring Scope 3 emissions"). Never include the company name.
+- Write category, buyer and useCases in the plain words a buyer would type into an AI assistant, not the website's own terms: no product or feature names, no acronyms the company coined or uncommon outside its pages (e.g. write "running daily shift meetings" rather than "managing SQDIP boards", "spotting problems on the factory floor sooner" rather than "reducing abnormality latency").
 - brand.competitors: 2 to 3 named direct competitors buyers would compare it with, only if the pages name them or they are well known in this category. Leave the list empty if unsure; never guess.
 
 Return JSON: {"brand":{"name":"","category":"","buyer":"","useCases":[""],"competitors":[""]},"facts":[{"factType":"","value":"","sourceUrl":"","topic":null}]}
