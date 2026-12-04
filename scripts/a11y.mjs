@@ -79,9 +79,20 @@ async function run(kind) {
   await page.getByRole("button", { name: /Run deep audit/ }).click();
   await h1(/What to fix/);
   await check(page, `${kind} deep audit report`);
+  const cardHrefs = await page.getByRole("link", { name: /Open action card/ }).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   await page.getByRole("link", { name: /Open action card/ }).first().click();
   await h1(/./);
   await check(page, `${kind} action card`);
+  // The first card with a draft (a correction).
+  const hrefs = cardHrefs;
+  for (const href of hrefs) {
+    await page.goto(new URL(href, page.url()).toString());
+    await page.locator("main h1").first().waitFor();
+    if (await page.getByRole("link", { name: /Generate draft|Open draft/ }).count()) break;
+  }
+  await page.getByRole("link", { name: /Generate draft|Open draft/ }).first().click();
+  await h1(/^Draft for /);
+  await check(page, `${kind} correction draft`);
   await go("/account", "Your account", "account");
   await browser.close();
 }
