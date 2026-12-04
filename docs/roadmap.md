@@ -1,6 +1,9 @@
 # MarCo roadmap (Phase 6 groundwork)
 
-Plan only. Nothing here is built yet. Each section has a short technical plan, a cost estimate,
+**Status (2026-12-04):** item 4 (crawlability checks) is built and live. The rest is still a plan.
+Items added later from the strategy doc are listed under "Later" at the end.
+
+Plan only, except where marked built. Each section has a short technical plan, a cost estimate,
 risks, and the decisions you need to make first. Prices were checked on 30 November 2026 and
 should be re-checked before building; "about" means a rough estimate, not a quote.
 
@@ -14,7 +17,7 @@ never errors, findings stay directional, and only the customer marks something "
 | 1 | ChatGPT and Claude audits | about $0.20–$0.50 per snapshot, $0.60–$1.50 per deep audit, per assistant | OpenAI and Anthropic API accounts (no free tier) | 4th |
 | 2 | Monthly monitoring | one re-audit per company per month (about $0.30–$1.50 each) + free email tier | Resend + a domain you own (about $10–15 a year) | 3rd |
 | 3 | Stripe billing | no monthly fee; about 2.9% + 30¢ per card payment, plus about 0.7% for subscriptions | Stripe account (needs business and bank details) | 2nd |
-| 4 | Crawlability checks ("Found") | about $0 (plain page requests, no AI) | none | 1st |
+| 4 | Crawlability checks ("Found") **(built)** | about $0 (plain page requests, no AI) | none | 1st |
 | 5 | Publishing integrations | $0 | none for MarCo; customers connect their own WordPress or Webflow | 5th |
 
 Why this order: crawlability is free and makes the free snapshot more useful straight away.
@@ -175,7 +178,10 @@ of what changed.
 
 ---
 
-## 4. Basic crawlability checks (the "Found" layer)
+## 4. Basic crawlability checks (the "Found" layer) (built 2026-12-04)
+
+**Built:** "Can AI tools read your site?" on the free snapshot (lib/crawl.ts, lib/crawl-fetch.ts,
+components/marco/crawl-section.tsx). The scope question below was answered by the owner: build it.
 
 **Goal.** Before asking whether AI describes a company correctly, check whether AI tools can find and read
 its site. A separate "Found" section on the snapshot, never mixed into the answer findings.

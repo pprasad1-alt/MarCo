@@ -1,3 +1,4 @@
+import { CrawlSection } from "@/components/marco/crawl-section";
 import { SectionHeading } from "@/components/marco/section-heading";
 import { BarChart3, Flag } from "lucide-react";
 import type { Metadata } from "next";
@@ -209,6 +210,8 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
           feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
         />
       )}
+
+      <CrawlSection report={bundle.audit.crawl} />
     </ReportLayout>
   );
 }

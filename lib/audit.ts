@@ -28,6 +28,8 @@ import { TavilyError } from "@/lib/tavily";
 import { extractFacts, toUnconfirmedFacts } from "@/lib/facts";
 import { getMode, modeInfoFor, type ModeInfo } from "@/lib/mode";
 import { liveAnalysisBatch, liveAnswer, type LiveAnswer } from "@/lib/live";
+import { crawlSite } from "@/lib/crawl-fetch";
+import { mockCrawlReport } from "@/lib/crawl";
 import { MOCK_DEEP_AREAS, MOCK_ERROR_HOST, MOCK_FIXTURE, mockAnswerFor, mockDelay } from "@/lib/mock";
 import {
   buildQuestions,
@@ -449,6 +451,25 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
         const pages = snapshot.pages ?? (await extractWebsite(brand.url, mode));
         return (data, p) => {
           data.extractionCache[brand.url] = { pages, cachedAt: now() };
+          p.step = isSnapshot ? "crawl" : "facts";
+        };
+      }
+      case "crawl": {
+        // "Can AI tools read your site?": plain requests to the company's own site, no AI.
+        // Never fails the snapshot: a check that can't run is shown as "Couldn't be checked".
+        const pages = snapshot.pages ?? [];
+        const homepage = new URL(brand.url);
+        const report =
+          mode.mode === "MOCK"
+            ? mockCrawlReport(brand.url, pages.map((pg) => new URL(pg.url).pathname).filter((path) => path !== "/" && path !== homepage.pathname).slice(0, 3))
+            : await crawlSite({
+                homepage: brand.url,
+                keyPages: pages.map((pg) => pg.url),
+                rendered: Object.fromEntries(pages.map((pg) => [pg.url, pg.content])),
+              }).catch(() => null);
+        return (data, p) => {
+          const a = data.audits.find((x) => x.id === auditId);
+          if (a && report) a.crawl = report;
           p.step = "facts";
         };
       }

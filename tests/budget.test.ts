@@ -111,6 +111,7 @@ describe("waiting status in an audit", () => {
     const s = await startSnapshot("https://acme.example", mode);
     if (!s.ok) throw new Error(s.error);
     await advanceSnapshot(s.auditId, mode); // reading
+    await advanceSnapshot(s.auditId, mode); // crawl checks (off under tests: no requests)
     await advanceSnapshot(s.auditId, mode); // facts
     const waiting = await advanceSnapshot(s.auditId, mode); // first question: rate-limited
     expect(waiting).toMatchObject({ status: "waiting", step: "asking", index: 0, error: null });
@@ -136,8 +137,9 @@ describe("waiting status in an audit", () => {
     const mode = resolveMode({ GEMINI_API_KEY: "k" });
     const s = await startSnapshot("https://acme2.example", mode);
     if (!s.ok) throw new Error(s.error);
-    await advanceSnapshot(s.auditId, mode);
-    await advanceSnapshot(s.auditId, mode);
+    await advanceSnapshot(s.auditId, mode); // reading
+    await advanceSnapshot(s.auditId, mode); // crawl checks
+    await advanceSnapshot(s.auditId, mode); // facts
     let status = await advanceSnapshot(s.auditId, mode);
     for (let i = 0; i < MAX_WAITS_IN_A_ROW && status.status === "waiting"; i++) {
       vi.setSystemTime(Date.now() + 41_000);
