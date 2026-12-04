@@ -8,7 +8,7 @@ import type { SnapshotResults } from "@/lib/results";
 import type { FindingKind, FocusArea, QuestionType } from "@/lib/types";
 
 /** Which finding a cell shows when an answer has several (accurate only if nothing else). */
-export const OVERVIEW_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "coverage_gap", "unverifiable", "accurate"];
+export const OVERVIEW_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "visibility_gap", "coverage_gap", "unverifiable", "accurate"];
 
 export type OverviewCell = {
   /** Discovery questions only: was the brand named? null for questions that name it. */
@@ -43,9 +43,16 @@ export function overviewRows(
     cells: Object.fromEntries(
       columns.map((c) => {
         const view = c.results.answers.find((v) => v.prompt.id === a.prompt.id);
+        const mentioned = a.prompt.type === "discovery" ? mentionsBrand(view?.run.answer ?? "", brandName) : null;
+        const findings = view?.findings ?? [];
+        // "Not mentioned" on a discovery question is a visibility gap, even if the reading recorded none.
+        const withGap =
+          mentioned === false && view && !findings.some((f) => f.kind === "visibility_gap")
+            ? [...findings, { kind: "visibility_gap" as const, potential: findings[0]?.potential ?? true }]
+            : findings;
         const cell: OverviewCell = {
-          mentioned: a.prompt.type === "discovery" ? mentionsBrand(view?.run.answer ?? "", brandName) : null,
-          top: topFinding(view?.findings ?? []),
+          mentioned,
+          top: topFinding(withGap),
           checked: c.checked ? c.checked(a.prompt.id) : true,
         };
         return [c.key, cell];

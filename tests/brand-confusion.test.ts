@@ -123,6 +123,20 @@ describe("brand confusion", () => {
     expect(d.drafts.some((x) => x.actionId === action.id)).toBe(false);
   });
 
+  it("an answer only about the other product records brand confusion alone, with no coverage gap", () => {
+    const only = "QuillPrime handles GST invoicing and inventory for Indian businesses. It runs on Windows.";
+    const o = classifyAnswer({
+      run: run("r3", "pf-fact-main-features", only),
+      prompt: { type: "fact_verification" },
+      brandName: "Quill",
+      facts,
+      analysis: { claims: [], relevantFactIds: ["f-ai", "f-free"], namesakes: [{ name: "QuillPrime", excerpt: "QuillPrime handles GST invoicing and inventory for Indian businesses." }] },
+      factsReviewed: true,
+    });
+    expect(o.claims.map((c) => c.label)).toEqual(["brand_confusion"]);
+    expect(o.gaps).toEqual([]);
+  });
+
   it("a mention that only sets the other product aside isn't brand confusion (the reading reports no namesake)", () => {
     const aside = "I'm assuming you mean Quill, the form builder. If you meant QuillPrime accounting software, let me know.";
     const o = classifyAnswer({ run: run("r2", "p", aside), prompt: { type: "fact_verification" }, brandName: "Quill", facts, analysis: { claims: [], relevantFactIds: [], namesakes: [] } });
