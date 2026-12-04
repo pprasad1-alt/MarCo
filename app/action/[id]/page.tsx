@@ -148,6 +148,31 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         )}
       </section>
 
+      {action.citedListings && action.citedListings.length > 0 && (
+        <section aria-labelledby="listings-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 id="listings-title" className="text-lg font-semibold text-slate-900">
+            Ask to be included in these roundups or listings
+          </h2>
+          <p className="text-sm text-slate-600">The websites AI cited most often when it answered this question without naming {brand.name}.</p>
+          <ul className="divide-y divide-slate-100">
+            {action.citedListings.map((l) => (
+              <li key={l.domain} className="flex items-center justify-between gap-3 py-2 text-sm">
+                {l.href ? (
+                  <a href={l.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-indigo-700 underline underline-offset-2">
+                    {l.domain}
+                  </a>
+                ) : (
+                  <span className="font-medium text-slate-800">{l.domain}</span>
+                )}
+                <span className="shrink-0 text-slate-600">
+                  Cited in {l.answers} {l.answers === 1 ? "answer" : "answers"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6">
         <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedbackMap[issue.id]} />
         <Field label="Evidence">

@@ -11,6 +11,7 @@
  * The only AI-dependent part is the content check (does the site state the fact
  * clearly?). In mock mode it comes from the fixture; live mode will ask Gemini.
  */
+import { citedListings, onSitePage, ownHosts, type CitedListing } from "@/lib/visibility-fix";
 import { checkDraftClaims, factSentence } from "@/lib/drafts";
 import { liveContentCheck } from "@/lib/live";
 import { type ModeInfo } from "@/lib/mode";
@@ -104,19 +105,13 @@ const FACT_TYPES_FOR_FOCUS: Record<FocusArea, FactType[]> = {
   company_credibility: ["company", "customer"],
 };
 
-function hostOf(url: string): string | null {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+/** Third-party sites the AI cited in these answers (not the brand's own site), most-cited first. */
+function thirdPartySources(occurrences: Occurrence[], brand: Brand, facts: Fact[]): string[] {
+  return citedListings(uniqueRuns(occurrences), ownHosts(brand, facts), 50).map((l) => l.domain);
 }
 
-/** Third-party sites the AI cited in these answers (not the brand's own site). */
-function thirdPartySources(occurrences: Occurrence[], brand: Brand, facts: Fact[]): string[] {
-  const own = new Set([brand.url, ...facts.flatMap((f) => (f.sourceUrl ? [f.sourceUrl] : []))].map(hostOf).filter(Boolean));
-  const hosts = occurrences.flatMap((o) => o.run.rawCitations.map((c) => hostOf(c.url)));
-  return [...new Set(hosts.filter((h): h is string => Boolean(h) && !own.has(h)))];
+function uniqueRuns(occurrences: Occurrence[]): AuditRun[] {
+  return [...new Map(occurrences.map((o) => [o.run.id, o.run])).values()];
 }
 
 function buildDraftText(brand: Brand, facts: Fact[]): string {
@@ -253,6 +248,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     let contentCheck: ContentCheck = { result: "not_applicable", note: "This issue isn't about one of your facts." };
     let draftFacts: Fact[] = [];
     let draftDestination: string | undefined;
+    let listings: CitedListing[] = [];
 
     if ((g.kind === "inaccurate" || g.kind === "coverage_gap") && g.fact) {
       const fact = g.fact;
@@ -294,22 +290,27 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
         }
       }
     } else if (g.kind === "visibility_gap") {
-      destination = "A page that answers this buyer question directly (for example a comparison or “best tools for…” page)";
+      const page = onSitePage(prompt.id, brand);
+      listings = citedListings(uniqueRuns(g.occurrences), ownHosts(brand, facts));
+      destination = page;
       const relevant = facts.filter((f) => f.confirmed && FACT_TYPES_FOR_FOCUS[prompt.focusArea].includes(f.factType));
+      const ask = listings.length
+        ? ` Then ask to be included in the roundups and listings AI cited for this question: ${listings.map((l) => l.domain).join(", ")}.`
+        : "";
       if (strength === "low") {
         outcome = "investigate";
         recommendedAction = "Re-check this in your next audit before creating new content.";
         reason = `You were left out in only ${times}.`;
       } else if (relevant.length === 0) {
         outcome = "investigate";
-        recommendedAction = "Confirm the facts that answer this question, then run the audit again.";
+        recommendedAction = `Confirm the facts that answer this question, then run the audit again.${ask}`;
         reason = "There are no confirmed facts to build a correction from yet.";
       } else {
         outcome = "correction";
-        draftFacts = relevant;
-        draftDestination = "A page that answers this buyer question";
-        recommendedAction = `Publish clear, factual content that answers “${first.run.promptText}”, using your confirmed facts. Listings on review and comparison sites also shape these answers.`;
-        reason = `You were left out of ${times}. AI assistants can only include you if they find clear, specific information about you.`;
+        draftFacts = relevant.slice(0, 6);
+        draftDestination = `The intro section of ${page.charAt(0).toLowerCase()}${page.slice(1)}`;
+        recommendedAction = `Create ${page.charAt(0).toLowerCase()}${page.slice(1)}, using your confirmed facts. MarCo drafted its intro section.${ask}`;
+        reason = `You were left out of ${times}. AI assistants can only include you if they find clear, specific information about you, on your site and on the pages they already cite.`;
       }
     } else if (g.kind === "brand_confusion") {
       // Not a wrong fact about the company: a different product with the same name. Never drafted automatically.
@@ -344,6 +345,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
       reason,
       status: "Draft",
       ...(draftDestination ? { draftDestination } : {}),
+      ...(listings.length ? { citedListings: listings } : {}),
     });
 
     if (outcome === "correction") {

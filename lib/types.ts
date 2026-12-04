@@ -393,6 +393,8 @@ export const Action = z.object({
   status: ActionStatus,
   /** True once this correction's draft has used the account's free draft allowance. */
   draftCounted: z.boolean().optional(),
+  /** Visibility gaps: the third-party websites the AI cited most for the question (top 5). */
+  citedListings: z.array(z.object({ domain: z.string().min(1), href: z.string().nullable(), answers: z.number().int().min(1) })).optional(),
 });
 export type Action = z.infer<typeof Action>;
 
