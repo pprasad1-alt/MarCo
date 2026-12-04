@@ -59,11 +59,13 @@ function IssueCard({
   stale,
   rank,
   feedback,
+  readOnly,
 }: {
   view: IssueView;
   primary: boolean;
   stale: boolean;
   rank: number;
+  readOnly: boolean;
   feedback?: { verdict: "yes" | "no"; reason: FeedbackReason | null };
 }) {
   const { issue, action } = view;
@@ -125,14 +127,14 @@ function IssueCard({
           </Link>
         </Button>
       </div>
-      <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedback} />
+      {!readOnly && <FindingFeedback auditId={issue.auditId} findingId={issue.id} kind="issue" initial={feedback} />}
     </article>
   );
 }
 
 export default async function DeepReportPage(props: PageProps<"/audit/[id]/report">) {
   const { id } = await props.params;
-  const guard = await guardPage({ auditId: id }, "write", `/audit/${id}/report`);
+  const guard = await guardPage({ auditId: id }, "view", `/audit/${id}/report`);
   if (guard.denied) return <NoAccess signedIn={Boolean(guard.viewer.user)} />;
   const debug = (await props.searchParams).debug === "1";
   const data = await readStore({ auditId: id });
@@ -142,6 +144,8 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
   if (bundle.progress?.status !== "done") redirect(`/audit/${id}`);
 
   const { brand, runs, audit, issues, actions } = bundle;
+  // Public demo backups: anyone may view; only an admin may change anything.
+  const readOnly = brand.visibility === "public" && !guard.viewer.admin;
   const results = buildSnapshotResults(bundle);
   const area = audit.focusArea ? FOCUS_AREA_LABELS[audit.focusArea] : "";
   const isReaudit = audit.type === "re_audit";
@@ -272,6 +276,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
                 stale={stale.has(view.issue.id)}
                 rank={n + 1}
                 feedback={feedbackMap[view.issue.id]}
+                readOnly={readOnly}
               />
             ))}
           </div>
@@ -316,13 +321,15 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
                       <span className="block text-slate-500">Your reason: “{issue.rejectionReason}”</span>
                     )}
                   </span>
-                  <FindingFeedback
-                    auditId={issue.auditId}
-                    findingId={issue.id}
-                    kind="issue"
-                    compact
-                    initial={feedbackMap[issue.id] ?? { verdict: "no", reason: null }}
-                  />
+                  {!readOnly && (
+                    <FindingFeedback
+                      auditId={issue.auditId}
+                      findingId={issue.id}
+                      kind="issue"
+                      compact
+                      initial={feedbackMap[issue.id] ?? { verdict: "no", reason: null }}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -330,6 +337,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         )}
       </section>
 
+      {!readOnly && (
       <section
         aria-labelledby="next-step"
         className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
@@ -358,6 +366,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           )}
         </div>
       </section>
+      )}
 
       <section className="space-y-4" aria-labelledby="scorecard">
         <div className="space-y-1">

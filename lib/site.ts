@@ -17,7 +17,7 @@ export const SITE_DESCRIPTION =
   "MarCo shows founder-led B2B SaaS companies how AI assistants like Gemini describe them, what they get wrong or leave out, and the evidence-backed correction to make first.";
 
 /** Pages that must never be indexed or listed (private audits, accounts, admin, links). */
-export const PRIVATE_PATHS = ["/snapshot/", "/audit/", "/action/", "/account", "/admin", "/s/", "/signin", "/signup", "/owner", "/backups", "/debug", "/styleguide", "/api/", "/auth/"];
+export const PRIVATE_PATHS = ["/snapshot/", "/audit/", "/action/", "/account", "/admin", "/s/", "/signin", "/signup", "/owner", "/backups", "/demo", "/debug", "/styleguide", "/api/", "/auth/"];
 
 export type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 

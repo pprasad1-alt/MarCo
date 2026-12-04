@@ -12,7 +12,8 @@ import { accountsOn } from "@/lib/accounts";
 import { readStore, type StoreKey } from "@/lib/store";
 import type { Brand } from "@/lib/types";
 
-export type Need = "read" | "write";
+/** "view": a read for public companies (samples, demo backups), else a write (the owner's report). */
+export type Need = "read" | "write" | "view";
 
 async function brandFor(key: StoreKey): Promise<Brand | null> {
   const data = await readStore(key);
@@ -35,9 +36,10 @@ async function brandFor(key: StoreKey): Promise<Brand | null> {
   return data.brands.find((b) => b.id === id) ?? null;
 }
 
-async function decide(key: StoreKey, need: Need, viewer: Viewer) {
+async function decide(key: StoreKey, asked: Need, viewer: Viewer) {
   const brand = await brandFor(key);
   if (!brand) return { result: "missing" as const, brand: null };
+  const need = asked === "view" ? (brand.visibility === "public" ? "read" : "write") : asked;
   const access = need === "read" ? readAccess(brand, viewer) : writeAccess(brand, viewer);
   if (access === "ok" && need === "write" && viewer.user && !brand.ownerId && brand.visibility !== "public") {
     await claimBrand(brand.id, viewer.user);
