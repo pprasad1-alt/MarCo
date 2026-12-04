@@ -228,3 +228,25 @@ export async function runEval(
   }
   return { outcomes, score: score(set, outcomes) };
 }
+
+/** Saved readings (evals/recorded/readings.json): replayed by `npm run eval -- --recorded`, with no Gemini call. */
+export const RecordedReadings = z.object({
+  readings: z.record(
+    z.string(),
+    z.object({ source: z.enum(["recorded", "mocked"]), analysisPromptVersion: z.string(), note: z.string().optional(), analysis: AnswerAnalysis }),
+  ),
+});
+export type RecordedReadings = z.infer<typeof RecordedReadings>;
+
+/**
+ * The labelled examples that have a saved reading, run through MarCo's labelling rules.
+ * No AI call: the reading comes from the file. Examples without one are listed as skipped.
+ */
+export async function runRecordedEval(set: LabeledSet, saved: RecordedReadings): Promise<{ outcomes: ExampleOutcome[]; score: EvalScore; skipped: string[] }> {
+  const covered = { ...set, examples: set.examples.filter((e) => saved.readings[e.id]) };
+  const skipped = set.examples.filter((e) => !saved.readings[e.id]).map((e) => e.id);
+  const { outcomes, score } = await runEval(covered, async ({ items }) =>
+    Object.fromEntries(items.map((i) => [i.id, saved.readings[i.id].analysis])),
+  );
+  return { outcomes, score, skipped };
+}
