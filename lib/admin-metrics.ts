@@ -42,8 +42,9 @@ export function funnel(events: MarcoEvent[], since: string, includeSample = fals
 export function priceTest(events: MarcoEvent[], since: string) {
   const inWindow = events.filter((e) => e.createdAt >= since);
   return [49, 79].map((price) => {
-    const views = inWindow.filter((e) => e.name === "pricing_viewed" && e.props.price === price).length;
-    const joins = inWindow.filter((e) => e.name === "waitlist_joined" && e.props.starterPrice === price).length;
+    // Views and joins while MARCO_PRICE pinned the price (demos) aren't part of the test.
+    const views = inWindow.filter((e) => e.name === "pricing_viewed" && e.props.price === price && !e.props.pinned).length;
+    const joins = inWindow.filter((e) => e.name === "waitlist_joined" && e.props.starterPrice === price && !e.props.pinned).length;
     return { price, views, joins, rate: views ? joins / views : null };
   });
 }

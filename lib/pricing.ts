@@ -13,8 +13,23 @@ export function parsePrice(value: string | undefined): StarterPrice | null {
   return (STARTER_PRICES as readonly number[]).includes(n) ? (n as StarterPrice) : null;
 }
 
-/** The price this browser already sees, or a fresh 50/50 pick. */
-export function assignPrice(existing: string | undefined, random: () => number = Math.random): { price: StarterPrice; isNew: boolean } {
+/**
+ * MARCO_PRICE=49 or 79 pins the Starter price everyone sees (for demos). Pinned views and joins are
+ * marked `pinned` and left out of the price test. Unset (or any other value): the 50/50 test continues.
+ */
+export function pinnedPrice(env: Record<string, string | undefined> = process.env): StarterPrice | null {
+  return parsePrice(env.MARCO_PRICE?.trim());
+}
+
+/** The pinned price, the price this browser already sees, or a fresh 50/50 pick. */
+export function assignPrice(
+  existing: string | undefined,
+  random: () => number = Math.random,
+  env: Record<string, string | undefined> = process.env,
+): { price: StarterPrice; isNew: boolean; pinned?: true } {
+  const pin = pinnedPrice(env);
+  // Pinned: no cookie is set, so the browser's own test price comes back once the pin is removed.
+  if (pin) return { price: pin, isNew: false, pinned: true };
   const kept = parsePrice(existing);
   if (kept) return { price: kept, isNew: false };
   return { price: random() < 0.5 ? 49 : 79, isNew: true };

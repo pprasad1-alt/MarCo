@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { PageBand } from "@/components/marco/page-band";
 import { accountsOn } from "@/lib/accounts";
+import { CONTACT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -96,7 +97,12 @@ export default function PrivacyPage() {
         ) : (
           <p>
             Your audits are linked to your browser by a private cookie, and only that browser can open them. There is
-            no delete button yet: clearing your browser&apos;s cookies removes your access, but not the saved audits.
+            no delete button yet: clearing your browser&apos;s cookies removes your access, but not the saved audits. To
+            have them deleted, email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-indigo-600 underline underline-offset-2">
+              {CONTACT_EMAIL}
+            </a>{" "}
+            with the website you audited.
           </p>
         )}
       </section>

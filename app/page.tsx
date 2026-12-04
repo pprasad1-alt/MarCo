@@ -280,7 +280,7 @@ export default function Home() {
 
       <Band labelledBy="how-it-works">
         <div className="space-y-10">
-          <SectionHeading id="how-it-works" icon={ListOrdered} description="A free snapshot takes about a minute. Nothing is published for you, ever.">
+          <SectionHeading id="how-it-works" icon={ListOrdered} description="A free snapshot usually takes a few minutes. Nothing is published for you, ever.">
             How it works
           </SectionHeading>
           <ol className="relative grid gap-5 md:grid-cols-3">

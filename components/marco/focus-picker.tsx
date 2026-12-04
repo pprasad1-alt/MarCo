@@ -188,7 +188,7 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
       )}
 
       <div className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">5 buyer questions, each asked 3 times. Takes about a minute.</p>
+        <p className="text-sm text-slate-500">5 buyer questions, each asked 3 times. Usually a few minutes.</p>
         <Button size="lg" onClick={start} disabled={starting || !selected || problems.some(Boolean)}>
           {starting && <Loader2 className="animate-spin" aria-hidden="true" />}
           Run deep audit (5 questions, 3 runs each)
