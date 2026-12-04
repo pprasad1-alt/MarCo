@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
+import { draftVoice } from "@/lib/brand-voice";
 import { writeDraft, type WrittenDraft } from "@/lib/draft-writer";
 import type { ModeInfo } from "@/lib/mode";
 import { readStore } from "@/lib/store";
@@ -196,7 +197,7 @@ export async function writeFirstDraft(actionId: string, mode: Pick<ModeInfo, "mo
   const written: WrittenDraft =
     mode.mode === "MOCK" || draftFacts.length === 0
       ? { text: latest.text, links: [], writtenBy: "template" }
-      : await write({ brand, facts: draftFacts, destination: action.draftDestination ?? action.destination, question });
+      : await write({ brand, facts: draftFacts, destination: action.draftDestination ?? action.destination, question, voice: draftVoice(brand) });
   await updateStore({ actionId }, (d) => {
     const draft = d.drafts.find((x) => x.id === latest.id);
     const a = d.actions.find((x) => x.id === actionId);
@@ -205,5 +206,6 @@ export async function writeFirstDraft(actionId: string, mode: Pick<ModeInfo, "mo
     draft.text = written.text;
     draft.claimChecks = checkDraftClaims(written.text, all, written.links);
     draft.writtenBy = written.writtenBy;
+    if (written.brandVoiced) draft.brandVoiced = true;
   });
 }

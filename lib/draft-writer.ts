@@ -7,8 +7,9 @@
  */
 import { z } from "zod";
 import { factSentence, sentenceMatchesFact, type ClaimLink } from "@/lib/drafts";
+import { voicePromptBlock } from "@/lib/brand-voice";
 import { generateJson } from "@/lib/gemini";
-import type { Brand, Fact } from "@/lib/types";
+import type { Brand, BrandVoice, Fact } from "@/lib/types";
 
 export const DraftWriterOutput = z.object({
   sentences: z
@@ -17,7 +18,7 @@ export const DraftWriterOutput = z.object({
     .max(8),
 });
 
-export type WrittenDraft = { text: string; links: ClaimLink[]; writtenBy: "ai" | "template" };
+export type WrittenDraft = { text: string; links: ClaimLink[]; writtenBy: "ai" | "template"; brandVoiced?: boolean };
 
 const STOP = new Set(["with", "from", "that", "this", "your", "their", "have", "about", "into", "than", "more", "every", "also", "they", "them", "which", "while", "help", "helps", "team", "teams"]);
 const tokens = (s: string, brand: string) =>
@@ -46,6 +47,30 @@ export function staysWithinFacts(sentence: string, linked: Pick<Fact, "value">[]
   return words.filter((w) => factWords.has(w)).length / words.length >= 0.6;
 }
 
+/** Rankings and boasts a voiced draft may only use when a linked fact says the same. */
+const BOAST = /#\s?1\b|\bno\.?\s?1\b|\bnumber one\b|\b(best|leading|top|fastest|only|first|largest|world[- ]class|unrivall?ed|unmatched|award[- ]winning|most)\b/i;
+
+/**
+ * Voiced drafts are stricter than plain ones, because brand rules may carry claims of their own:
+ * every number, boast word ("#1", "best", "leading") and capitalised name in a sentence must also
+ * be in its linked confirmed facts (the brand's own name excepted).
+ */
+export function saysMoreThanFacts(sentence: string, linked: Pick<Fact, "value">[], brandName: string): boolean {
+  const factText = linked.map((f) => f.value).join(" ");
+  const lower = factText.toLowerCase();
+  const boasts = sentence.match(new RegExp(BOAST.source, "gi")) ?? [];
+  if (boasts.some((w) => !lower.includes(w.toLowerCase()))) return true;
+  const allowed = new Set(numbers(factText));
+  if (numbers(sentence).some((n) => !allowed.has(n))) return true;
+  const brandWords = new Set(brandName.toLowerCase().split(/\s+/));
+  const names = sentence
+    .split(/\s+/)
+    .slice(1)
+    .map((w) => w.replace(/[^\p{L}\p{N}-]/gu, ""))
+    .filter((w) => /^\p{Lu}/u.test(w) && !brandWords.has(w.toLowerCase()));
+  return names.some((w) => !lower.includes(w.toLowerCase()));
+}
+
 /** The fixed template: one sentence per fact (grammar handled by factSentence). */
 export function templateDraft(brandName: string, facts: Fact[]): WrittenDraft {
   return { text: facts.map((f) => factSentence(brandName, f)).join(" "), links: [], writtenBy: "template" };
@@ -57,6 +82,8 @@ export async function writeDraft(input: {
   facts: Fact[];
   destination: string;
   question?: string;
+  /** Brand rules for tone and wording (lib/brand-voice.ts). Without them the prompt and result are as before. */
+  voice?: BrandVoice | null;
   call?: typeof generateJson;
 }): Promise<WrittenDraft> {
   const facts = input.facts.filter((f) => f.confirmed && !f.rejected);
@@ -75,7 +102,7 @@ Rules:
 - Keep product names, acronyms and capital letters exactly as in the facts.
 - Name the company as "${input.brand.name}".
 - For each sentence, list the ids of the facts it is based on.
-
+${input.voice ? `- Write in the brand's voice: follow the brand rules below for tone, wording and terminology, never for content.\n\n${voicePromptBlock(input.voice)}\n` : ""}
 Return JSON: {"sentences":[{"text":"","factIds":[""]}]}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -87,12 +114,21 @@ Return JSON: {"sentences":[{"text":"","factIds":[""]}]}`;
       });
       const byId = new Map(facts.map((f) => [f.id, f]));
       const sentences = out.sentences.map((s) => ({ text: s.text.replace(/\s+/g, " ").trim(), facts: s.factIds.map((id) => byId.get(id)).filter((f): f is Fact => Boolean(f)) }));
+      if (input.voice) {
+        // Brand rules shape wording only: a sentence that says more than its confirmed facts is dropped.
+        const kept = sentences.filter((x) => {
+          const claim = /[.!?]$/.test(x.text) ? x.text : `${x.text}.`;
+          return staysWithinFacts(claim, x.facts, input.brand.name) && !saysMoreThanFacts(claim, x.facts, input.brand.name);
+        });
+        if (kept.length === 0) return templateDraft(input.brand.name, facts);
+        sentences.splice(0, sentences.length, ...kept);
+      }
       const text = sentences.map((s) => (/[.!?]$/.test(s.text) ? s.text : `${s.text}.`)).join(" ");
       const links: ClaimLink[] = sentences.flatMap((s) => {
         const claimText = /[.!?]$/.test(s.text) ? s.text : `${s.text}.`;
         return staysWithinFacts(claimText, s.facts, input.brand.name) ? [{ claimText, factId: s.facts[0].id }] : [];
       });
-      return { text, links, writtenBy: "ai" };
+      return { text, links, writtenBy: "ai", ...(input.voice ? { brandVoiced: true } : {}) };
     } catch {
       // try once more, then use the template
     }

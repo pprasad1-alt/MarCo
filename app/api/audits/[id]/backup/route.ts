@@ -30,7 +30,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/audits/[id]
     }
     audit.savedAsBackupAt = audit.savedAsBackupAt ?? new Date().toISOString();
     const brand = data.brands.find((b) => b.id === audit.brandId);
-    if (brand) brand.visibility = "public";
+    if (brand) {
+      brand.visibility = "public";
+      // A saved backup is public: the private brand voice is not kept with it.
+      brand.brandVoice = null;
+    }
     return { ok: true as const, brandId: audit.brandId };
   });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });

@@ -55,6 +55,7 @@ const COMPARISON: { you: string; marco: string }[] = [
   { you: "One answer, to one question.", marco: "Repeated buyer questions, including ones that don't name you." },
   { you: "No check against what's true.", marco: "Every claim checked against facts from your website." },
   { you: "Generic advice.", marco: "A specific fix, with where to make it and why." },
+  { you: "Copy in a chatbot's voice.", marco: "Drafts in your brand voice, using only facts you confirmed." },
 ];
 
 /** A full-width band; tone alternates between white and slate-50 down the page. */

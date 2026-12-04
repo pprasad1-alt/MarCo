@@ -90,6 +90,22 @@ export type FindingKind = z.infer<typeof FindingKind>;
 // brands
 // ---------------------------------------------------------------------------
 
+/**
+ * Brand voice, pasted or uploaded on Confirm facts. Private to the company: never on share links
+ * or saved backups. Two of MarCo's three kinds of knowledge, kept apart from facts:
+ * - rules: tone, wording and terminology only. Never proof of anything.
+ * - context: background (audience, positioning). Never stated as a claim.
+ * Facts (the third kind) live in the facts table and need confirmation.
+ */
+export const BrandVoice = z.object({
+  rules: z.string().max(4000),
+  context: z.string().max(4000).default(""),
+  /** The uploaded file's name, when the rules came from a file. */
+  fileName: z.string().max(200).nullable().default(null),
+  updatedAt: Timestamp,
+});
+export type BrandVoice = z.infer<typeof BrandVoice>;
+
 export const Brand = z.object({
   id: Id,
   url: HttpUrl,
@@ -111,6 +127,8 @@ export const Brand = z.object({
   factsReviewedAt: Timestamp.nullable().optional(),
   /** Admin-made prospect report (outreach), with when it was made. */
   prospectAt: Timestamp.nullable().optional(),
+  /** Brand voice for drafts (private; lib/brand-voice.ts). */
+  brandVoice: BrandVoice.nullable().optional(),
 });
 export type Brand = z.infer<typeof Brand>;
 
@@ -470,6 +488,8 @@ export const Draft = z.object({
   publishedAt: Timestamp.nullable(),
   /** How the first revision was written: by Gemini from the linked facts, or by the fixed template. */
   writtenBy: z.enum(["ai", "template"]).optional(),
+  /** The first revision was written following the company's brand rules (tone and wording only). */
+  brandVoiced: z.boolean().optional(),
 });
 export type Draft = z.infer<typeof Draft>;
 

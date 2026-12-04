@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChevronDown } from "lucide-react";
+import { BrandVoiceForm } from "@/components/marco/brand-voice-form";
 import { FactReview } from "@/components/marco/fact-review";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { PageBand } from "@/components/marco/page-band";
@@ -52,6 +53,7 @@ export default async function FactsPage(props: PageProps<"/snapshot/[id]/facts">
           </p>
         </details>
       )}
+      {bundle.brand.visibility !== "public" && <BrandVoiceForm brandId={bundle.brand.id} initial={bundle.brand.brandVoice ?? null} />}
       <FactReview
         brandId={bundle.brand.id}
         snapshotId={id}
