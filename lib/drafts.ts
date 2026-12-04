@@ -101,15 +101,38 @@ export function checkDraftClaims(text: string, facts: Fact[], links: ClaimLink[]
   });
 }
 
-/** Turns a fact into a plain sentence about the brand, e.g. "FlowOps is built for ...". */
+/**
+ * Turns a fact into a plain sentence about the brand. The fallback when the AI draft writer
+ * isn't available, and the wording of one-line recommendations.
+ *  - verb-led facts: "Replaces whiteboards…" -> "Kira replaces whiteboards…"
+ *  - noun phrases with their own verb: "AI-powered Manufacturing Intelligence finds…" -> "Kira's AI-powered…"
+ *  - participles: "Built for…", "Supported by…" -> "Kira is built for…"; "Founded in…" -> "Kira was founded in…"
+ *  - plain noun phrases: "Built-in time tracking…" -> "Kira offers built-in time tracking…"
+ * Acronyms and capitalised names are never lowercased ("AI-powered", "SQDIP", "Pharma").
+ */
 export function factSentence(brandName: string, fact: Pick<Fact, "value">): string {
-  const v = fact.value.trim().replace(/\.$/, "");
-  const first = v.split(/\s+/)[0].toLowerCase();
-  const rest = v.charAt(0).toLowerCase() + v.slice(1);
-  if (first === "founded") return `${brandName} was ${rest}.`;
-  if (/ed$/.test(first) || /^(built|made|run|known)$/.test(first)) return `${brandName} is ${rest}.`; // Built for…, Used by…
-  if (/^(team|business|starter|pro)$/.test(first) && /\bcosts?\b/.test(v)) return `${brandName}'s ${v}.`;
-  if (/^(integrates|offers|includes|supports|has)$/.test(first)) return `${brandName} ${rest}.`;
-  if (/^(free|team|business|starter)\b/.test(first)) return `${brandName} has a ${rest}.`;
+  const v = fact.value.trim().replace(/[.;:]+$/, "");
+  const words = v.split(/\s+/);
+  const first = words[0] ?? "";
+  const second = (words[1] ?? "").toLowerCase();
+  // Lowercase the first word only when it's an ordinary capitalised word (not "AI-powered", "SQDIP", "NVIDIA").
+  const ordinary = /^[A-Z][a-z]+(?:-[a-z]+)*$/.test(first);
+  const rest = ordinary ? first.charAt(0).toLowerCase() + v.slice(1) : v;
+  const w = first.toLowerCase();
+  const possessive = `${brandName}'s`;
+
+  if (w === "founded") return `${brandName} was ${rest}.`;
+  // Participles: "Built for…", "Used by…", "Designed to…", "Supported by…" (but not "Built-in …").
+  if (!first.includes("-") && (/^[a-z]+ed$/.test(w) || /^(built|made|run|known|used)$/.test(w))) return `${brandName} is ${rest}.`;
+  // Plan prices: "Team plan costs $8…" -> "Kira's Team plan costs $8…" (plan names keep their capital).
+  if (/^(team|business|starter|pro|enterprise|growth)$/.test(w) && /\bcosts?\b/i.test(v)) return `${possessive} ${v}.`;
+  if (/^(free)$/.test(w)) return `${brandName} has a ${rest}.`;
+  // Verb-led: "Replaces…", "Tracks…", "Helps…", "Integrates…" (a plural noun followed by a verb, like
+  // "Integrations include…", is a noun phrase instead).
+  const nounThenVerb = /^(include|includes|are|is|cover|covers|support|supports|work|works|connect|connects|range|start|starts)$/.test(second);
+  if (ordinary && /[a-z]s$/.test(w) && !/ss$/.test(w) && !nounThenVerb) return `${brandName} ${rest}.`;
+  // A noun phrase with its own verb: "AI-powered Manufacturing Intelligence finds…" -> possessive.
+  const VERB = /^(finds|helps|lets|gives|tracks|captures|replaces|is|are|has|have|supports|includes|include|integrates|works|connects|costs|cost|runs|shows|turns|automates|answers|detects|guides|builds|keeps|makes|sends|syncs|uses|offers|provides|covers)$/i;
+  if (words.slice(1).some((x) => VERB.test(x.replace(/[,.;:]$/, "")))) return `${possessive} ${rest}.`;
   return `${brandName} offers ${rest}.`;
 }

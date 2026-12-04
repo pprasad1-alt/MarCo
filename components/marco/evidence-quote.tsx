@@ -1,6 +1,8 @@
 import { Link2Off, Quote } from "lucide-react";
 import { AnswerText } from "@/components/marco/answer-text";
-import { groupSources } from "@/lib/answer-format";
+import { groupSources, leadSentences } from "@/lib/answer-format";
+import { namesFromLayout } from "@/lib/named-brands";
+import { mentionsBrand } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
 
 type Source = { url: string; title?: string };
@@ -16,6 +18,12 @@ type Props = {
   whyItMatters?: string;
   /** Show tables, lists and bold text (full answers). The text itself is never changed. */
   formatted?: boolean;
+  /**
+   * Visibility gap: `quote` is the whole answer; show its first 2 sentences and the brands it
+   * named instead (from `namedInstead`, or read from the answer's lists and bold names).
+   */
+  visibilityGap?: boolean;
+  namedInstead?: string[];
   className?: string;
 };
 
@@ -29,14 +37,27 @@ function safeHref(url: string): string | null {
   }
 }
 
-export function EvidenceQuote({ quote, attribution, sources, whyItMatters, formatted = false, className }: Props) {
+export function EvidenceQuote({ quote, attribution, sources, whyItMatters, formatted = false, visibilityGap = false, namedInstead, className }: Props) {
   const hasSources = Boolean(sources && sources.length > 0);
+  const named = visibilityGap ? (namedInstead ?? namesFromLayout(quote).filter((n) => mentionsBrand(quote, n))).slice(0, 6) : [];
   return (
     <figure className={cn("space-y-3", className)}>
       <blockquote className="relative rounded-xl border border-slate-200 bg-white/90 py-3 pr-4 pl-10 text-base text-slate-800">
         <Quote className="absolute top-3.5 left-3 size-4 text-slate-500" aria-hidden="true" />
-        {formatted ? <AnswerText text={quote} /> : <p className="break-words whitespace-pre-line">{quote}</p>}
+        {visibilityGap ? (
+          <p className="break-words">{leadSentences(quote)}</p>
+        ) : formatted ? (
+          <AnswerText text={quote} />
+        ) : (
+          <p className="break-words whitespace-pre-line">{quote}</p>
+        )}
       </blockquote>
+      {visibilityGap && named.length > 0 && (
+        <p className="text-sm text-slate-700">
+          <span className="font-medium">Brands named instead: </span>
+          {named.join(", ")}
+        </p>
+      )}
 
       <figcaption className="space-y-1.5 text-sm text-slate-600">
         {attribution && <p>{attribution}</p>}

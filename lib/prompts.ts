@@ -417,15 +417,49 @@ export type QuestionContext = {
   topics?: { feature?: string[]; integration?: string[]; plan?: string[] };
 };
 
+/** Acronyms buyers use everywhere; any other acronym in a discovery slot is treated as the site's own term. */
+const COMMON_ACRONYMS = new Set(["AI", "API", "APIs", "B2B", "B2C", "CRM", "CSV", "ERP", "ESG", "GDPR", "HR", "IT", "KPI", "KPIs", "MRR", "PDF", "POS", "QA", "SaaS", "SEO", "SMB", "SMS", "SQL", "SSO", "UK", "US", "UX", "EU"]);
+
+/**
+ * Is this phrase site jargon a buyer wouldn't type? An uncommon acronym (SQDIP), a capitalised product
+ * name mid-phrase (Intelligence Vault), or two abstract nouns in a row (abnormality latency).
+ */
+export function isSiteJargon(phrase: string): boolean {
+  const words = phrase.trim().split(/\s+/);
+  if (words.some((w) => /^[A-Z0-9&-]*[A-Z][A-Z0-9&-]*[A-Z][A-Z0-9&-]*s?$/.test(w.replace(/[,.;:()]/g, "")) && !COMMON_ACRONYMS.has(w.replace(/[,.;:()]/g, "")))) return true;
+  const cap = (w: string | undefined) => Boolean(w && /^[A-Z][a-z]+$/.test(w));
+  if (words.some((w, i) => i > 0 && cap(w) && cap(words[i + 1]))) return true;
+  const abstract = /(ity|ness|ency|ancy|ance|ence|ation|ization)$/i;
+  return words.some((w, i) => i > 0 && abstract.test(w) && abstract.test(words[i - 1]));
+}
+
+/**
+ * A use case, buyer or category in plain buyer words: jargon parts of a list are dropped
+ * ("managing daily huddles and SQDIP boards" -> "managing daily huddles"); if the phrase itself
+ * is jargon, it is not used, so the question falls back to plainer wording.
+ */
+export function plainSlot(value: string | undefined): string | undefined {
+  const v = value?.trim();
+  if (!v) return undefined;
+  if (!isSiteJargon(v)) return v;
+  const parts = v.split(/,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+/);
+  if (parts.length > 1 && !isSiteJargon(parts[0])) {
+    const kept = parts.filter((p) => !isSiteJargon(p));
+    return kept.length === 1 ? kept[0] : `${kept.slice(0, -1).join(", ")} and ${kept.at(-1)}`;
+  }
+  return undefined;
+}
+
 function slotValues(ctx: QuestionContext): Record<string, string | undefined> {
   const t = ctx.topics ?? {};
   const clean = (s?: string) => s?.trim() || undefined;
+  const useCases = (ctx.useCases ?? []).map(plainSlot).filter((u): u is string => Boolean(u));
   return {
     brand: clean(ctx.name),
     category: clean(ctx.category),
-    buyer: clean(ctx.buyer),
-    use_case: clean(ctx.useCases?.[0]),
-    use_case2: clean(ctx.useCases?.[1]),
+    buyer: plainSlot(ctx.buyer),
+    use_case: useCases[0],
+    use_case2: useCases[1],
     competitor1: clean(ctx.competitors[0]),
     competitor2: clean(ctx.competitors[1]),
     feature: clean(t.feature?.[0]),

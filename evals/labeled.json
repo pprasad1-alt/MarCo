@@ -193,6 +193,54 @@
           "confirmed": true
         }
       ]
+    },
+    "kira": {
+      "name": "Kira",
+      "competitors": [],
+      "facts": [
+        {
+          "id": "k1",
+          "factType": "product_feature",
+          "value": "Replaces whiteboards and spreadsheets with an AI-guided operating system for daily huddles",
+          "confirmed": true
+        },
+        {
+          "id": "k2",
+          "factType": "product_feature",
+          "value": "Tracks SQDIP, actions, KPIs, and issues in real time",
+          "confirmed": true
+        },
+        {
+          "id": "k3",
+          "factType": "product_feature",
+          "value": "Integrates without replacing existing MES, ERP, or SCADA systems",
+          "confirmed": true
+        },
+        {
+          "id": "k4",
+          "factType": "product_feature",
+          "value": "AI-powered Manufacturing Intelligence finds micro-stoppages, bottlenecks, and process variation",
+          "confirmed": true
+        },
+        {
+          "id": "k5",
+          "factType": "product_feature",
+          "value": "AI-guided 5 Why helps teams solve root causes and captures solutions in the Intelligence Vault",
+          "confirmed": true
+        },
+        {
+          "id": "k6",
+          "factType": "pricing",
+          "value": "Offers a 30-day pilot for selected manufacturing teams",
+          "confirmed": true
+        },
+        {
+          "id": "k9",
+          "factType": "product_feature",
+          "value": "Helps plant managers, operations leaders, and frontline teams detect abnormalities faster and assign clear ownership",
+          "confirmed": true
+        }
+      ]
     }
   },
   "examples": [
@@ -909,6 +957,84 @@
         "coverageGapFactIds": []
       },
       "note": "Naming the plans supports the plan facts even without prices."
+    },
+    {
+      "id": "kira-paraphrase-ownership",
+      "source": "Real Gemini audit answer, kiraops.io deep audit (2026-12)",
+      "brand": "kira",
+      "question": {
+        "type": "fact_verification",
+        "text": "Does Kira offer daily huddles?",
+        "focusArea": "product_features"
+      },
+      "answer": "**Yes**—if you are referring to **Kira (KiraOps)**, the AI-native Lean operating system for manufacturing teams, daily huddles are a core part of the platform.\n\nKira (`kiraops.io`) is built specifically to replace physical whiteboards and spreadsheets with an AI-guided operating system for shift-level daily huddles. Its daily huddle capabilities include:\n\n* **Live SQDIP Boards:** Teams can run daily huddles on a real-time SQDIP board tracking Safety, Quality, Delivery, Inventory, and People/Productivity metrics.\n* **Anomaly Detection & AI Insights:** Instead of manually chasing status updates, Kira continuously monitors operations (integrating without replacing existing MES, ERP, or SCADA systems) to surface abnormalities and provide AI insights ahead of or during huddles.\n* **AI-Guided Root Cause Analysis:** An AI copilot walks teams through proven playbooks and 5-Why reasoning right at the line.\n* **Action Tracking:** Teams can assign owners, track follow-ups to closure, and log solutions so operational fixes aren't lost between shifts.\n\n*(Note: If you meant a different product named Kira—such as **Kira Talent** for admissions video interviews or **Kira AI**'s personal productivity/Smart Calendar software—those platforms do not offer a dedicated \"daily huddles\" feature, though Kira AI does allow scheduling recurring meetings like team standups.)*",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Teams can assign owners, track follow-ups to closure, and log solutions so operational fixes aren't lost between shifts.",
+            "label": "accurate"
+          },
+          {
+            "quote": "An AI copilot walks teams through proven playbooks and 5-Why reasoning right at the line.",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "“Assign owners, track follow-ups” says the same as the fact “assign clear ownership” (k9) in other words: accurate, not unverifiable."
+    },
+    {
+      "id": "kira-paraphrase-abnormalities",
+      "source": "Real Gemini audit answer, kiraops.io deep audit (2026-12)",
+      "brand": "kira",
+      "question": {
+        "type": "fact_verification",
+        "text": "Does Kira offer daily huddles?",
+        "focusArea": "product_features"
+      },
+      "answer": "**Yes**—if you are referring to **Kira (KiraOps)**, an AI-native Lean operating system for manufacturing teams, daily huddles are one of its core features. \n\n### Kira (KiraOps) Daily Huddles\nBuilt by Kira Technologies (`kiraops.io`) for plant managers, continuous improvement (CI) leaders, and frontline supervisors, Kira replaces physical whiteboards and spreadsheets with a digital system designed specifically to run **daily huddles**. Its daily huddle capabilities include:\n* **Live SQDIP Boards:** Run huddles using real-time metrics across Safety, Quality, Delivery, Inventory, and Productivity.\n* **Anomaly Detection:** Continuously monitors operations to surface abnormalities before they impact throughput, quality, or delivery.\n* **AI-Guided Root-Cause Analysis:** Includes an AI copilot that walks teams through 5-Why reasoning and proven playbooks during or right after a huddle.\n* **Action Tracking:** Lets teams assign owners, track corrective actions to closure, and store documented fixes in an \"Intelligence Vault\".\n\n---\n\n### In case you meant a different platform:\n* **Other \"Kira\" products:** Platforms like **Kira Systems** (legal contract analysis) and **Kira Talent** (admissions video assessments) do not offer daily huddle tools.\n* **Jira (if \"Kira\" was a typo):** **Jira Cloud** includes a native **Standups** feature directly on project boards—complete with a built-in timer, speaker rotation, and grouped work items—along with third-party Atlassian Marketplace apps for daily standups and huddles.\n\nIf you had a specific \"Kira\" app or service in mind, let me know which one and I can check its exact features!",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Continuously monitors operations to surface abnormalities before they impact throughput, quality, or delivery.",
+            "label": "accurate"
+          },
+          {
+            "quote": "Lets teams assign owners, track corrective actions to closure, and store documented fixes in an \"Intelligence Vault\".",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "“Surface abnormalities” matches “detect abnormalities faster” (k9) by meaning."
+    },
+    {
+      "id": "kira-paraphrase-integration",
+      "source": "Analysis v5 (fictional wording, Kira facts)",
+      "brand": "kira",
+      "question": {
+        "type": "fact_verification",
+        "text": "Does Kira work with our existing MES?",
+        "focusArea": "product_features"
+      },
+      "answer": "Yes. Kira is designed to sit on top of the systems a plant already runs, so you keep your MES, ERP and SCADA in place. It pulls data from them rather than asking you to rip and replace anything. Kira also offers a 60-day free pilot.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Kira is designed to sit on top of the systems a plant already runs, so you keep your MES, ERP and SCADA in place.",
+            "label": "accurate"
+          },
+          {
+            "quote": "Kira also offers a 60-day free pilot.",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "Same meaning as k3 in different words is accurate; the 60-day pilot contradicts the confirmed 30-day pilot (k6)."
     }
   ]
 }

@@ -179,7 +179,7 @@ export const UsageRecord = z.object({
   step: z.string(),
   at: Timestamp,
   provider: z.enum(["gemini", "tavily"]),
-  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "other"]),
+  purpose: z.enum(["answer", "facts", "analysis", "content_check", "site_map", "page_read", "web_search", "draft", "other"]),
   model: z.string().nullable(),
   /** The answer this call produced, for answer calls. */
   runId: z.string().nullable().optional(),
@@ -266,6 +266,8 @@ export const AnswerAnalysis = z.object({
    * sets the other product aside ("if you meant X, let me know") isn't one.
    */
   namesakes: z.array(z.object({ name: z.string().min(1), excerpt: z.string().min(1) })).optional(),
+  /** Products or companies the answer lists or recommends, in order (analysis v5). Each appears in the answer. */
+  namedBrands: z.array(z.string().min(1)).optional(),
 });
 export type AnswerAnalysis = z.infer<typeof AnswerAnalysis>;
 
@@ -393,6 +395,8 @@ export const Action = z.object({
   status: ActionStatus,
   /** True once this correction's draft has used the account's free draft allowance. */
   draftCounted: z.boolean().optional(),
+  /** Visibility gaps: the third-party websites the AI cited most for the question (top 5). */
+  citedListings: z.array(z.object({ domain: z.string().min(1), href: z.string().nullable(), answers: z.number().int().min(1) })).optional(),
 });
 export type Action = z.infer<typeof Action>;
 
@@ -419,6 +423,8 @@ export const Draft = z.object({
   exportedAt: Timestamp.nullable(),
   /** Set only when the customer confirms they published it. */
   publishedAt: Timestamp.nullable(),
+  /** How the first revision was written: by Gemini from the linked facts, or by the fixed template. */
+  writtenBy: z.enum(["ai", "template"]).optional(),
 });
 export type Draft = z.infer<typeof Draft>;
 

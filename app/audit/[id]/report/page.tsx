@@ -106,7 +106,7 @@ function IssueCard({
           {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}
         </p>
       ) : (
-        <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} />
+        <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} formatted visibilityGap={issue.kind === "visibility_gap"} />
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <OutcomeBadge outcome={action.outcome} />

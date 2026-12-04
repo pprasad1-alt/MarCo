@@ -165,6 +165,7 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     if (!prev || rank(c, n) < prev.rank) bySentence.set(key, { claim: whole, rank: rank(c, n) });
   });
   const claims: Claim[] = [...bySentence.values()].map((v) => v.claim);
+  const claimsAboutBrand = claims.length;
 
   // One finding per other product in an answer (its first passage); every passage about it is kept out of the claims.
   const firstByName = new Map<string, (typeof namesakes)[number]>();
@@ -212,7 +213,9 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     ...analysis.claims.map((c) => c.factId).filter((id): id is string => Boolean(id)),
     ...(analysis.coveredFactIds ?? []),
   ]);
-  for (const factId of prompt.type === "discovery" ? [] : analysis.relevantFactIds) {
+  // An answer that only describes a different product with the same name gets the brand-confusion finding alone.
+  const confusionOnly = firstByName.size > 0 && claimsAboutBrand === 0;
+  for (const factId of prompt.type === "discovery" || confusionOnly ? [] : analysis.relevantFactIds) {
     const fact = factById.get(factId);
     if (!fact || addressed.has(factId)) continue;
     // Only facts from the question's own focus area (a features question can't leave out a price).

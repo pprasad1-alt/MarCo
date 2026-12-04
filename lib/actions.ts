@@ -9,6 +9,9 @@
  */
 import { z } from "zod";
 import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
+import { writeDraft, type WrittenDraft } from "@/lib/draft-writer";
+import type { ModeInfo } from "@/lib/mode";
+import { readStore } from "@/lib/store";
 import { updateStore, type StoreData } from "@/lib/store";
 import { canApproveDraft, type Action, type Draft } from "@/lib/types";
 
@@ -162,4 +165,45 @@ export function reopenDraftsForChangedFacts(data: StoreData, brandId: string, ch
     reopened.push(action.id);
   }
   return reopened;
+}
+
+
+/** The page title words for a draft's destination: "your pricing page", "a 'Kira for plant managers' page". */
+export function draftDestinationLabel(destination: string): string {
+  const d = destination.charAt(0).toLowerCase() + destination.slice(1);
+  return /^(a|an|the|your)\s/.test(d) ? d : `your ${d}`;
+}
+
+/**
+ * The first time a correction draft is opened, write it as natural copy (Gemini, from ONLY the
+ * facts the template used), or keep the fixed template in mock mode or when the AI call fails
+ * twice. Only touches an untouched revision 1, so the customer's edits are never overwritten.
+ */
+export async function writeFirstDraft(actionId: string, mode: Pick<ModeInfo, "mode">, write: typeof writeDraft = writeDraft): Promise<void> {
+  const data = await readStore({ actionId });
+  const action = data.actions.find((a) => a.id === actionId);
+  const latest = data.drafts.filter((d) => d.actionId === actionId).sort((a, b) => a.revisionNumber - b.revisionNumber).at(-1);
+  const issue = action && data.issues.find((i) => i.id === action.issueId);
+  const audit = issue && data.audits.find((a) => a.id === issue.auditId);
+  const brand = audit && data.brands.find((b) => b.id === audit.brandId);
+  if (!action || !latest || !issue || !brand || action.outcome !== "correction") return;
+  if (latest.revisionNumber !== 1 || latest.writtenBy || action.status !== "Draft") return;
+  const facts = data.facts.filter((f) => f.brandId === brand.id);
+  const ids = new Set(latest.claimChecks.map((c) => c.factId).filter(Boolean));
+  const draftFacts = facts.filter((f) => ids.has(f.id) && f.confirmed && !f.rejected);
+  const runId = data.gaps.find((g) => issue.gapIds.includes(g.id))?.auditRunId ?? data.claims.find((c) => issue.claimIds.includes(c.id))?.auditRunId;
+  const question = data.auditRuns.find((r) => r.id === runId)?.promptText;
+  const written: WrittenDraft =
+    mode.mode === "MOCK" || draftFacts.length === 0
+      ? { text: latest.text, links: [], writtenBy: "template" }
+      : await write({ brand, facts: draftFacts, destination: action.draftDestination ?? action.destination, question });
+  await updateStore({ actionId }, (d) => {
+    const draft = d.drafts.find((x) => x.id === latest.id);
+    const a = d.actions.find((x) => x.id === actionId);
+    if (!draft || !a || draft.writtenBy || draft.revisionNumber !== 1 || a.status !== "Draft") return;
+    const all = d.facts.filter((f) => f.brandId === brand.id);
+    draft.text = written.text;
+    draft.claimChecks = checkDraftClaims(written.text, all, written.links);
+    draft.writtenBy = written.writtenBy;
+  });
 }

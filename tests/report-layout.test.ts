@@ -5,13 +5,13 @@ import { loadSample } from "@/lib/sample-registry";
 import { BANNED_SUMMARY_WORDS, buildSampleSummary } from "@/lib/summary";
 
 describe("overview table", () => {
-  it("shows one finding per answer: inaccuracy > brand confusion > coverage gap > unverifiable > accurate", () => {
-    expect(OVERVIEW_ORDER).toEqual(["inaccurate", "brand_confusion", "coverage_gap", "unverifiable", "accurate"]);
+  it("shows one finding per answer: inaccuracy > brand confusion > visibility gap > coverage gap > unverifiable > accurate", () => {
+    expect(OVERVIEW_ORDER).toEqual(["inaccurate", "brand_confusion", "visibility_gap", "coverage_gap", "unverifiable", "accurate"]);
     const f = (kind: never) => ({ kind, potential: true });
     expect(topFinding([f("accurate" as never), f("unverifiable" as never), f("coverage_gap" as never)])?.kind).toBe("coverage_gap");
     expect(topFinding([f("coverage_gap" as never), f("brand_confusion" as never)])?.kind).toBe("brand_confusion");
     expect(topFinding([f("brand_confusion" as never), f("inaccurate" as never)])?.kind).toBe("inaccurate");
-    expect(topFinding([f("visibility_gap" as never)])).toBeNull(); // shown as "Not mentioned" instead
+    expect(topFinding([f("visibility_gap" as never), f("unverifiable" as never)])?.kind).toBe("visibility_gap");
     expect(topFinding([])).toBeNull();
   });
 
@@ -28,6 +28,16 @@ describe("overview table", () => {
     expect(rows.slice(3).every((r) => Object.values(r.cells).every((c) => c.mentioned === null))).toBe(true);
     expect(rows[3].cells.claude.top?.kind).toBe("inaccurate");
     expect(rows[4].cells.gemini.top?.kind).toBe("brand_confusion");
+  });
+
+  it("a discovery answer that doesn't mention the brand shows the visibility gap badge, never 'No findings'", () => {
+    const found = loadSample("tally");
+    if (!found?.ok) throw new Error("tally sample didn't load");
+    const results = found.report.assistants[0].results;
+    const rows = overviewRows([{ key: "g", results: { ...results, answers: results.answers.map((a) => ({ ...a, findings: [] })) } }], "Kira");
+    expect(rows[0].cells.g.mentioned).toBe(false);
+    expect(rows[0].cells.g.top?.kind).toBe("visibility_gap");
+    expect(rows[3].cells.g.top).toBeNull();
   });
 });
 
