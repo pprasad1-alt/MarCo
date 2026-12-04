@@ -7,7 +7,8 @@ import { ArrowRight, RotateCw, TriangleAlert, ShieldQuestion } from "lucide-reac
 import { AnswersList } from "@/components/marco/answers-list";
 import { ComparisonView } from "@/components/marco/comparison-view";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
-import { BrowserSavedNote } from "@/components/marco/browser-saved-note";
+import { InfoTip } from "@/components/marco/info-tip";
+import { browserSavedTip } from "@/components/marco/browser-saved-note";
 import { PrintButton } from "@/components/marco/print-button";
 import { PrintHeader } from "@/components/marco/print-header";
 import { SummaryBox } from "@/components/marco/summary-box";
@@ -191,7 +192,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         tone="navy"
         icon={FileText}
         eyebrow={`${isReaudit ? "Re-audit" : "Deep audit"} · ${area}`}
-        title={`What to fix: ${area.toLowerCase()}`}
+        title={`${isReaudit ? "What changed" : "What to fix"}: ${area.toLowerCase()}`}
         above={
           <>
             <JourneySteps current={isReaudit ? "Re-audit" : "Fix"} compact onDark />
@@ -215,10 +216,10 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           Findings are checked against the facts you confirmed. {open.length} {open.length === 1 ? "issue" : "issues"}{" "}
           found, {corrections} with a recommended correction.
         </p>
-        <div className="print:hidden">
+        <div className="flex items-center gap-2 print:hidden">
           <PrintButton />
+          {browserSavedTip() && <InfoTip label="Where this report is kept">{browserSavedTip()}</InfoTip>}
         </div>
-        <BrowserSavedNote />
       </header>
 
       <SummaryBox summary={{ ...buildSummary(results, { assistant: "Gemini", confirmed: true }), startHereId: open[0]?.issue.id ?? null }} />

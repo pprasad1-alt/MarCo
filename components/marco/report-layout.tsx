@@ -39,6 +39,8 @@ type Props = {
   meta?: ReactNode;
   /** The one note box: at most 2 sentences. */
   note: ReactNode;
+  /** Extra detail for the note, in an info tooltip instead of a second line (e.g. "saved in this browser"). */
+  noteTip?: ReactNode;
   summary: Summary;
   overview: { columns: OverviewColumn[]; rows: OverviewRow[]; brandName: string };
   children: ReactNode;
@@ -69,7 +71,15 @@ export function ReportLayout(p: Props) {
         {p.meta}
         <p role="note" className="flex items-start gap-2 text-sm text-slate-600">
           <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
-          <span>{p.note}</span>
+          <span>
+            {p.note}
+            {p.noteTip && (
+              <>
+                {" "}
+                <InfoTip label="Where this report is kept">{p.noteTip}</InfoTip>
+              </>
+            )}
+          </span>
         </p>
       </div>
 

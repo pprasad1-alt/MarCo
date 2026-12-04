@@ -11,3 +11,8 @@ export function BrowserSavedNote() {
     </p>
   );
 }
+
+/** The same sentence, for an info tooltip next to the report's note (one note instead of two). */
+export function browserSavedTip(): string | null {
+  return accountsOn() ? null : "This report is saved in this browser. Use Share or Download as PDF to keep a copy.";
+}

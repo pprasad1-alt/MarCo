@@ -12,10 +12,10 @@ export function InfoTip({ label, children }: { label: string; children: React.Re
       <PopoverPrimitive.Trigger
         onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
         onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-        className="-m-1 inline-flex rounded-md p-1 align-middle text-slate-500 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="-m-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1 align-middle text-slate-500 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         aria-label={label}
       >
-        <Info className="size-3.5" aria-hidden="true" />
+        <Info className="size-4" aria-hidden="true" />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content

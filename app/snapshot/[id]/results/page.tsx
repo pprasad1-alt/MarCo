@@ -20,7 +20,7 @@ import { BackupLabel } from "@/components/marco/backup-label";
 import { SaveBackupButton } from "@/components/marco/backup-controls";
 import { CostSummaryBox } from "@/components/marco/cost-summary";
 import { EmailReportButton } from "@/components/marco/email-report";
-import { BrowserSavedNote } from "@/components/marco/browser-saved-note";
+import { browserSavedTip } from "@/components/marco/browser-saved-note";
 import { PrintButton } from "@/components/marco/print-button";
 import { ownsBrand } from "@/lib/access";
 import { accountsOn } from "@/lib/accounts";
@@ -96,7 +96,6 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
       }
       meta={
         <>
-          {owner && <BrowserSavedNote />}
           {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
           {brand.prospectAt && guard.viewer.admin && (
             <p className="text-sm text-slate-600">
@@ -109,6 +108,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         </>
       }
       note={`${modeSentence} ${potentialSentence}`}
+      noteTip={owner ? browserSavedTip() : null}
       summary={buildSummary(results, { assistant: "Gemini", confirmed: reviewed })}
       overview={{ columns: [{ key: "gemini", label: "Gemini" }], rows: overviewRows([{ key: "gemini", results }], brand.name), brandName: brand.name }}
       closing={
