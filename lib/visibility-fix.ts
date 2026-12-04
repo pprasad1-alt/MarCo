@@ -57,14 +57,14 @@ export function onSitePage(promptId: string, brand: Pick<Brand, "name" | "catego
   const name = brand.name;
   const buyer = shortBuyer(brand.buyer);
   const forBuyer = buyer ? `A “${name} for ${buyer}” page that answers this question` : `A “Who ${name} is for” page that answers this question`;
-  const useCase = (i: number) => brand.useCases?.[i];
+  const caseAt = (i: number) => brand.useCases?.[i];
   switch (promptId) {
     case "pf-d-complete":
       return `A “${name} features” page that lists every feature in plain text`;
     case "pf-d-usecase2":
-      return useCase(1) ? `A “${name} for ${useCase(1)}” page that answers this question` : forBuyer;
+      return caseAt(1) ? `A “${name} for ${caseAt(1)}” page that answers this question` : forBuyer;
     case "uc-d-usecase":
-      return useCase(0) ? `A “${name} for ${useCase(0)}” page that answers this question` : forBuyer;
+      return caseAt(0) ? `A “${name} for ${caseAt(0)}” page that answers this question` : forBuyer;
     case "pp-d-free":
     case "pp-d-affordable":
     case "pp-d-per-user":
