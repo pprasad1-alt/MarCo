@@ -69,6 +69,15 @@ describe("admin metrics", () => {
         { brandId: "b1", publishedAt: since30 },
         { brandId: "b3", publishedAt: since30 }, // mock company: not active
       ],
+      approvedDrafts: [
+        // Two revisions of the same correction count once.
+        { brandId: "b1", actionId: "x1", approvedAt: since30, claimChecks: [{ claimText: "A.", factId: "f1", sourceUrl: null, supported: true }] },
+        { brandId: "b1", actionId: "x1", approvedAt: since30, claimChecks: [{ claimText: "A.", factId: "f1", sourceUrl: null, supported: true }] },
+        { brandId: "b2", actionId: "x2", approvedAt: since30, claimChecks: [{ claimText: "B.", factId: null, sourceUrl: "https://b2.example/p", supported: true }] },
+        // Not confirmed evidence: an unsupported sentence.
+        { brandId: "b2", actionId: "x3", approvedAt: since30, claimChecks: [{ claimText: "C.", factId: null, sourceUrl: null, supported: false }] },
+        { brandId: "b3", actionId: "x4", approvedAt: since30, claimChecks: [{ claimText: "D.", factId: "f9", sourceUrl: null, supported: true }] }, // mock
+      ],
       feedback: [
         { verdict: "yes", reason: null, createdAt: since30 },
         { verdict: "no", reason: "wrong_label", createdAt: since30 },
@@ -80,7 +89,7 @@ describe("admin metrics", () => {
     expect(snap).toMatchObject({ type: "snapshot", audits: 2, averageGeminiCalls: 2, unknownRateCalls: 1 });
     expect(snap.averageUsd).toBeCloseTo(0.03, 6);
     expect(feedbackStats(data)).toEqual({ yes: 1, no: 3, total: 4, topNoReasons: [{ reason: "wrong_label", count: 2 }, { reason: "other", count: 1 }] });
-    expect(northStar(data)).toEqual({ published: 2, activeCompanies: 2, perCompany: 1 });
+    expect(northStar(data)).toEqual({ approved: 2, approvedPerCompany: 1, published: 2, perCompany: 1, activeCompanies: 2 });
   });
 
   it("reads the saved eval runs", async () => {

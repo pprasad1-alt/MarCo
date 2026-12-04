@@ -115,6 +115,8 @@ export interface StoreBackend {
 export type AdminData = {
   audits: { id: string; brandId: string; type: Audit["type"]; mode: string | null; createdAt: string; usage: UsageRecord[] }[];
   publishedDrafts: { brandId: string; publishedAt: string }[];
+  /** Draft revisions approved in the window, with the claim checks they were approved on. */
+  approvedDrafts: { brandId: string; actionId: string; approvedAt: string; claimChecks: Draft["claimChecks"] }[];
   feedback: Pick<FindingFeedback, "verdict" | "reason" | "createdAt">[];
 };
 
@@ -307,6 +309,9 @@ const fileBackend: StoreBackend = {
       publishedDrafts: d.drafts
         .filter((x) => x.publishedAt && x.publishedAt >= since)
         .map((x) => ({ brandId: draftBrand(x.actionId), publishedAt: x.publishedAt! })),
+      approvedDrafts: d.drafts
+        .filter((x) => x.approvedAt && x.approvedAt >= since)
+        .map((x) => ({ brandId: draftBrand(x.actionId), actionId: x.actionId, approvedAt: x.approvedAt!, claimChecks: x.claimChecks })),
       feedback: (d.feedback ?? []).filter((f) => f.createdAt >= since).map((f) => ({ verdict: f.verdict, reason: f.reason, createdAt: f.createdAt })),
     };
   },
