@@ -18,6 +18,7 @@ import { CONTENT_CHECK_LABELS, STRENGTH_LABELS } from "@/lib/findings";
 import { staleIssueIds } from "@/lib/results";
 import { getActionBundle } from "@/lib/store";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
+import { BackupLabel } from "@/components/marco/backup-label";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
@@ -101,6 +102,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
       >
         <FindingBadge kind={issue.kind} />
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={brand.name} />
+        {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
         {stale && (
           <p
             role="note"

@@ -55,6 +55,8 @@ async function run(kind) {
   await go("/pricing", "Pricing", "pricing");
   await go("/ai-visibility-checklist", /AI visibility checklist/, "AI visibility checklist");
   await go("/privacy", "Privacy", "privacy");
+  await go("/about", "About MarCo", "about");
+  await go("/demo?debug=1", "Demo switchboard", "demo switchboard");
   await go("/terms", "Terms", "terms");
   await go("/sample/template", /How AI describes/, "sample report");
   await go("/sample/tally", /How AI describes/, "Tally sample report");

@@ -24,7 +24,7 @@ export default async function SnapshotProgressPage(props: PageProps<"/snapshot/[
     <div className="mx-auto max-w-2xl space-y-6">
       <PageBand inner="max-w-2xl" icon={Radar} eyebrow={bundle.brand.name} title="Running your free snapshot" above={<JourneySteps current="Snapshot" />}>
         <p className="text-sm break-all text-slate-600">{bundle.brand.url}</p>
-        <p className="text-slate-700">We ask one question at a time and save progress as we go. This usually takes under a minute.</p>
+        <p className="text-slate-700">We ask one question at a time and save progress as we go. Usually a few minutes.</p>
       </PageBand>
       <SnapshotProgress initial={{ auditId, step, index, totalQuestions, status, error, errorCode: errorCode ?? null, live: liveQuestions(bundle) }} />
     </div>

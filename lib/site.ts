@@ -17,7 +17,7 @@ export const SITE_DESCRIPTION =
   "MarCo shows founder-led B2B SaaS companies how AI assistants like Gemini describe them, what they get wrong or leave out, and the evidence-backed correction to make first.";
 
 /** Pages that must never be indexed or listed (private audits, accounts, admin, links). */
-export const PRIVATE_PATHS = ["/snapshot/", "/audit/", "/action/", "/account", "/admin", "/s/", "/signin", "/signup", "/owner", "/backups", "/debug", "/styleguide", "/api/", "/auth/"];
+export const PRIVATE_PATHS = ["/snapshot/", "/audit/", "/action/", "/account", "/admin", "/s/", "/signin", "/signup", "/owner", "/backups", "/demo", "/debug", "/styleguide", "/api/", "/auth/"];
 
 export type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 
@@ -30,7 +30,7 @@ export function faq(accounts: boolean): FaqItem[] {
   return [
     {
       q: "What does MarCo check?",
-      a: "MarCo asks AI assistants the questions your buyers ask: some that don't name you (does the AI include you?) and some about your company (does it describe you correctly?). It compares the answers with facts from your own website that you confirm, labels each finding as accurate, inaccurate, unverifiable, a visibility gap or a coverage gap, and recommends one specific correction with a draft.",
+      a: "MarCo asks AI assistants the questions your buyers ask: some that don't name you (does the AI include you?) and some about your company (does it describe you correctly?). It compares the answers with facts from your own website that you confirm, labels each finding as accurate, inaccurate, unverifiable, a visibility gap, a coverage gap or a potential brand confusion (when the answer describes a different product with your name), and recommends a specific correction, or tells you when none is needed.",
     },
     {
       q: "Which AI assistants does it check?",
@@ -92,3 +92,6 @@ export const JOURNEY_STRIP = [
 
 /** "What MarCo won't do": the trust strip. */
 export const WONT_DO = ["Never publishes for you", "Never calls a missing mention an error", "Every drafted claim tied to a source"];
+
+/** Where people can reach the team (About page, privacy page). */
+export const CONTACT_EMAIL = "contact@marco.com";

@@ -25,6 +25,7 @@ MarCo is an AI brand visibility agent for founder-led B2B SaaS companies (about 
 - [Sample report](${base}/sample)
 - [Pricing](${base}/pricing)
 - [AI visibility checklist for B2B SaaS](${base}/ai-visibility-checklist): nine plain steps so AI assistants describe a company correctly
+- [About](${base}/about)
 - [Privacy](${base}/privacy)
 - [Terms](${base}/terms)
 

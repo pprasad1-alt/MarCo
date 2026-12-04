@@ -8,7 +8,7 @@
  * since (a version number), so concurrent saves never overwrite each other.
  */
 import type { AdminData, StoreBackend, StoreData, StoreKey } from "@/lib/store";
-import type { AccountUsage, Allowance, FindingFeedback, MarcoEvent, ShareLink, UsageRecord } from "@/lib/types";
+import type { AccountUsage, Allowance, Draft, FindingFeedback, MarcoEvent, ShareLink, UsageRecord } from "@/lib/types";
 
 export class StoreError extends Error {}
 
@@ -264,11 +264,14 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
 
     async adminData(since): Promise<AdminData> {
       const s = encodeURIComponent(since);
-      const [audits, drafts, feedback] = await Promise.all([
+      const [audits, drafts, approved, feedback] = await Promise.all([
         call(`audits?created_at=gte.${s}&select=id,brand_id,type,mode,created_at,usage:data->usage&limit=100000`) as Promise<
           { id: string; brand_id: string; type: AdminData["audits"][number]["type"]; mode: string | null; created_at: string; usage: UsageRecord[] | null }[]
         >,
         call(`drafts?data->>publishedAt=gte.${s}&select=brand_id,published_at:data->>publishedAt&limit=100000`) as Promise<{ brand_id: string; published_at: string }[]>,
+        call(`drafts?data->>approvedAt=gte.${s}&select=brand_id,action_id,approved_at:data->>approvedAt,claim_checks:data->claimChecks&limit=100000`) as Promise<
+          { brand_id: string; action_id: string; approved_at: string; claim_checks: Draft["claimChecks"] | null }[]
+        >,
         call(`finding_feedback?created_at=gte.${s}&select=verdict,reason,created_at&limit=100000`) as Promise<
           { verdict: "yes" | "no"; reason: FindingFeedback["reason"]; created_at: string }[]
         >,
@@ -276,6 +279,7 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
       return {
         audits: audits.map((a) => ({ id: a.id, brandId: a.brand_id, type: a.type, mode: a.mode, createdAt: new Date(a.created_at).toISOString(), usage: a.usage ?? [] })),
         publishedDrafts: drafts.map((d) => ({ brandId: d.brand_id, publishedAt: d.published_at })),
+        approvedDrafts: approved.map((d) => ({ brandId: d.brand_id, actionId: d.action_id, approvedAt: d.approved_at, claimChecks: d.claim_checks ?? [] })),
         feedback: feedback.map((f) => ({ verdict: f.verdict, reason: f.reason, createdAt: new Date(f.created_at).toISOString() })),
       };
     },

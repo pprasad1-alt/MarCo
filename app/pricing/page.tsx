@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { accountsOn } from "@/lib/accounts";
 import { PageBand } from "@/components/marco/page-band";
 import { PricingPlans } from "@/components/marco/pricing-plans";
-import { parsePrice, PRICE_COOKIE } from "@/lib/pricing";
+import { parsePrice, pinnedPrice, PRICE_COOKIE } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing · MarCo",
@@ -48,7 +48,7 @@ function FreePlan({ accounts }: { accounts: boolean }) {
 
 export default async function PricingPage() {
   await connection();
-  const initial = parsePrice((await cookies()).get(PRICE_COOKIE)?.value);
+  const initial = pinnedPrice() ?? parsePrice((await cookies()).get(PRICE_COOKIE)?.value);
   return (
     <div className="space-y-8">
       <PageBand icon={Tag} eyebrow="Plans" title="Pricing">

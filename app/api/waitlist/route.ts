@@ -15,7 +15,7 @@ const Body = z.object({
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Enter a valid email address." }, { status: 400 });
-  const { price } = assignPrice(readCookie(request, PRICE_COOKIE));
+  const { price, pinned } = assignPrice(readCookie(request, PRICE_COOKIE));
   const priceSeen = priceFor(parsed.data.plan, price);
   const user = await userFromRequest(request);
   const joined = await storeBackend().joinWaitlist({
@@ -25,6 +25,6 @@ export async function POST(request: Request) {
     userId: user?.id ?? null,
     createdAt: new Date().toISOString(),
   });
-  if (joined) await track("waitlist_joined", { userId: user?.id ?? null, props: { plan: parsed.data.plan, price: priceSeen, starterPrice: price } });
+  if (joined) await track("waitlist_joined", { userId: user?.id ?? null, props: { plan: parsed.data.plan, price: priceSeen, starterPrice: price, ...(pinned ? { pinned } : {}) } });
   return NextResponse.json({ ok: true, alreadyJoined: !joined });
 }

@@ -46,9 +46,14 @@ export function SiteFooter() {
             </li>
           </ul>
         </nav>
-        <nav aria-label="Legal" className="space-y-3">
-          <h2 className="font-semibold text-slate-900">Legal</h2>
+        <nav aria-label="Company" className="space-y-3">
+          <h2 className="font-semibold text-slate-900">Company</h2>
           <ul className="space-y-2">
+            <li>
+              <Link href="/about" className={LINK}>
+                About
+              </Link>
+            </li>
             <li>
               <Link href="/privacy" className={LINK}>
                 Privacy

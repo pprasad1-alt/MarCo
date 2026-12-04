@@ -50,14 +50,27 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         </Link>
       </PageBand>
 
-      <Section title="North star" note="Corrections marked published per active company (a company with a live audit in the last 30 days).">
-        <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
-          <span className="font-mono text-3xl font-semibold">{star.perCompany === null ? "–" : star.perCompany.toFixed(2)}</span>
-          <span className="block text-sm text-slate-600">
-            {star.published} {star.published === 1 ? "correction" : "corrections"} published across {star.activeCompanies} active{" "}
-            {star.activeCompanies === 1 ? "company" : "companies"}
-          </span>
-        </p>
+      <Section
+        title="North star"
+        note="Corrections approved with confirmed evidence (every sentence linked to a confirmed fact or a source), per active company (a company with a live audit in the last 30 days)."
+      >
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p>
+            <span className="block text-sm font-medium text-slate-700">Corrections approved with confirmed evidence</span>
+            <span className="font-mono text-3xl font-semibold">{star.approvedPerCompany === null ? "–" : star.approvedPerCompany.toFixed(2)}</span>
+            <span className="block text-sm text-slate-600">
+              per active company · {star.approved} {star.approved === 1 ? "correction" : "corrections"} across {star.activeCompanies} active{" "}
+              {star.activeCompanies === 1 ? "company" : "companies"}
+            </span>
+          </p>
+          <p className="border-t border-slate-200 pt-4">
+            <span className="block text-sm font-medium text-slate-700">Outcome: published per active company</span>
+            <span className="font-mono text-xl font-semibold">{star.perCompany === null ? "–" : star.perCompany.toFixed(2)}</span>
+            <span className="block text-sm text-slate-600">
+              {star.published} {star.published === 1 ? "correction" : "corrections"} marked published by the company
+            </span>
+          </p>
+        </div>
       </Section>
 
       <Section

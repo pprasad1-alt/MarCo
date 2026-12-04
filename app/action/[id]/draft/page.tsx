@@ -7,6 +7,7 @@ import { JourneySteps } from "@/components/marco/journey-steps";
 import { PageBand } from "@/components/marco/page-band";
 import { PenLine } from "lucide-react";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
+import { BackupLabel } from "@/components/marco/backup-label";
 import { track } from "@/lib/events";
 import { getActionBundle } from "@/lib/store";
 import { NoAccess } from "@/components/marco/no-access";
@@ -56,6 +57,7 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
         )}
         <p className="text-slate-700">Fixes: {issue.observedIssue}</p>
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={bundle.brand!.name} />
+        {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
       </PageBand>
       <DraftEditor
         actionId={action.id}

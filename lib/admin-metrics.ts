@@ -42,8 +42,9 @@ export function funnel(events: MarcoEvent[], since: string, includeSample = fals
 export function priceTest(events: MarcoEvent[], since: string) {
   const inWindow = events.filter((e) => e.createdAt >= since);
   return [49, 79].map((price) => {
-    const views = inWindow.filter((e) => e.name === "pricing_viewed" && e.props.price === price).length;
-    const joins = inWindow.filter((e) => e.name === "waitlist_joined" && e.props.starterPrice === price).length;
+    // Views and joins while MARCO_PRICE pinned the price (demos) aren't part of the test.
+    const views = inWindow.filter((e) => e.name === "pricing_viewed" && e.props.price === price && !e.props.pinned).length;
+    const joins = inWindow.filter((e) => e.name === "waitlist_joined" && e.props.starterPrice === price && !e.props.pinned).length;
     return { price, views, joins, rate: views ? joins / views : null };
   });
 }
@@ -73,10 +74,23 @@ export function feedbackStats(data: AdminData) {
 }
 
 /** North star: corrections marked published per active company (a company with a live audit in the window). */
+/** A draft approved with confirmed evidence: every sentence checked and linked to a confirmed fact or a source. */
+export function hasConfirmedEvidence(checks: AdminData["approvedDrafts"][number]["claimChecks"]): boolean {
+  return checks.length > 0 && checks.every((c) => c.supported && (c.factId || c.sourceUrl));
+}
+
+/**
+ * North star: corrections approved with confirmed evidence (counted once per correction), per active
+ * company (a company with a live audit in the window). Outcome below it: corrections marked published.
+ */
 export function northStar(data: AdminData) {
   const active = new Set(data.audits.filter((a) => a.mode !== "MOCK").map((a) => a.brandId));
+  const approved = new Set(
+    data.approvedDrafts.filter((d) => active.has(d.brandId) && hasConfirmedEvidence(d.claimChecks)).map((d) => d.actionId),
+  ).size;
   const published = data.publishedDrafts.filter((d) => active.has(d.brandId)).length;
-  return { published, activeCompanies: active.size, perCompany: active.size ? published / active.size : null };
+  const per = (n: number) => (active.size ? n / active.size : null);
+  return { approved, approvedPerCompany: per(approved), published, perCompany: per(published), activeCompanies: active.size };
 }
 
 export type EvalRun = { file: string; ranAt: string; model: string; libraryVersion: number; analysisPromptVersion: string; falseInaccurate: number; omissionsAsErrors: number; examples: number };
