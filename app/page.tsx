@@ -47,7 +47,7 @@ const STEPS = [
   {
     icon: ShieldCheck,
     title: "You see what to improve",
-    body: "Each finding shows the AI's exact words, its sources and why it matters.",
+    body: "Each finding shows the AI's exact words, its sources and why it matters. MarCo also checks whether AI tools can read your site, and whether your own pages answer your buyers' questions.",
   },
 ];
 

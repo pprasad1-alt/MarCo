@@ -6,6 +6,17 @@ brand voice for drafts (2026-12-04) and website coverage (2026-12-04: does your 
 audit's questions; one batched Gemini call per group of pages, cached on the audit), and (2026-12-05) a brand-name clarity check on deep audits, correction formats (FAQ answer,
 listing correction request), effort by rule and "Delete my data".
 
+## Rollback
+
+The point before the strategy-doc features (crawl checks, brand voice, website coverage, clarity check, correction
+formats, effort, "Delete my data") is commit `6569547`, tagged `pre-features-demo` on GitHub.
+
+- **Live site:** in Vercel, open the project's Deployments, find the production deployment from just before
+  pull request #24 was merged, and choose "Instant Rollback". No code changes are needed, and you can undo it the same way.
+- **Code:** the `pre-features-demo` tag marks that commit; a developer can restore or compare against it.
+- Data saved after the features (e.g. brand voice, coverage results) stays in the database; the older version doesn't
+  show it. An audit that is still running when you roll back may need to be started again.
+
 Plan only, except where marked built. Each section has a short technical plan, a cost estimate,
 risks, and the decisions you need to make first. Prices were checked on 30 November 2026 and
 should be re-checked before building; "about" means a rough estimate, not a quote.

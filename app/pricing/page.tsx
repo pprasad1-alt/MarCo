@@ -18,8 +18,11 @@ export const metadata: Metadata = {
 function FreePlan({ accounts }: { accounts: boolean }) {
   const features = [
     "Free snapshot: 5 buyer questions",
+    "“Can AI tools read your site?” check",
+    "Website coverage check",
     accounts ? "With a free account: 1 deep audit per company" : "1 deep audit per company (5 questions, 3 runs)",
     "1 correction with a sourced draft",
+    "Draft in your brand voice",
     "1 re-audit with the same questions",
   ];
   return (

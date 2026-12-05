@@ -54,11 +54,14 @@ export function BrandVoiceForm({ brandId, initial }: { brandId: string; initial:
   }
 
   return (
-    <details className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" open={Boolean(initial)}>
+    <details className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2 font-semibold text-slate-900">
           <MessageSquareQuote className="size-5 text-indigo-600" aria-hidden="true" />
-          Brand voice <span className="font-normal text-slate-500">(optional)</span>
+          <span>
+            <span className="font-normal text-slate-600">Optional:</span> add your brand voice so drafts sound like you
+            {initial && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">Saved</span>}
+          </span>
         </span>
         <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
