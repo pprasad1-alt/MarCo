@@ -11,6 +11,7 @@ import { currentViewer } from "@/lib/access";
 import { accountsOn } from "@/lib/accounts";
 import { isOwnerCookie, OWNER_COOKIE } from "@/lib/owner";
 import { listBackups } from "@/lib/store";
+import { DeleteDataButton } from "@/components/marco/delete-data-button";
 import { FOCUS_AREA_LABELS, type FocusArea } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Demo backups · MarCo", robots: { index: false, follow: false } };
@@ -52,6 +53,9 @@ export default async function BackupsPage() {
               <p className="text-sm text-slate-500">
                 Saved result from <LocalDate iso={b.createdAt} withTime /> · {b.url}
               </p>
+              <div className="mt-2">
+                <DeleteDataButton brandId={b.brandId} brandName={b.brandName} label="Delete this backup" redirectTo={null} backup />
+              </div>
             </li>
           ))}
         </ul>

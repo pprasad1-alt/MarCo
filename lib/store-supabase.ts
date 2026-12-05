@@ -197,6 +197,12 @@ export function createSupabaseBackend(baseUrl: string, secretKey: string, fetchI
       return { deepAudits: r?.deep_audits ?? 0, drafts: r?.drafts ?? 0, reaudits: r?.reaudits ?? 0 };
     },
 
+    async deleteBrand(brandId) {
+      // Everything else (facts, audits, drafts, share links, feedback, cached pages) cascades from brands.
+      const rows = (await call(`brands?id=eq.${encodeURIComponent(brandId)}`, { method: "DELETE", headers: { Prefer: "return=representation" } }, "deleting your data")) as unknown[];
+      return rows.length > 0;
+    },
+
     async deleteUserData(userId) {
       return ((await rpc("marco_delete_user_data", { p_user: userId }, "deleting your data")) as number) ?? 0;
     },

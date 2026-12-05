@@ -6,6 +6,7 @@
  * the AI typed), so the HTML export escapes everything and only links to
  * http(s) sources.
  */
+import { FORMAT_LABELS } from "@/lib/draft-formats";
 import type { Draft, Fact } from "@/lib/types";
 
 export type ExportContext = { brandName: string; destination: string; facts: Fact[]; approvedAt?: string | null };
@@ -22,6 +23,7 @@ export function draftToMarkdown(d: Draft, ctx: ExportContext): string {
     `# Correction draft for ${md(ctx.brandName)}`,
     "",
     `Destination: ${md(ctx.destination)}`,
+    `Format: ${FORMAT_LABELS[d.format ?? "page_section"]}`,
     `Revision ${d.revisionNumber}`,
     "",
     ...d.text.split(/\n+/).map(md).flatMap((p) => [p, ""]),
@@ -84,7 +86,7 @@ ${paragraphs}
   </section>
   <hr>
   <aside>
-    <p>Destination: ${escapeHtml(ctx.destination)} · Revision ${d.revisionNumber}</p>
+    <p>Destination: ${escapeHtml(ctx.destination)} · ${FORMAT_LABELS[d.format ?? "page_section"]} · Revision ${d.revisionNumber}</p>
     <p>Where each sentence comes from:</p>
     <ul>
 ${sources}

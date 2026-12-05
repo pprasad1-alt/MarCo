@@ -10,12 +10,13 @@ export const STEP_LABELS: Record<VisibleStep, string> = {
   asking: "Asking AI buyer questions",
   classifying: "Reading the answers",
   diagnosing: "Working out what to fix",
+  clarity: "Checking whether AI knows your brand name",
 };
 
 /** The steps each audit type goes through, in order. */
 export const STEPS_FOR: Record<AuditType, VisibleStep[]> = {
   snapshot: ["reading", "crawl", "facts", "asking", "classifying"],
-  deep: ["asking", "classifying", "diagnosing"],
+  deep: ["asking", "classifying", "diagnosing", "clarity"],
   re_audit: ["asking", "classifying", "diagnosing"],
 };
 

@@ -111,7 +111,7 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
   const [copied, setCopied] = useState(false);
 
   const confirmed = useMemo(() => facts.filter((f) => f.confirmed && !f.rejected), [facts]);
-  const checks = useMemo(() => checkDraftClaims(text, facts, links), [text, facts, links]);
+  const checks = useMemo(() => checkDraftClaims(text, facts, links, draft.format), [text, facts, links, draft.format]);
   const unsupported = checks.filter((c) => !c.supported).length;
   const dirty = text.trim() !== draft.text || JSON.stringify(links) !== JSON.stringify(linksFrom(draft));
   const factById = new Map(facts.map((f) => [f.id, f]));

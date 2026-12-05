@@ -99,6 +99,8 @@ export interface StoreBackend {
   getUsage(userId: string): Promise<AccountUsage>;
   /** Deletes every brand (and everything in it), share link and usage record an account owns. */
   deleteUserData(userId: string): Promise<number>;
+  /** Deletes one company and everything in it (audits, facts, drafts, brand voice, share links, feedback). */
+  deleteBrand(brandId: string): Promise<boolean>;
   /** Saves (or replaces) one account's feedback on one finding. */
   saveFeedback(feedback: FindingFeedback): Promise<void>;
   listFeedback(auditId: string, ownerId: string): Promise<FindingFeedback[]>;
@@ -119,6 +121,30 @@ export type AdminData = {
   approvedDrafts: { brandId: string; actionId: string; approvedAt: string; claimChecks: Draft["claimChecks"] }[];
   feedback: Pick<FindingFeedback, "verdict" | "reason" | "createdAt">[];
 };
+
+
+/** Removes these companies and everything in them (audits, facts, findings, drafts, share links, feedback). */
+function removeBrands(doc: FileDoc, owned: Set<string>) {
+      const audits = new Set(doc.audits.filter((a) => owned.has(a.brandId)).map((a) => a.id));
+      const runs = new Set(doc.auditRuns.filter((r) => audits.has(r.auditId)).map((r) => r.id));
+      const issues = new Set(doc.issues.filter((i) => audits.has(i.auditId)).map((i) => i.id));
+      const actions = new Set(doc.actions.filter((a) => issues.has(a.issueId)).map((a) => a.id));
+      const urls = new Set(doc.brands.filter((b) => owned.has(b.id)).map((b) => b.url));
+      const stillUsed = new Set(doc.brands.filter((b) => !owned.has(b.id)).map((b) => b.url));
+      doc.brands = doc.brands.filter((b) => !owned.has(b.id));
+      doc.facts = doc.facts.filter((f) => !owned.has(f.brandId));
+      doc.audits = doc.audits.filter((a) => !audits.has(a.id));
+      doc.auditRuns = doc.auditRuns.filter((r) => !runs.has(r.id));
+      doc.claims = doc.claims.filter((c) => !runs.has(c.auditRunId));
+      doc.gaps = doc.gaps.filter((g) => !runs.has(g.auditRunId));
+      doc.issues = doc.issues.filter((i) => !issues.has(i.id));
+      doc.actions = doc.actions.filter((a) => !actions.has(a.id));
+      doc.drafts = doc.drafts.filter((x) => !actions.has(x.actionId));
+      doc.progress = doc.progress.filter((p) => !audits.has(p.auditId));
+      for (const u of urls) if (!stillUsed.has(u)) delete doc.extractionCache[u];
+      doc.shareLinks = (doc.shareLinks ?? []).filter((l) => !owned.has(l.brandId));
+      doc.feedback = (doc.feedback ?? []).filter((f) => !owned.has(f.brandId));
+}
 
 // ---------------------------------------------------------------------------
 // Local file backend
@@ -244,29 +270,21 @@ const fileBackend: StoreBackend = {
     return this.update({ brandId: "" }, (d) => {
       const doc = d as FileDoc;
       const owned = new Set(doc.brands.filter((b) => b.ownerId === userId).map((b) => b.id));
-      const audits = new Set(doc.audits.filter((a) => owned.has(a.brandId)).map((a) => a.id));
-      const runs = new Set(doc.auditRuns.filter((r) => audits.has(r.auditId)).map((r) => r.id));
-      const issues = new Set(doc.issues.filter((i) => audits.has(i.auditId)).map((i) => i.id));
-      const actions = new Set(doc.actions.filter((a) => issues.has(a.issueId)).map((a) => a.id));
-      const urls = new Set(doc.brands.filter((b) => owned.has(b.id)).map((b) => b.url));
-      const stillUsed = new Set(doc.brands.filter((b) => !owned.has(b.id)).map((b) => b.url));
-      doc.brands = doc.brands.filter((b) => !owned.has(b.id));
-      doc.facts = doc.facts.filter((f) => !owned.has(f.brandId));
-      doc.audits = doc.audits.filter((a) => !audits.has(a.id));
-      doc.auditRuns = doc.auditRuns.filter((r) => !runs.has(r.id));
-      doc.claims = doc.claims.filter((c) => !runs.has(c.auditRunId));
-      doc.gaps = doc.gaps.filter((g) => !runs.has(g.auditRunId));
-      doc.issues = doc.issues.filter((i) => !issues.has(i.id));
-      doc.actions = doc.actions.filter((a) => !actions.has(a.id));
-      doc.drafts = doc.drafts.filter((x) => !actions.has(x.actionId));
-      doc.progress = doc.progress.filter((p) => !audits.has(p.auditId));
-      for (const u of urls) if (!stillUsed.has(u)) delete doc.extractionCache[u];
+      removeBrands(doc, owned);
       doc.shareLinks = (doc.shareLinks ?? []).filter((l) => l.ownerId !== userId && !owned.has(l.brandId));
       if (doc.usage) delete doc.usage[userId];
       doc.feedback = (doc.feedback ?? []).filter((f) => f.ownerId !== userId);
       doc.waitlist = (doc.waitlist ?? []).filter((w) => w.userId !== userId);
       doc.events = (doc.events ?? []).filter((e) => e.userId !== userId);
       return owned.size;
+    });
+  },
+  async deleteBrand(brandId) {
+    return this.update({ brandId: "" }, (d) => {
+      const doc = d as FileDoc;
+      if (!doc.brands.some((b) => b.id === brandId)) return false;
+      removeBrands(doc, new Set([brandId]));
+      return true;
     });
   },
   async saveFeedback(feedback) {
@@ -402,13 +420,14 @@ export async function getActionBundle(actionId: string) {
 /** Saved demo backups, newest first: audit, brand and when it ran. */
 export async function listBackups() {
   const backend = storeBackend();
-  const out: { auditId: string; type: string; brandName: string; url: string; createdAt: string; savedAt: string; focusArea: string | null; correctionIds: string[] }[] = [];
+  const out: { auditId: string; brandId: string; type: string; brandName: string; url: string; createdAt: string; savedAt: string; focusArea: string | null; correctionIds: string[] }[] = [];
   for (const brandId of await backend.backupBrandIds()) {
     const data = await backend.read({ brandId });
     for (const a of data.audits.filter((x) => x.savedAsBackupAt && x.brandId === brandId)) {
       const brand = data.brands.find((b) => b.id === a.brandId);
       out.push({
         auditId: a.id,
+        brandId,
         type: a.type,
         brandName: brand?.name ?? "",
         url: brand?.url ?? "",

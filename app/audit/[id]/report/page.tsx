@@ -1,4 +1,5 @@
 import { SectionHeading } from "@/components/marco/section-heading";
+import { ClaritySection, homepageHasOrganization } from "@/components/marco/clarity-section";
 import { BarChart3, History, ListOrdered } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { FindingFeedback } from "@/components/marco/finding-feedback";
 import { InfoTip } from "@/components/marco/info-tip";
 import { browserSavedTip } from "@/components/marco/browser-saved-note";
 import { PrintButton } from "@/components/marco/print-button";
+import { DeleteDataButton } from "@/components/marco/delete-data-button";
 import { PrintHeader } from "@/components/marco/print-header";
 import { SummaryBox } from "@/components/marco/summary-box";
 import { buildSummary } from "@/lib/summary";
@@ -40,7 +42,7 @@ import { FOCUS_AREA_LABELS, type Action, type Issue, type RawCitation } from "@/
 import { NoAccess } from "@/components/marco/no-access";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
-import { EVIDENCE_RULE } from "@/lib/priority";
+import { EFFORT_LABELS, EFFORT_RULE, EVIDENCE_RULE, effortFor } from "@/lib/priority";
 
 export const metadata: Metadata = { title: "Deep audit report · MarCo", robots: { index: false, follow: false } };
 
@@ -118,6 +120,12 @@ function IssueCard({
           impact <span className="font-mono text-slate-800">{issue.impact}/3</span>, evidence:{" "}
           <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span>{" "}
           <EvidenceRuleTip rule={EVIDENCE_RULE} />
+          {effortFor(action) && (
+            <>
+              , effort: <span className="text-slate-800">{EFFORT_LABELS[effortFor(action)!].toLowerCase()}</span>{" "}
+              <InfoTip label="How effort is decided">{EFFORT_RULE}</InfoTip>
+            </>
+          )}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -222,6 +230,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         </p>
         <div className="flex items-center gap-2 print:hidden">
           <PrintButton />
+          {!readOnly && brand.visibility !== "public" && <DeleteDataButton brandId={brand.id} brandName={brand.name} />}
           {browserSavedTip() && <InfoTip label="Where this report is kept">{browserSavedTip()}</InfoTip>}
         </div>
       </header>
@@ -336,6 +345,14 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
           </details>
         )}
       </section>
+
+      {!isReaudit && (
+        <ClaritySection
+          report={audit.clarity}
+          brand={brand}
+          hasOrganizationData={homepageHasOrganization(data.audits.find((a) => a.id === snapshotId)?.crawl)}
+        />
+      )}
 
       {!readOnly && (
       <section

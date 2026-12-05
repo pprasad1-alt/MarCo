@@ -11,6 +11,7 @@
  *
  * Pure functions: used by the editor (live feedback) and the server (final check).
  */
+import { claimLines, type DraftFormat } from "@/lib/draft-formats";
 import type { ClaimCheck, Fact } from "@/lib/types";
 
 /** A manual link the customer added for one sentence. */
@@ -78,9 +79,10 @@ function isHttpUrl(u: string | null | undefined): u is string {
 }
 
 /** Checks every sentence of a draft against confirmed facts and manual links. */
-export function checkDraftClaims(text: string, facts: Fact[], links: ClaimLink[] = []): ClaimCheck[] {
+export function checkDraftClaims(text: string, facts: Fact[], links: ClaimLink[] = [], format?: DraftFormat): ClaimCheck[] {
   const confirmed = facts.filter((f) => f.confirmed && !f.rejected);
-  return splitSentences(text).map((claimText): ClaimCheck => {
+  // FAQ questions, greetings, the quoted wrong text and sign-offs aren't claims (lib/draft-formats.ts).
+  return splitSentences(claimLines(text, format)).map((claimText): ClaimCheck => {
     const link = links.find((l) => l.claimText === claimText);
     const fromFact = (fact: Fact): ClaimCheck => {
       if (fact.sourceUrl) return { claimText, factId: fact.id, sourceUrl: fact.sourceUrl, supported: true };

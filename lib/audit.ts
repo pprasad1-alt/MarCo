@@ -30,6 +30,7 @@ import { getMode, modeInfoFor, type ModeInfo } from "@/lib/mode";
 import { liveAnalysisBatch, liveAnswer, type LiveAnswer } from "@/lib/live";
 import { crawlSite } from "@/lib/crawl-fetch";
 import { mockCrawlReport } from "@/lib/crawl";
+import { clarityQuestions, clarityRisk, mockClarityAnswer, readClarityAnswer } from "@/lib/clarity";
 import { MOCK_DEEP_AREAS, MOCK_ERROR_HOST, MOCK_FIXTURE, mockAnswerFor, mockDelay } from "@/lib/mock";
 import {
   buildQuestions,
@@ -596,8 +597,35 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
           data.issues = data.issues.filter((i) => !oldIssues.has(i.id)).concat(result.issues);
           data.actions = data.actions.filter((a) => !oldActions.has(a.id)).concat(result.actions);
           data.drafts = data.drafts.filter((d) => !oldActions.has(d.actionId)).concat(result.drafts);
-          p.step = "done";
-          p.status = "done";
+          // Deep audits also run the brand-name clarity check (2 extra questions); re-audits don't.
+          if (audit.type === "deep") {
+            p.step = "clarity";
+          } else {
+            p.step = "done";
+            p.status = "done";
+          }
+        };
+      }
+      case "clarity": {
+        // Brand-name clarity check: one question per step, each answer saved as it arrives.
+        const asked = new Set((audit.clarity?.answers ?? []).map((a) => a.kind));
+        const next = clarityQuestions(brand).find((q) => !asked.has(q.kind));
+        const reply = !next
+          ? null
+          : mode.mode === "MOCK"
+            ? (await mockDelay(), mockClarityAnswer(next.kind, brand))
+            : await liveAnswer(next.question, mode).then((r) => ({ answer: r.answer, citations: r.citations, modelId: r.modelId }));
+        return (data, p) => {
+          const a = data.audits.find((x) => x.id === auditId)!;
+          const answers = [...(a.clarity?.answers ?? [])];
+          if (next && reply && !answers.some((x) => x.kind === next.kind)) {
+            answers.push(readClarityAnswer({ kind: next.kind, question: next.question, ...reply }, brand));
+          }
+          a.clarity = { checkedAt: now(), mode: mode.mode, answers, risk: clarityRisk(answers) };
+          if (answers.length >= 2) {
+            p.step = "done";
+            p.status = "done";
+          }
         };
       }
       default:
@@ -633,7 +661,13 @@ async function runStep(auditId: string, requestedMode: ModeInfo): Promise<Snapsh
       const at = now();
       a.usage = [
         ...(a.usage ?? []),
-        ...outcome.usage.map((u) => ({ ...u, step, at, ...(u.purpose === "answer" && answerRunId ? { runId: answerRunId } : {}) })),
+        ...outcome.usage.map((u) => ({
+          ...u,
+          step,
+          at,
+          ...(step === "clarity" && u.purpose === "answer" ? { purpose: "clarity" as const } : {}),
+          ...(u.purpose === "answer" && answerRunId ? { runId: answerRunId } : {}),
+        })),
       ];
     }
     if (apply) {
