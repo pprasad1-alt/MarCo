@@ -3,6 +3,7 @@
 import { SectionHeading } from "@/components/marco/section-heading";
 import { MessageCircleQuestion } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, RotateCcw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ type Option = {
   questions: AuditQuestion[];
 };
 
-export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: string; options: Option[]; brandName: string }) {
+export function FocusPicker({ snapshotId, options, brandName, coverageHref }: { snapshotId: string; options: Option[]; brandName: string; coverageHref?: string }) {
   const router = useRouter();
   const firstAvailable =
     options.find((o) => o.recommended)?.area ??
@@ -189,10 +190,17 @@ export function FocusPicker({ snapshotId, options, brandName }: { snapshotId: st
 
       <div className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-500">5 buyer questions, each asked 3 times. Usually a few minutes.</p>
-        <Button size="lg" onClick={start} disabled={starting || !selected || problems.some(Boolean)}>
-          {starting && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Run deep audit (5 questions, 3 runs each)
-        </Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+          {coverageHref && (
+            <Button asChild size="lg" variant="outline">
+              <Link href={coverageHref}>Check your website coverage</Link>
+            </Button>
+          )}
+          <Button size="lg" onClick={start} disabled={starting || !selected || problems.some(Boolean)}>
+            {starting && <Loader2 className="animate-spin" aria-hidden="true" />}
+            Run deep audit (5 questions, 3 runs each)
+          </Button>
+        </div>
       </div>
     </div>
   );

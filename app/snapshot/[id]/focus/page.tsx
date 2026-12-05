@@ -70,7 +70,7 @@ export default async function FocusPage(props: PageProps<"/snapshot/[id]/focus">
           </Link>
         </p>
       </PageBand>
-      <FocusPicker snapshotId={id} options={options} brandName={bundle.brand.name} />
+      <FocusPicker snapshotId={id} options={options} brandName={bundle.brand.name} coverageHref={`/audit/${id}/coverage`} />
     </div>
   );
 }
