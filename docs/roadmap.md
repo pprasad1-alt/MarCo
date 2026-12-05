@@ -3,7 +3,8 @@
 **Status (2026-12-04):** item 4 (crawlability checks) is built and live. The rest is still a plan.
 Items added later from the strategy doc are listed under "Later" at the end. Also built from the strategy doc:
 brand voice for drafts (2026-12-04) and website coverage (2026-12-04: does your own site answer the
-audit's questions; one batched Gemini call per group of pages, cached on the audit).
+audit's questions; one batched Gemini call per group of pages, cached on the audit), and (2026-12-05) a brand-name clarity check on deep audits, correction formats (FAQ answer,
+listing correction request), effort by rule and "Delete my data".
 
 Plan only, except where marked built. Each section has a short technical plan, a cost estimate,
 risks, and the decisions you need to make first. Prices were checked on 30 November 2026 and

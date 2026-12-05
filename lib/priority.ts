@@ -72,3 +72,31 @@ const STRENGTH_WEIGHT: Record<EvidenceStrength, number> = { high: 3, medium: 2, 
 export function priorityScore(i: Pick<Issue, "relevance" | "impact" | "evidenceStrength">): number {
   return i.relevance * i.impact * STRENGTH_WEIGHT[i.evidenceStrength];
 }
+
+// ---------------------------------------------------------------------------
+// Effort, by rule (shown next to buyer relevance and business impact)
+// ---------------------------------------------------------------------------
+
+export type Effort = "low" | "medium" | "high";
+
+export const EFFORT_LABELS: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" };
+
+export const EFFORT_RULE =
+  "Effort is set by a fixed rule from where the fix goes: editing a page you already have is low, creating a new page is medium, and asking a third-party site to change its page is high (it depends on someone else).";
+
+/**
+ * Effort from the action's destination and recommendation:
+ *  - high: the fix needs a third-party site (a listing owner, a roundup, review sites)
+ *  - medium: a new page ("Create a … page")
+ *  - low: an edit to an existing page, or checking something internally
+ * Null when nothing needs doing ("No correction recommended").
+ */
+export function effortFor(action: { outcome: string; destination: string; recommendedAction: string }): Effort | null {
+  if (action.outcome === "no_correction") return null;
+  const text = `${action.destination} ${action.recommendedAction}`;
+  if (/third-party|listing owner|roundups?|review sites|ask .{1,80} to correct/i.test(action.destination) || /^Find where the wrong information comes from/i.test(action.recommendedAction)) {
+    return "high";
+  }
+  if (/^Create\b/i.test(action.recommendedAction) || /^An? “/.test(action.destination) || /\bnew page\b/i.test(text)) return "medium";
+  return "low";
+}

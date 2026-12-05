@@ -61,6 +61,7 @@ async function run(kind) {
   await go("/sample/template", /How AI describes/, "sample report");
   await go("/sample/tally", /How AI describes/, "Tally sample report");
   await go("/signin", /Sign in/, "sign in");
+  await go("/deleted", "Your data was deleted", "data deleted");
 
   // A snapshot, then the signed-in flow.
   await page.goto(BASE + "/");
@@ -98,6 +99,20 @@ async function run(kind) {
   await page.getByRole("link", { name: /Generate draft|Open draft/ }).first().click();
   await h1(/^Draft for /);
   await check(page, `${kind} correction draft`);
+  // The correction's action card (format picker + effort), then the FAQ answer format.
+  await page.getByRole("link", { name: /Back to the action card/ }).click();
+  await page.getByRole("group", { name: "Correction format" }).waitFor();
+  await check(page, `${kind} correction action card`);
+  await page.getByRole("button", { name: /FAQ answer/ }).click();
+  await h1(/^Draft FAQ answer/);
+  await check(page, `${kind} FAQ answer draft`);
+  // "Delete my data" confirm dialog on the deep report (opened and closed, nothing deleted).
+  await page.goto(new URL(reportUrl, page.url()).toString());
+  await h1(/What to fix/);
+  await page.getByRole("button", { name: "Delete my data" }).click();
+  await page.getByRole("dialog").waitFor();
+  await check(page, `${kind} delete my data dialog`);
+  await page.getByRole("button", { name: "Keep my data" }).click();
   // Website coverage for the deep audit (mock reading of the fixture pages).
   await page.goto(new URL(reportUrl.replace(/\/report$/, "/coverage"), page.url()).toString());
   await page.getByRole("heading", { name: "Results by question" }).waitFor({ timeout: 90000 });

@@ -91,9 +91,14 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-slate-900">Deleting your data</h2>
+        <p>
+          On any of your reports, choose “Delete my data”. After you confirm, MarCo permanently deletes that company&apos;s
+          audits, facts, findings, drafts, brand voice and share links{accounts ? "" : " for this browser"}. Share links you sent
+          stop working. Free audits you&apos;ve already used stay used. Saved demo reports can only be deleted by the site admin.
+        </p>
         {accounts ? (
           <p>
-            Go to{" "}
+            To delete everything at once, go to{" "}
             <Link href="/account" className="text-indigo-600 hover:underline">
               your account
             </Link>{" "}
@@ -103,9 +108,9 @@ export default function PrivacyPage() {
           </p>
         ) : (
           <p>
-            Your audits are linked to your browser by a private cookie, and only that browser can open them. There is
-            no delete button yet: clearing your browser&apos;s cookies removes your access, but not the saved audits. To
-            have them deleted, email{" "}
+            Your audits are linked to your browser by a private cookie, and only that browser can open them. Clearing your
+            browser&apos;s cookies removes your access but not the saved audits, so use “Delete my data” first. If you&apos;ve
+            already lost access, email{" "}
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-indigo-600 underline underline-offset-2">
               {CONTACT_EMAIL}
             </a>{" "}

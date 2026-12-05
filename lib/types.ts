@@ -251,8 +251,37 @@ export const Audit = z.object({
   coverage: z.lazy(() => CoverageReport).optional(),
   /** "Can AI tools read your site?": plain checks of the company's own website (snapshots). */
   crawl: z.lazy(() => CrawlReport).optional(),
+  /** Brand-name clarity check (deep audits): "What is {brand}?" and "What is {brand}, the {category}?" (lib/clarity.ts). */
+  clarity: z.lazy(() => ClarityReport).optional(),
 });
 export type Audit = z.infer<typeof Audit>;
+
+/** One answer to a brand-name clarity question, read by fixed rules (no extra AI call). */
+export const ClarityAnswer = z.object({
+  kind: z.enum(["plain", "category"]),
+  question: z.string(),
+  answer: z.string(),
+  citations: z.array(z.object({ url: z.string(), title: z.string().optional() })).default([]),
+  modelId: z.string().nullable().default(null),
+  /** The answer describes this company (its website, or its category in the answer). */
+  describesCompany: z.boolean(),
+  /** Other products or companies whose names contain the brand name, e.g. "TallyPrime". */
+  otherNames: z.array(z.string()).default([]),
+  /** The answer says the name could mean several things, or asks which one is meant. */
+  ambiguous: z.boolean(),
+  /** The answer says it couldn't find the company. */
+  notFound: z.boolean().default(false),
+});
+export type ClarityAnswer = z.infer<typeof ClarityAnswer>;
+
+export const ClarityReport = z.object({
+  checkedAt: Timestamp,
+  mode: Mode,
+  answers: z.array(ClarityAnswer),
+  /** Potential brand-confusion risk, set once both answers are in. */
+  risk: z.enum(["low", "medium", "high"]).nullable(),
+});
+export type ClarityReport = z.infer<typeof ClarityReport>;
 
 /** Website coverage: how well the pages MarCo read answer one audit question. */
 export const CoverageStatus = z.enum(["answered", "partly", "not_found", "conflicting"]);
@@ -531,6 +560,8 @@ export const Draft = z.object({
   writtenBy: z.enum(["ai", "template"]).optional(),
   /** The first revision was written following the company's brand rules (tone and wording only). */
   brandVoiced: z.boolean().optional(),
+  /** Correction format (lib/draft-formats.ts); absent = "page_section". */
+  format: z.enum(["page_section", "faq", "listing_request"]).optional(),
 });
 export type Draft = z.infer<typeof Draft>;
 
@@ -551,7 +582,7 @@ export const ExtractedPage = z.object({
 });
 export type ExtractedPage = z.infer<typeof ExtractedPage>;
 
-export const SNAPSHOT_STEPS = ["reading", "crawl", "facts", "asking", "classifying", "diagnosing", "done"] as const;
+export const SNAPSHOT_STEPS = ["reading", "crawl", "facts", "asking", "classifying", "diagnosing", "clarity", "done"] as const;
 export const SnapshotStep = z.enum(SNAPSHOT_STEPS);
 export type SnapshotStep = z.infer<typeof SnapshotStep>;
 

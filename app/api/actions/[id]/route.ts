@@ -30,7 +30,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/actions/[id
     return NextResponse.json({ error: result.error }, { status: result.status ?? 400 });
   }
   const opEvent = { approve: "draft_approved", export: "exported", publish: "marked_published" } as const;
-  if (parsed.data.op !== "save") {
+  if (parsed.data.op === "approve" || parsed.data.op === "export" || parsed.data.op === "publish") {
     await track(opEvent[parsed.data.op], { userId: guard.viewer.user?.id, props: { mode: audit?.mode ?? null } });
   }
   if (counts) {

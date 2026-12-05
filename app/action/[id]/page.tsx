@@ -22,9 +22,10 @@ import { CoverageBadge } from "@/components/marco/coverage-badge";
 import { BackupLabel } from "@/components/marco/backup-label";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 import { NoAccess } from "@/components/marco/no-access";
-import { EvidenceRuleTip } from "@/components/marco/info-tip";
+import { EvidenceRuleTip, InfoTip } from "@/components/marco/info-tip";
 import { guardPage } from "@/lib/guard";
-import { EVIDENCE_RULE } from "@/lib/priority";
+import { EFFORT_LABELS, EFFORT_RULE, EVIDENCE_RULE, effortFor } from "@/lib/priority";
+import { FormatPicker } from "@/components/marco/format-picker";
 
 export const metadata: Metadata = { title: "Corrective action · MarCo", robots: { index: false, follow: false } };
 
@@ -85,6 +86,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
   const [firstEvidence, ...moreEvidence] = evidence;
   // Until the customer opens the editor, the draft is untouched: offer to "generate" it.
   const firstLook = action.status === "Draft" && latestDraft?.revisionNumber === 1;
+  const effort = effortFor(action);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -152,13 +154,14 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
           </div>
         </div>
         {action.outcome === "correction" && latestDraft && (
-          <div className="sm:col-span-2">
+          <div className="space-y-4 sm:col-span-2">
             <Button asChild size="lg">
               <Link href={`/action/${action.id}/draft`}>
                 <PenLine aria-hidden="true" />
                 {firstLook ? "Generate draft" : "Open draft"}
               </Link>
             </Button>
+            <FormatPicker actionId={action.id} current={latestDraft.format ?? "page_section"} disabled={action.status === "Published"} />
           </div>
         )}
       </section>
@@ -259,7 +262,7 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
         </Field>
 
         <Field label="Priority">
-          <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+          <dl className={effort ? "grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" : "grid grid-cols-3 gap-2 sm:gap-3"}>
             <div className="rounded-lg bg-slate-50 p-3">
               <dt className="text-sm text-slate-500">Buyer relevance</dt>
               <dd className="font-mono text-2xl font-semibold">
@@ -280,6 +283,14 @@ export default async function ActionPage(props: PageProps<"/action/[id]">) {
                 {STRENGTH_LABELS[issue.evidenceStrength]} <EvidenceRuleTip rule={EVIDENCE_RULE} />
               </dd>
             </div>
+            {effort && (
+              <div className="rounded-lg bg-slate-50 p-3">
+                <dt className="text-sm text-slate-500">Effort</dt>
+                <dd className="text-2xl font-semibold">
+                  {EFFORT_LABELS[effort]} <InfoTip label="How effort is decided">{EFFORT_RULE}</InfoTip>
+                </dd>
+              </div>
+            )}
           </dl>
         </Field>
 

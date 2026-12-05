@@ -27,6 +27,7 @@ import { ownsBrand } from "@/lib/access";
 import { accountsOn } from "@/lib/accounts";
 import { PrintHeader } from "@/components/marco/print-header";
 import { ShareButton } from "@/components/marco/share-button";
+import { DeleteDataButton } from "@/components/marco/delete-data-button";
 import { emailConfig } from "@/lib/email";
 import { feedbackByFinding } from "@/lib/feedback";
 import { buildSummary } from "@/lib/summary";
@@ -92,6 +93,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         <>
           <PrintButton size="sm" />
           {owner && <ShareButton auditId={id} size="sm" />}
+          {owner && brand.visibility !== "public" && <DeleteDataButton brandId={brand.id} brandName={brand.name} />}
           {owner && guard.viewer.user && emailConfig() && <EmailReportButton auditId={id} email={guard.viewer.user.email} />}
         </>
       }

@@ -40,7 +40,11 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
         eyebrow="Draft editor"
         title={
           <>
-            Draft for {draftDestinationLabel(action.draftDestination ?? action.destination)}
+            {latestDraft.format === "listing_request"
+              ? "Draft listing correction request"
+              : latestDraft.format === "faq"
+                ? "Draft FAQ answer"
+                : `Draft for ${draftDestinationLabel(action.draftDestination ?? action.destination)}`}
           </>
         }
         above={

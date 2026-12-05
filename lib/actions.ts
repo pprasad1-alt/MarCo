@@ -8,7 +8,8 @@
  *  - "Published" is set only when the customer says they published it themselves.
  */
 import { z } from "zod";
-import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
+import { checkDraftClaims, factSentence, type ClaimLink } from "@/lib/drafts";
+import { DRAFT_FORMATS, formatDraftText } from "@/lib/draft-formats";
 import { draftVoice } from "@/lib/brand-voice";
 import { writeDraft, type WrittenDraft } from "@/lib/draft-writer";
 import type { ModeInfo } from "@/lib/mode";
@@ -33,6 +34,7 @@ export const ActionOp = z.discriminatedUnion("op", [
       .max(200)
       .default([]),
   }),
+  z.object({ op: z.literal("format"), format: z.enum(DRAFT_FORMATS) }),
   z.object({ op: z.literal("approve") }),
   z.object({ op: z.literal("export") }),
   z.object({ op: z.literal("publish") }),
@@ -51,7 +53,17 @@ function context(data: StoreData, actionId: string) {
   const audit = issue && data.audits.find((a) => a.id === issue.auditId);
   const facts = audit ? data.facts.filter((f) => f.brandId === audit.brandId) : [];
   const drafts = data.drafts.filter((d) => d.actionId === actionId).sort((a, b) => a.revisionNumber - b.revisionNumber);
-  return { action, facts, latest: drafts.at(-1) };
+  return { action, issue, audit, facts, drafts, latest: drafts.at(-1) };
+}
+
+/** The buyer question behind an action (the run's question, or the website coverage question). */
+function questionFor(data: StoreData, actionId: string): string | undefined {
+  const action = data.actions.find((a) => a.id === actionId);
+  const issue = action && data.issues.find((i) => i.id === action.issueId);
+  if (!issue) return undefined;
+  const audit = data.audits.find((a) => a.id === issue.auditId);
+  const runId = data.gaps.find((g) => issue.gapIds.includes(g.id))?.auditRunId ?? data.claims.find((c) => issue.claimIds.includes(c.id))?.auditRunId;
+  return data.auditRuns.find((r) => r.id === runId)?.promptText ?? audit?.coverage?.results.find((r) => r.actionId === actionId)?.question;
 }
 
 /** Links already on a draft (manual or automatic), reused when re-checking. */
@@ -63,7 +75,7 @@ function linksFrom(draft: Draft): ClaimLink[] {
 
 export function applyActionOp(actionId: string, input: ActionOp): Promise<ActionResult> {
   return updateStore({ actionId }, (data): ActionResult => {
-    const { action, facts, latest } = context(data, actionId);
+    const { action, issue, audit, facts, drafts, latest } = context(data, actionId);
     if (!action) return { ok: false, error: "We couldn't find that action.", status: 404 };
     if (action.outcome !== "correction" || !latest) {
       return { ok: false, error: "This action doesn't have a draft. Its outcome is investigation, not new content.", status: 400 };
@@ -79,10 +91,47 @@ export function applyActionOp(actionId: string, input: ActionOp): Promise<Action
           actionId: action.id,
           revisionNumber: latest.revisionNumber + 1,
           text: input.text,
-          claimChecks: checkDraftClaims(input.text, facts, input.links),
+          claimChecks: checkDraftClaims(input.text, facts, input.links, latest.format),
           approvedAt: null,
           exportedAt: null,
           publishedAt: null,
+          ...(latest.format ? { format: latest.format } : {}),
+        };
+        data.drafts.push(draft);
+        action.status = "In review";
+        return { ok: true, action, draft };
+      }
+      case "format": {
+        // A new revision in another format, from the same confirmed facts (fixed template, claim-checked).
+        if (action.status === "Published") return { ok: false, error: "This correction is already published.", status: 400 };
+        const current = latest.format ?? "page_section";
+        if (input.format === current) return { ok: true, action, draft: latest };
+        const confirmed = facts.filter((f) => f.confirmed && !f.rejected);
+        const linked = (d: Draft | undefined) => new Set((d?.claimChecks ?? []).map((c) => c.factId).filter(Boolean));
+        let ids = linked(latest);
+        if (![...ids].some((id) => confirmed.some((f) => f.id === id))) ids = linked(drafts[0]);
+        const draftFacts = confirmed.filter((f) => ids.has(f.id));
+        if (draftFacts.length === 0) {
+          return { ok: false, error: "This draft isn't linked to any confirmed fact yet, so MarCo can't write it in another format.", status: 400 };
+        }
+        const brand = audit && data.brands.find((b) => b.id === audit.brandId);
+        const brandName = brand?.name ?? "We";
+        const wrongText = issue?.kind === "inaccurate" ? issue.evidenceExcerpt : null;
+        const text =
+          input.format === "page_section"
+            ? draftFacts.map((f) => factSentence(brandName, f)).join(" ")
+            : formatDraftText(input.format, { brandName, facts: draftFacts, question: questionFor(data, actionId), wrongText });
+        const draft: Draft = {
+          id: `${action.id}-d${latest.revisionNumber + 1}`,
+          actionId: action.id,
+          revisionNumber: latest.revisionNumber + 1,
+          text,
+          claimChecks: checkDraftClaims(text, facts, [], input.format),
+          approvedAt: null,
+          exportedAt: null,
+          publishedAt: null,
+          writtenBy: "template",
+          format: input.format,
         };
         data.drafts.push(draft);
         action.status = "In review";
@@ -90,7 +139,7 @@ export function applyActionOp(actionId: string, input: ActionOp): Promise<Action
       }
       case "approve": {
         // Re-check against the facts as they are now, not as the browser saw them.
-        const checks = checkDraftClaims(latest.text, facts, linksFrom(latest));
+        const checks = checkDraftClaims(latest.text, facts, linksFrom(latest), latest.format);
         latest.claimChecks = checks;
         if (!canApproveDraft({ claimChecks: checks })) {
           const n = checks.filter((c) => !c.supported).length;
@@ -157,10 +206,11 @@ export function reopenDraftsForChangedFacts(data: StoreData, brandId: string, ch
       actionId: action.id,
       revisionNumber: latest.revisionNumber + 1,
       text: latest.text,
-      claimChecks: checkDraftClaims(latest.text, facts, links),
+      claimChecks: checkDraftClaims(latest.text, facts, links, latest.format),
       approvedAt: null,
       exportedAt: null,
       publishedAt: null,
+      ...(latest.format ? { format: latest.format } : {}),
     });
     action.status = "In review";
     reopened.push(action.id);
@@ -192,8 +242,7 @@ export async function writeFirstDraft(actionId: string, mode: Pick<ModeInfo, "mo
   const facts = data.facts.filter((f) => f.brandId === brand.id);
   const ids = new Set(latest.claimChecks.map((c) => c.factId).filter(Boolean));
   const draftFacts = facts.filter((f) => ids.has(f.id) && f.confirmed && !f.rejected);
-  const runId = data.gaps.find((g) => issue.gapIds.includes(g.id))?.auditRunId ?? data.claims.find((c) => issue.claimIds.includes(c.id))?.auditRunId;
-  const question = data.auditRuns.find((r) => r.id === runId)?.promptText ?? audit?.coverage?.results.find((r) => r.actionId === actionId)?.question;
+  const question = questionFor(data, actionId);
   const written: WrittenDraft =
     mode.mode === "MOCK" || draftFacts.length === 0
       ? { text: latest.text, links: [], writtenBy: "template" }
