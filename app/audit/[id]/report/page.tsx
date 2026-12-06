@@ -77,7 +77,7 @@ function IssueCard({
   return (
     <article
       id={`finding-${issue.id}`}
-      className={cn("reveal scroll-mt-20 space-y-4 rounded-2xl border border-l-[3px] p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
+      className={cn("scroll-mt-20 space-y-4 rounded-2xl border border-l-[3px] p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
     >
       <div className="flex items-start gap-3">
         <span className="font-mono text-lg font-bold text-slate-500" aria-label={`Priority rank ${rank}`}>

@@ -13,12 +13,12 @@ export type FixSummaryItem = { href: string; number: number; title: string; outc
 /** A row of three tiles (Fix now · Look into · Nothing to fix), each listing its items as one-line links. */
 export function FixSummary({ items, label = "Summary of what to fix" }: { items: FixSummaryItem[]; label?: string }) {
   return (
-    <nav aria-label={label} className="grid gap-3 sm:grid-cols-3">
+    <nav aria-label={label} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {FIX_GROUPS.map((g) => {
         const list = items.filter((i) => i.outcome === g.outcome);
         const Icon = g.icon;
         return (
-          <div key={g.outcome} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div key={g.outcome} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-800">
               <span className="inline-flex items-center gap-1.5">
                 <Icon className="size-4 text-slate-500" aria-hidden="true" />
