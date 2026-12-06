@@ -60,6 +60,6 @@ describe("print", () => {
     const sample = readFileSync("app/sample/[slug]/page.tsx", "utf8");
     expect(sample).toMatch(/<TabsContent[^>]*forceMount[^>]*print:data-\[state=inactive\]:block/);
     expect(readFileSync("app/layout.tsx", "utf8")).toContain("<PrintExpand />");
-    expect(readFileSync("components/marco/print-expand.tsx", "utf8")).toMatch(/beforeprint[\s\S]*details:not\(\[open\]\)/);
+    expect(readFileSync("components/marco/print-expand.tsx", "utf8")).toMatch(/details:not\(\[open\]\)[\s\S]*beforeprint/);
   });
 });

@@ -61,16 +61,13 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
     sentences.push(`None of the ${claims} ${plural(claims, "claim", "claims")} about ${you} ${opts.confirmed ? "conflicted with facts you confirmed" : `appeared to conflict with ${itsWebsite}`}.`);
   }
 
-  // 3. A different product with the same name, or what's missing or unchecked.
+  // 3. A different product with the same name, or what's missing. ("Couldn't check" never appears in a summary.)
   const confusedAnswers = results.answers.filter((a) => a.findings.some((f) => f.kind === "brand_confusion")).length;
   const coverage = all.filter((f) => f.kind === "coverage_gap").length;
-  const unverifiable = all.filter((f) => f.kind === "unverifiable").length;
   if (confusedAnswers > 0) {
     sentences.push(`In ${confusedAnswers} ${plural(confusedAnswers, "answer", "answers")}, ${opts.assistant} may have described a different product with ${opts.company ? `the name ${opts.company}` : "your name"}.`);
   } else if (coverage > 0) {
     sentences.push(`${coverage} ${plural(coverage, "answer", "answers")} left out something ${your} website says.`);
-  } else if (unverifiable > 0) {
-    sentences.push(`${unverifiable} ${plural(unverifiable, "claim", "claims")} couldn't be checked against ${your} website.`);
   }
 
   return { sentences: sentences.slice(0, 3), startHereId: results.topFindings[0]?.id ?? null };

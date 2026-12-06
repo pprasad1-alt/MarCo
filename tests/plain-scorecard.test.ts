@@ -59,3 +59,15 @@ describe("plain scorecard", () => {
     expect(q.tip).toMatch(/Questions that don't name Tally: 2 of 3\. Questions about Tally: 2 of 2\./);
   });
 });
+
+describe("Couldn't check stays out of summaries", () => {
+  it("no summary sentence mentions claims that couldn't be checked", async () => {
+    const { buildSummary, buildSampleSummary } = await import("@/lib/summary");
+    const report = tally();
+    const all = [
+      ...buildSampleSummary(report.assistants.map((a) => ({ label: a.label, results: a.results })), "Tally").sentences,
+      ...report.assistants.flatMap((a) => buildSummary(a.results, { assistant: a.label, confirmed: false, company: "Tally" }).sentences),
+    ];
+    for (const s of all) expect(s).not.toMatch(/couldn.t (be )?check|unverifiable/i);
+  });
+});
