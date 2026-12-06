@@ -53,3 +53,13 @@ describe("design helpers (display only)", () => {
     }
   });
 });
+
+describe("print", () => {
+  it("prints every assistant tab and opens collapsed sections, whichever way printing starts", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sample = readFileSync("app/sample/[slug]/page.tsx", "utf8");
+    expect(sample).toMatch(/<TabsContent[^>]*forceMount[^>]*print:data-\[state=inactive\]:block/);
+    expect(readFileSync("app/layout.tsx", "utf8")).toContain("<PrintExpand />");
+    expect(readFileSync("components/marco/print-expand.tsx", "utf8")).toMatch(/beforeprint[\s\S]*details:not\(\[open\]\)/);
+  });
+});

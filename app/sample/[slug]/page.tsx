@@ -147,7 +147,8 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
             ))}
           </TabsList>
           {assistants.map((a) => (
-            <TabsContent key={a.assistant} value={a.assistant}>
+            // Every tab is rendered so printing (or saving as PDF) includes all three assistants.
+            <TabsContent key={a.assistant} value={a.assistant} forceMount className="data-[state=inactive]:hidden print:data-[state=inactive]:block print:break-before-page">
               <AssistantTab
                 report={a}
                 brandName={sample.company.name}

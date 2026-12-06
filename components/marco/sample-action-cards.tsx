@@ -1,4 +1,5 @@
-import { ChevronDown, FlaskConical, Wrench } from "lucide-react";
+import { FlaskConical, Wrench } from "lucide-react";
+import { CardDetails } from "@/components/marco/card-details";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FixSummary } from "@/components/marco/fix-summary";
@@ -11,19 +12,6 @@ import { FINDING_STYLES, STRENGTH_LABELS } from "@/lib/findings";
 import { EFFORT_LABELS, EFFORT_RULE, EVIDENCE_RULE } from "@/lib/priority";
 import { SAMPLE_ACTIONS_LABEL, sampleActionsMarkdown, type SampleActionCard } from "@/lib/sample-actions";
 import { cn } from "@/lib/utils";
-
-/** A collapsed section of a card; opened for printing (components/marco/print-expand.tsx). */
-export function CardDetails({ summary, children }: { summary: string; children: React.ReactNode }) {
-  return (
-    <details className="group/d rounded-xl border border-slate-200 bg-white">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-        {summary}
-        <ChevronDown className="size-4 text-slate-500 transition-transform group-open/d:rotate-180 print:hidden" aria-hidden="true" />
-      </summary>
-      <div className="space-y-4 border-t border-slate-200 p-4">{children}</div>
-    </details>
-  );
-}
 
 function Part({ label, children }: { label: string; children: React.ReactNode }) {
   return (
