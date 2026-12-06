@@ -63,3 +63,16 @@ describe("print", () => {
     expect(readFileSync("components/marco/print-expand.tsx", "utf8")).toMatch(/details:not\(\[open\]\)[\s\S]*beforeprint/);
   });
 });
+
+describe("short printout", () => {
+  it("no forced page breaks; only cards stay whole; each check list prints a one-line summary of matched or unchecked claims", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("app/globals.css", "utf8");
+    const sample = readFileSync("app/sample/[slug]/page.tsx", "utf8");
+    expect(sample).not.toMatch(/break-before-page/);
+    expect(css).not.toMatch(/break-before:\s*page|page-break-before/);
+    expect(css).toMatch(/article \{\s*break-inside: avoid;\s*\}/);
+    const answers = readFileSync("components/marco/answers-list.tsx", "utf8");
+    expect(answers).toMatch(/more \{quiet === 1 \? "claim" : "claims"\} matched/);
+  });
+});

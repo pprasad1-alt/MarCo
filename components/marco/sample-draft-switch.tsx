@@ -67,13 +67,13 @@ export function SampleDraftSwitch({ cardId, drafts, facts }: { cardId: string; d
         </Button>
       </div>
 
-      {/* On screen: the chosen format. In print: every format. */}
+      {/* On screen: the chosen format. In print: the chosen format only, to keep the PDF short. */}
       {drafts.map((d) => (
         <div
           key={d.format}
           id={d.format === draft.format ? `${cardId}-draft` : undefined}
           aria-live={d.format === draft.format ? "polite" : undefined}
-          className={cn("space-y-3", d.format === draft.format ? "" : "hidden print:block")}
+          className={cn("space-y-3", d.format === draft.format ? "" : "hidden")}
         >
           <p className="text-sm font-medium text-slate-700">{FORMAT_LABELS[d.format]}</p>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-[15px] leading-relaxed whitespace-pre-line text-slate-900">{d.text}</div>

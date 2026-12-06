@@ -32,12 +32,12 @@ function Findings({
   const sorted = [...findings].sort((a, b) => CHECK_ORDER.indexOf(a.kind) - CHECK_ORDER.indexOf(b.kind));
   const quiet = findings.filter((f) => f.kind === "accurate" || f.kind === "unverifiable").length;
   return (
-    <details className="group/checks rounded-lg border">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+    <details className="group/checks rounded-lg border print:border-0">
+      <summary className="flex cursor-pointer print:hidden list-none items-center justify-between gap-2 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         Show all {findings.length} {findings.length === 1 ? "check" : "checks"}
         <ChevronDown className="size-4 text-slate-500 transition-transform group-open/checks:rotate-180" aria-hidden="true" />
       </summary>
-      <ul className="space-y-2 border-t p-3">
+      <ul className="space-y-2 border-t p-3 print:border-0 print:p-0">
         {sorted.map((f) => (
           // Printed: only the checks that need attention; the rest are summed up in one line below.
           <li key={f.id} className={f.kind === "accurate" || f.kind === "unverifiable" ? "space-y-1.5 print:hidden" : "space-y-1.5"}>
