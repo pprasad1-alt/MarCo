@@ -3,7 +3,7 @@
  * scorecard, ranked findings, and every answer with its findings.
  */
 import { namedBrandsOf } from "@/lib/named-brands";
-import { findingKindForClaim, findingKindForGap } from "@/lib/findings";
+import { accurateNote, findingKindForClaim, findingKindForGap } from "@/lib/findings";
 import {
   businessImpact,
   buyerRelevance,
@@ -96,33 +96,33 @@ function lowerFirst(s: string): string {
 function whyItMatters(
   kind: FindingKind,
   focusArea: FocusArea,
-  ctx: { competitorsNamed: string[]; fact?: Fact },
+  ctx: { competitorsNamed: string[]; fact?: Fact; company: string },
 ): string {
   switch (kind) {
     case "inaccurate":
       if (focusArea === "pricing_plans")
-        return "Buyers comparing prices may get the wrong idea about your plans.";
+        return `Buyers comparing prices may get the wrong idea about ${ctx.company}'s plans.`;
       if (focusArea === "use_cases_customers")
-        return "Buyers may decide you aren't built for companies like theirs.";
+        return `Buyers may decide ${ctx.company} isn't built for companies like theirs.`;
       if (focusArea === "company_credibility")
-        return "Wrong company details can make buyers trust you less.";
-      return "Buyers may make decisions based on wrong information about you.";
+        return `Wrong company details can make buyers trust ${ctx.company} less.`;
+      return `Buyers may make decisions based on wrong information about ${ctx.company}.`;
     case "visibility_gap":
       return ctx.competitorsNamed.length
-        ? `Buyers asking this don't hear about you, while ${ctx.competitorsNamed.join(", ")} ${ctx.competitorsNamed.length > 1 ? "are" : "is"} named.`
-        : "Buyers asking this don't hear about you.";
+        ? `Buyers asking this don't hear about ${ctx.company}, while ${ctx.competitorsNamed.join(", ")} ${ctx.competitorsNamed.length > 1 ? "are" : "is"} named.`
+        : `Buyers asking this don't hear about ${ctx.company}.`;
     case "coverage_gap":
       return ctx.fact
-        ? `Buyers asking this don't learn something your website says: ${lowerFirst(ctx.fact.value)}.`
+        ? `Buyers asking this don't learn something ${ctx.company}'s website says: ${lowerFirst(ctx.fact.value)}.`
         : "The answer leaves out something buyers would want to know.";
     case "unverifiable":
-      return "AI tells buyers something we couldn't check against your website. If it's wrong, it sets false expectations.";
+      return `AI tells buyers something we couldn't check against ${ctx.company}'s website. If it's wrong, it sets false expectations.`;
     case "brand_confusion":
-      return "Buyers may mix you up with a different product or company that has the same name.";
+      return `Buyers may mix ${ctx.company} up with a different product or company that has the same name.`;
     case "accurate":
       return "AI describes this correctly.";
     case "partly_accurate":
-      return "Part of this is right and part contradicts the website, so buyers may get a mixed picture.";
+      return `Part of this is right and part contradicts ${ctx.company}'s website, so buyers may get a mixed picture.`;
   }
 }
 
@@ -140,6 +140,9 @@ export function buildSnapshotResults(
   promptFor: (run: AuditRun) => Prompt = (r) => getPrompt(r.promptId),
 ): SnapshotResults {
   const { runs, claims, gaps, facts, brand } = bundle;
+  // Findings name the company ("Tally's website"), so the same text works on share links and the sample.
+  const company = brand?.name ?? "the company";
+  const site = `${company}'s website`;
   const competitors = brand?.competitors ?? [];
   const factById = new Map(facts.map((f) => [f.id, f]));
 
@@ -169,20 +172,20 @@ export function buildSnapshotResults(
           potential: c.potential,
           title:
             kind === "inaccurate"
-              ? "May conflict with your website"
+              ? `May conflict with ${site}`
               : kind === "partly_accurate"
-                ? "Partly matches your website"
+                ? `Partly matches ${site}`
               : kind === "accurate"
-                ? "Matches your website"
+                ? accurateNote(company, !c.potential)
                 : kind === "brand_confusion"
-                  ? "Describes a different product with your name"
+                  ? "Describes a different product with the same name"
                   : c.needsVerification
-                    ? "Needs verification: the numbers match your website"
+                    ? `Needs verification: the numbers match ${site}`
                     : "Claim we couldn't check",
           quote: c.answerExcerpt,
           whyItMatters: c.needsVerification
-            ? "MarCo's reading flagged this as a conflict, but the numbers match your website, so it isn't called inaccurate. Check the wording yourself."
-            : whyItMatters(kind, prompt.focusArea, { competitorsNamed, fact }),
+            ? `MarCo's reading flagged this as a conflict, but the numbers match ${site}, so it isn't called inaccurate. Check the wording yourself.`
+            : whyItMatters(kind, prompt.focusArea, { competitorsNamed, fact, company }),
           ...(c.needsVerification ? { needsVerification: true } : {}),
           fact: fact ? { value: fact.value, sourceUrl: fact.sourceUrl } : null,
           factId: fact?.id ?? null,
@@ -203,7 +206,7 @@ export function buildSnapshotResults(
           potential: g.potential,
           title:
             kind === "visibility_gap"
-              ? "You weren't included in this answer"
+              ? `${company} wasn't included in this answer`
               : `Left out: ${fact?.value ?? "a relevant fact"}`,
           // A coverage gap is about what's missing, so it quotes nothing from the answer.
           quote: kind === "visibility_gap" ? answer : "",
@@ -211,6 +214,7 @@ export function buildSnapshotResults(
           whyItMatters: whyItMatters(kind, prompt.focusArea, {
             competitorsNamed,
             fact,
+            company,
           }),
           fact: fact ? { value: fact.value, sourceUrl: fact.sourceUrl } : null,
           factId: fact?.id ?? null,

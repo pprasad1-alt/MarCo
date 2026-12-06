@@ -107,7 +107,7 @@ describe("brand confusion", () => {
     expect(score.find((m) => m.id === "unsupported-claims")).toMatchObject({ count: 0, total: 1 });
     expect(score.find((m) => m.id === "verified-accuracy")).toMatchObject({ total: 0 });
     expect(results.counts.brand_confusion).toBe(1);
-    expect(results.answers[0].findings.find((f) => f.kind === "brand_confusion")?.title).toBe("Describes a different product with your name");
+    expect(results.answers[0].findings.find((f) => f.kind === "brand_confusion")?.title).toBe("Describes a different product with the same name");
     expect(buildSummary(results, { assistant: "Gemini", confirmed: false }).sentences).toContain("In 1 answer, Gemini may have described a different product with your name.");
   });
 

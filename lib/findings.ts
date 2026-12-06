@@ -112,7 +112,7 @@ export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
 
 /** The note that goes with "Accurate": what it was checked against. */
 export function accurateNote(company: string, confirmed: boolean): string {
-  return confirmed ? "Matches your confirmed facts" : `Matches ${company}'s website`;
+  return confirmed ? `Matches ${company}'s confirmed facts` : `Matches ${company}'s website`;
 }
 
 /** The one note at the top of a report whose facts aren't confirmed yet. */
@@ -179,3 +179,22 @@ export const FOCUS_AREA_DESCRIPTIONS: Record<FocusArea, string> = {
   use_cases_customers: "Who AI says you're for, and which customers it mentions.",
   company_credibility: "Your founding story, location and track record.",
 };
+
+/** Where a fact came from, short: "tally.so/features" (host and path, no "www." or trailing slash). */
+export function factSourceLabel(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/+$/, "");
+    return `${u.hostname.replace(/^www\./, "")}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+/** A fact shown with its source instead of a fact code: "From tally.so/features: Tally AI generates…". */
+export function factWithSource(fact: { value: string; sourceUrl?: string | null }): string {
+  const where = factSourceLabel(fact.sourceUrl);
+  const value = /[.!?]$/.test(fact.value.trim()) ? fact.value.trim() : `${fact.value.trim()}.`;
+  return where ? `From ${where}: ${value}` : value;
+}

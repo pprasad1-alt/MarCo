@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unconfirmedNote } from "@/lib/findings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -73,8 +74,8 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
     ? `Example data: ${sample.company.name} is a fictional company, and these answers were written to show the format.`
     : `Answers collected manually from the ChatGPT, Claude and Gemini apps on ${date}; MarCo's live audit uses Gemini.`;
   const second = confirmedAny
-    ? "Findings rely on facts the company confirmed where marked, and a missing mention is a gap, not an error."
-    : `Findings are potential because ${sample.company.name} hasn't confirmed its facts, and a missing mention is a gap, not an error.`;
+    ? `Checked against facts ${sample.company.name} confirmed where marked, and a missing mention is a gap, not an error.`
+    : unconfirmedNote(sample.company.name);
 
   return (
     <ReportLayout

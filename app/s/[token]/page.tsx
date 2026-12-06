@@ -1,4 +1,5 @@
 import { SectionHeading } from "@/components/marco/section-heading";
+import { unconfirmedNote } from "@/lib/findings";
 import { BarChart3, Flag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -72,8 +73,7 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
         )}
         <p className="flex items-start gap-2 text-sm text-slate-600">
           <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
-          These findings are potential: they compare AI answers with facts as published on {brand.name}&apos;s own website.
-          A missing mention is a gap, not an error.
+          {unconfirmedNote(brand.name)} A missing mention is a gap, not an error.
         </p>
       </header>
 
@@ -88,7 +88,7 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
 
       <section className="space-y-4" aria-labelledby="top-findings">
         <SectionHeading id="top-findings" icon={Flag}>
-          Top potential findings
+          Top findings
         </SectionHeading>
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
@@ -97,7 +97,7 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
             ))}
           </div>
         ) : (
-          <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">No potential issues showed up in this sample of answers.</p>
+          <p className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 text-slate-600">No issues showed up in this sample of answers.</p>
         )}
       </section>
 

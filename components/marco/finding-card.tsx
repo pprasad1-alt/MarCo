@@ -2,7 +2,7 @@ import { ShieldQuestion, Wrench } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
-import { FINDING_STYLES } from "@/lib/findings";
+import { FINDING_STYLES, factSourceLabel } from "@/lib/findings";
 import { cn } from "@/lib/utils";
 import { EvidenceRuleTip } from "@/components/marco/info-tip";
 import { EVIDENCE_RULE } from "@/lib/priority";
@@ -57,7 +57,7 @@ export function FindingCard({
       {finding.needsVerification && (
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
           <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match your website, so it
+          Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match the website, so it
           isn&apos;t labelled inaccurate.
         </p>
       )}
@@ -82,13 +82,7 @@ export function FindingCard({
       )}
       {finding.fact && finding.kind !== "coverage_gap" && (
         <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-3 text-sm text-slate-700">
-          <span className="font-medium">Your website says: </span>
-          {finding.fact.value}.{" "}
-          {factHref && (
-            <a href={factHref} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-indigo-600 hover:underline">
-              Source
-            </a>
-          )}
+          <FactSource fact={finding.fact} />
         </p>
       )}
       {fixLink && <FixLink {...fixLink} />}
@@ -104,5 +98,29 @@ export function FixLink({ href, title }: { href: string; title: string }) {
       <Wrench className="size-4 shrink-0" aria-hidden="true" />
       See what to fix: {title}
     </a>
+  );
+}
+
+/** A fact with where it came from, instead of a fact code: "From tally.so/features: …". */
+export function FactSource({ fact }: { fact: { value: string; sourceUrl?: string | null } }) {
+  const href = safeHref(fact.sourceUrl);
+  const where = factSourceLabel(fact.sourceUrl);
+  const value = /[.!?]$/.test(fact.value.trim()) ? fact.value.trim() : `${fact.value.trim()}.`;
+  if (!where) return <>{value}</>;
+  return (
+    <>
+      <span className="font-medium">
+        From{" "}
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-indigo-700 underline underline-offset-2 hover:text-indigo-800">
+            {where}
+          </a>
+        ) : (
+          where
+        )}
+        :
+      </span>{" "}
+      {value}
+    </>
   );
 }
