@@ -422,7 +422,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
         <Scorecard plain={results.plain} competitors={results.competitors} company={brand.name} />
       </section>
 
-      <AnswersList answers={results.answers} brandName={brand.name} deep />
+      <AnswersList answers={results.answers} site={results.plain.site} brandName={brand.name} deep />
       {debug && (
         // Debug items (?debug=1 only), below the report.
         <div className="space-y-4 border-t pt-6 print:hidden">

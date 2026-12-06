@@ -174,6 +174,13 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
       ? { ...claim, label: "partly_accurate" as const, supportingFactId: supportedBy }
       : claim,
   );
+  // Not claims: a bare list item of a few words ("- Custom thank-you pages"), a website name ("Website: tally.so")
+  // or a plan-inheritance line ("Everything in Pro"). Dropped only when no fact backs or contradicts them, so they
+  // are never counted or shown as "Couldn't check".
+  for (let i = claims.length - 1; i >= 0; i--) {
+    const c = claims[i];
+    if (c.label === "unverifiable" && !c.needsVerification && isNonClaim(c.answerExcerpt)) claims.splice(i, 1);
+  }
   const claimsAboutBrand = claims.length;
 
   // One finding per other product in an answer (its first passage); every passage about it is kept out of the claims.
@@ -243,4 +250,20 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
   }
 
   return { claims, gaps };
+}
+
+/** A line that isn't a claim about the company: a short bare list item, a website name or "Everything in Pro". */
+export function isNonClaim(excerpt: string): boolean {
+  const text = excerpt.trim();
+  const listItem = /^([-*•]|\d+[.)])\s+/.test(text);
+  const body = text
+    .replace(/^([-*•]|\d+[.)])\s+/, "")
+    .replace(/\*\*/g, "")
+    .replace(/[.:;!]+$/, "")
+    .trim();
+  const words = body.split(/\s+/).filter(Boolean).length;
+  if (listItem && words < 5) return true;
+  if (/^(official\s+)?(website|site|url|homepage|web\s?site)\s*:\s*\S+$/i.test(body)) return true;
+  if (/^everything (in|from) (the )?[\p{L}\s]{1,30}( plan)?$/iu.test(body)) return true;
+  return false;
 }

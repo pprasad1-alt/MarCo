@@ -5,6 +5,7 @@
  * improvement ("doubled", "caused", "proven", "guaranteed", "boost").
  */
 import type { SnapshotResults } from "@/lib/results";
+import type { FocusArea } from "@/lib/types";
 
 export const BANNED_SUMMARY_WORDS = /\b(doubled|tripled|caused|causes|proven|proves|guarantee[sd]?|boost(ed|s)?|dominat\w*|skyrocket\w*)\b/i;
 
@@ -19,7 +20,8 @@ export type Summary = { sentences: string[]; startHereId: string | null };
 
 /**
  * `assistant` is who gave the answers ("Gemini"). `confirmed` = facts were reviewed
- * (then "conflict with your confirmed facts"; otherwise "may conflict with your website").
+ * (then "don't match facts you confirmed"; otherwise "don't match your website"). No hedging: a claim is only
+ * counted here when a fact contradicts it.
  * `company`: write about the company by name instead of "you" (share links, read by someone else).
  */
 export function buildSummary(results: SnapshotResults, opts: { assistant: string; confirmed: boolean; company?: string }): Summary {
@@ -55,10 +57,10 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
   const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate" || f.kind === "accurate").length;
   if (inaccurate > 0) {
     sentences.push(
-      `${inaccurate} ${plural(inaccurate, "claim", "claims")} about ${you} ${opts.confirmed ? plural(inaccurate, "conflicts", "conflict") + " with facts you confirmed" : plural(inaccurate, "may conflict", "may conflict") + ` with ${itsWebsite}`}.`,
+      `${inaccurate} ${plural(inaccurate, "claim", "claims")} about ${you} ${plural(inaccurate, "doesn't", "don't")} match ${opts.confirmed ? "facts you confirmed" : itsWebsite}.`,
     );
   } else if (claims > 0) {
-    sentences.push(`None of the ${claims} ${plural(claims, "claim", "claims")} about ${you} ${opts.confirmed ? "conflicted with facts you confirmed" : `appeared to conflict with ${itsWebsite}`}.`);
+    sentences.push(`All ${claims} checked ${plural(claims, "claim", "claims")} about ${you} matched ${opts.confirmed ? "facts you confirmed" : itsWebsite}.`);
   }
 
   // 3. A different product with the same name, or what's missing. ("Couldn't check" never appears in a summary.)
@@ -83,6 +85,13 @@ const join = (names: string[]) => (names.length <= 1 ? names.join("") : `${names
  * Mentions first, then which assistant's claims matched the facts, then brand confusion
  * or left-out facts. Never a combined score.
  */
+/** One word for a focus area, as in "2 pricing claims". */
+const TOPIC_WORD: Partial<Record<FocusArea, string>> = {
+  pricing_plans: "pricing",
+  product_features: "feature",
+  integrations: "integration",
+};
+
 export function buildSampleSummary(assistants: AssistantResults[], brandName: string): Summary {
   const sentences: string[] = [];
   const kinds = (a: AssistantResults, kind: string) => a.results.answers.flatMap((v) => v.findings).filter((f) => f.kind === kind);
@@ -102,13 +111,19 @@ export function buildSampleSummary(assistants: AssistantResults[], brandName: st
   }
 
   // 2. Claims checked against the facts.
-  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length + kinds(a, "partly_accurate").length }));
+  const checked = assistants.map((a) => {
+    const wrong = [...kinds(a, "inaccurate"), ...kinds(a, "partly_accurate")];
+    // "pricing claims" when every wrong claim is about the same topic.
+    const areas = new Set(wrong.map((f) => f.focusArea));
+    const topic = areas.size === 1 ? TOPIC_WORD[[...areas][0]] : undefined;
+    return { label: a.label, accurate: kinds(a, "accurate").length, wrong: wrong.length, partly: kinds(a, "partly_accurate").length, topic };
+  });
   const clean = checked.filter((c) => c.accurate > 0 && c.wrong === 0).map((c) => c.label);
   const conflicts = checked.filter((c) => c.wrong > 0);
   if (clean.length || conflicts.length) {
     const parts: string[] = [];
     if (clean.length) parts.push(`${join(clean)} matched every checked fact`);
-    if (conflicts.length) parts.push(conflicts.map((c) => `${c.label} made ${c.wrong} ${plural(c.wrong, "claim", "claims")} that may conflict with ${brandName}'s website`).join("; "));
+    if (conflicts.length) parts.push(conflicts.map((c) => `${c.label} got ${c.wrong}${c.topic ? ` ${c.topic}` : ""} ${plural(c.wrong, "claim", "claims")} wrong${c.partly ? `, ${c.partly === c.wrong ? (c.wrong === 1 ? "partly" : "all partly") : `${c.partly} of them partly`}` : ""}`).join("; "));
     sentences.push(`${parts.join(". ")}.`);
   }
 

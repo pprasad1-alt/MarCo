@@ -194,12 +194,8 @@ body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .si
   .reveal {
     animation: none !important;
   }
-  article,
-  blockquote,
-  li,
-  tr,
-  figure,
-  [class*="rounded-xl"] {
+  /* Only cards stay whole; long lists, quotes and sections flow across pages (no forced breaks, no blank pages). */
+  article {
     break-inside: avoid;
   }
   h1,

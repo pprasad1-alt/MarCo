@@ -1065,6 +1065,33 @@
         "coverageGapFactIds": []
       },
       "note": "One sentence that matches f2 ($25) and contradicts it ($35) is partly accurate; a sentence that only contradicts f2 stays inaccurate."
+    },
+    {
+      "id": "quill-non-claims-pricing-list",
+      "source": "Non-claims (fictional wording, Quill facts)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "What do Quill's paid plans include?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Quill's paid plans:\n\n- Pro: $25/month, or $240/year\n- Everything in Pro\n- Custom thank-you pages\n\nWebsite: quill.so",
+      "expected": {
+        "claims": [
+          {
+            "quote": "- Pro: $25/month, or $240/year",
+            "label": "accurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": [],
+        "nonClaims": [
+          "- Everything in Pro",
+          "- Custom thank-you pages",
+          "Website: quill.so"
+        ]
+      },
+      "note": "Short bare list items, website names and \"Everything in Pro\" lines aren't claims: never counted or shown as Couldn't check."
     }
   ]
 }

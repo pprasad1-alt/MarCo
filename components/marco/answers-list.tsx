@@ -15,9 +15,22 @@ const CHECK_ORDER: FindingKind[] = ["inaccurate", "partly_accurate", "brand_conf
 
 type FixLinks = Record<string, { href: string; title: string }>;
 
-function Findings({ findings, brandName, feedback, fixLinks }: { findings: AnswerView["findings"]; brandName: string; feedback?: FeedbackProps; fixLinks?: FixLinks }) {
+function Findings({
+  findings,
+  brandName,
+  site,
+  feedback,
+  fixLinks,
+}: {
+  findings: AnswerView["findings"];
+  brandName: string;
+  site?: string | null;
+  feedback?: FeedbackProps;
+  fixLinks?: FixLinks;
+}) {
   if (findings.length === 0) return <p className="text-sm text-slate-500">No findings for this answer.</p>;
   const sorted = [...findings].sort((a, b) => CHECK_ORDER.indexOf(a.kind) - CHECK_ORDER.indexOf(b.kind));
+  const quiet = findings.filter((f) => f.kind === "accurate" || f.kind === "unverifiable").length;
   return (
     <details className="group/checks rounded-lg border">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -26,7 +39,8 @@ function Findings({ findings, brandName, feedback, fixLinks }: { findings: Answe
       </summary>
       <ul className="space-y-2 border-t p-3">
         {sorted.map((f) => (
-          <li key={f.id} className="space-y-1.5">
+          // Printed: only the checks that need attention; the rest are summed up in one line below.
+          <li key={f.id} className={f.kind === "accurate" || f.kind === "unverifiable" ? "space-y-1.5 print:hidden" : "space-y-1.5"}>
             <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
               <FindingBadge kind={f.kind} potential={f.potential} className="self-start" />
               <span className="text-sm text-slate-700">
@@ -47,6 +61,11 @@ function Findings({ findings, brandName, feedback, fixLinks }: { findings: Answe
             {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
           </li>
         ))}
+        {quiet > 0 && (
+          <li className="hidden text-sm text-slate-600 print:block">
+            + {quiet} more {quiet === 1 ? "claim" : "claims"} matched {site ?? `${brandName}'s website`} or couldn&apos;t be checked
+          </li>
+        )}
       </ul>
     </details>
   );
@@ -64,8 +83,11 @@ export function AnswersList({
   title,
   feedback,
   fixLinks,
+  site,
 }: {
   answers: AnswerView[];
+  /** The company's website host (e.g. "tally.so"), for the printed "+ N more claims matched …" line. */
+  site?: string | null;
   brandName: string;
   deep?: boolean;
   /** Manually collected samples: shown with every answer, e.g. "Collected manually · 29 Nov 2026". */
@@ -123,7 +145,7 @@ export function AnswersList({
                     {deep && <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Run {run.runNumber}</p>}
                     {manualNote && <p className="text-sm text-slate-500">{manualNote}</p>}
                     <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} formatted />
-                    <Findings findings={findings} brandName={brandName} feedback={feedback} fixLinks={fixLinks} />
+                    <Findings findings={findings} brandName={brandName} site={site} feedback={feedback} fixLinks={fixLinks} />
                   </div>
                 ))}
               </li>

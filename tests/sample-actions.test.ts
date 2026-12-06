@@ -34,7 +34,7 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     expect(c.kind).toBe("coverage_gap");
     expect(c.outcome).toBe("correction");
     expect(c.destination).toBe("Features page (tally.so/features), the Tally AI section");
-    expect(c.findingIds).toEqual(["gemini-q5-g1"]);
+    expect(c.findingIds).toEqual(["gemini-q5-g1", "claude-q5-g1"]);
     expect(c.supportingEvidence?.label).toMatch(/separate run/);
     expect(c.supportingEvidence?.quote).toMatch(/doesn't offer native AI form generation/);
   });
@@ -49,7 +49,11 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     const { built, report } = cards();
     const all = report.assistants.flatMap((a) => a.results.answers.flatMap((v) => v.findings));
     for (const c of built) {
-      for (const id of c.findingIds) expect(all.find((f) => f.id === id)?.kind, c.id).toBe(c.kind);
+      for (const id of c.findingIds) {
+        const kind = all.find((f) => f.id === id)?.kind;
+        // Card 3 covers an inaccurate claim and, in the same answer, a partly accurate one: it shows the stronger badge.
+        expect(kind === c.kind || (c.kind === "inaccurate" && kind === "partly_accurate"), `${c.id} ${id} ${kind}`).toBe(true);
+      }
     }
   });
 
@@ -57,8 +61,11 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     const { built } = cards();
     expect(built[0].drafts).toBeNull();
     expect(built[3].drafts).toBeNull();
-    expect(built[1].drafts![0].text).toContain("Tally AI lets you generate, edit and fix forms in plain language, free.");
-    expect(built[2].drafts![0].text.split(/(?<=\.)\s+/).length).toBeLessThanOrEqual(3);
+    expect(built[1].drafts![0].text).toBe(
+      "Tally AI is free. Describe the form you want in plain language, and Tally AI generates it. You can also ask it to edit or fix an existing form.",
+    );
+    expect(built[2].drafts![0].text.split(/(?<=\.)\s+/).length).toBe(3);
+    for (const d of built[2].drafts!) expect(d.text, d.format).toContain("Business costs $89/month, or $890/year.");
     for (const c of [built[1], built[2]]) {
       expect(c.drafts?.map((d) => d.format)).toEqual(["page_section", "faq", "listing_request"]);
       for (const d of c.drafts!) {
@@ -68,9 +75,9 @@ describe("Tally sample: What to fix (no AI calls)", () => {
           const fact = c.facts.find((f) => f.id === k.factId);
           expect(fact, k.claimText).toBeDefined();
           // A linked sentence says nothing the fact doesn't: its content words all appear in the fact.
-          const allowed = new Set(["with", "tally", "lets", "describe", "want", "will", "then", "come", "comes", "part", "removal", "free", "it's"]);
+          const allowed = new Set(["with", "also", "existing", "costs", "tally", "lets", "describe", "want", "will", "then", "come", "comes", "part", "removal", "free", "it's"]);
           const words = k.claimText.toLowerCase().match(/[a-z0-9'’-]+/g) ?? [];
-          for (const w of words) if (w.length >= 4 && !allowed.has(w)) expect(fact!.value.toLowerCase(), `${w} in “${k.claimText}”`).toContain(w.replace(/[.,]$/, ""));
+          for (const w of words) if (w.length >= 4 && !allowed.has(w)) expect(fact!.value.toLowerCase(), `${w} in “${k.claimText}”`).toContain(w.replace(/[.,]$/, "").replace(/s$/, ""));
         }
       }
     }
@@ -78,15 +85,24 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     expect(built[2].drafts!.some((d) => /SSO/.test(d.text.replace(/An AI assistant.*\n/, "")))).toBe(false);
   });
 
+  it("card 3 covers both Claude pricing issues, and every top finding links to a card", () => {
+    const { built, report } = cards();
+    expect(built[2].findingIds).toEqual(["claude-q4-c3", "claude-q4-c1"]);
+    expect(built[2].observedIssue).toContain("Business costs $89/month, or $890/year.");
+    const links = fixLinksByFinding(built);
+    for (const a of report.assistants) for (const f of a.results.topFindings) expect(links[f.id], `${a.assistant} ${f.id}`).toBeDefined();
+  });
+
   it("ChatGPT: every claim we could check matched tally.so (60 of 60)", () => {
     const { built } = cards();
+    expect(built[3].evidence).toBeNull();
     expect(built[3].observedIssue).toBe("Every claim we could check matched tally.so (60 of 60). Nothing to fix.");
   });
 
   it("is worded in the third person: Tally and Tally's website, never you or your", () => {
     const { built } = cards();
     for (const c of built) {
-      const text = [c.title, c.observedIssue, c.contentCheck.label, c.contentCheck.note, c.recommendedAction, c.reason, c.evidence.attribution].join(" ");
+      const text = [c.title, c.observedIssue, c.contentCheck.label, c.contentCheck.note, c.recommendedAction, c.reason, c.evidence?.attribution ?? ""].join(" ");
       // Quoted words (from tally.so or an AI answer) stay as they were written.
       expect(text.replace(/“[^”]*”/g, ""), c.id).not.toMatch(/\b(you|your)\b/i);
     }
@@ -104,7 +120,7 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     const { built, report } = cards();
     const links = fixLinksByFinding(built);
     const ids = report.assistants.flatMap((a) => a.results.answers.flatMap((v) => v.findings.map((f) => f.id)));
-    expect(Object.keys(links).length).toBe(3);
+    expect(Object.keys(links).length).toBe(5);
     for (const id of Object.keys(links)) expect(ids).toContain(id);
     expect(built[3].tabLinks).toEqual(["chatgpt"]);
   });
