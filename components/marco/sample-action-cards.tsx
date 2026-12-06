@@ -3,7 +3,7 @@ import { CardDetails } from "@/components/marco/card-details";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FixSummary } from "@/components/marco/fix-summary";
-import { EvidenceRuleTip, InfoTip } from "@/components/marco/info-tip";
+import { InfoTip } from "@/components/marco/info-tip";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import {
   SampleActionsExport,
@@ -11,8 +11,8 @@ import {
 } from "@/components/marco/sample-draft-switch";
 import { SectionHeading } from "@/components/marco/section-heading";
 import { displayQuote } from "@/lib/answer-format";
-import { FINDING_STYLES, STRENGTH_LABELS } from "@/lib/findings";
-import { EFFORT_LABELS, EFFORT_RULE, EVIDENCE_RULE } from "@/lib/priority";
+import { FINDING_STYLES } from "@/lib/findings";
+import { EFFORT_LABELS, EFFORT_RULE } from "@/lib/priority";
 import {
   SAMPLE_ACTIONS_LABEL,
   sampleActionsMarkdown,
@@ -157,6 +157,8 @@ export function SampleActionCards({
                           quote={c.supportingEvidence.quote}
                           attribution={c.supportingEvidence.attribution}
                           sources={[]}
+                          // Same answer as the main quote, whose sources are shown just above.
+                          hideMissingSources={c.supportingEvidence.attribution === c.evidence?.attribution}
                         />
                       </Part>
                     )}
@@ -176,9 +178,6 @@ export function SampleActionCards({
                         <span className="font-mono font-bold">
                           {c.priority.impact}/3
                         </span>
-                        , evidence{" "}
-                        {STRENGTH_LABELS[c.priority.strength].toLowerCase()}{" "}
-                        <EvidenceRuleTip rule={EVIDENCE_RULE} />
                       </Part>
                     )}
                     <Part label="Reason">{c.reason}</Part>
