@@ -83,6 +83,15 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     expect(built[3].observedIssue).toBe("Every claim we could check matched tally.so (60 of 60). Nothing to fix.");
   });
 
+  it("is worded in the third person: Tally and Tally's website, never you or your", () => {
+    const { built } = cards();
+    for (const c of built) {
+      const text = [c.title, c.observedIssue, c.contentCheck.label, c.contentCheck.note, c.recommendedAction, c.reason, c.evidence.attribution].join(" ");
+      // Quoted words (from tally.so or an AI answer) stay as they were written.
+      expect(text.replace(/“[^”]*”/g, ""), c.id).not.toMatch(/\b(you|your)\b/i);
+    }
+  });
+
   it("shows no fact codes and never says verified", () => {
     const { built } = cards();
     const text = JSON.stringify(built.map(({ facts: _f, drafts, ...rest }) => ({ ...rest, drafts: drafts?.map((d) => d.text) })));

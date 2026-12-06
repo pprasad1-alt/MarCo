@@ -12,7 +12,7 @@ import pages from "@/fixtures/samples/tally-pages.json";
 import scan from "@/fixtures/samples/tally-scan-answers.json";
 import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
 import { DRAFT_FORMATS, type DraftFormat } from "@/lib/draft-formats";
-import { CONTENT_CHECK_LABELS, factSourceLabel, factWithSource } from "@/lib/findings";
+import { contentCheckLabel, factSourceLabel, factWithSource } from "@/lib/findings";
 import { effortFor, type Effort } from "@/lib/priority";
 import type { Finding } from "@/lib/results";
 import type { SampleReport } from "@/lib/samples";
@@ -64,8 +64,9 @@ function pageQuote(url: string, text: string): PageQuote | null {
   return page?.passages.some((p) => p.includes(text)) ? { text, url } : null;
 }
 
+// Public page: the content check is worded in the third person ("Tally's website …").
 function contentCheck(result: ContentCheckResult, note: string, quotes: PageQuote[]) {
-  return { result, label: CONTENT_CHECK_LABELS[result], note, quotes };
+  return { result, label: contentCheckLabel(result, "Tally"), note, quotes };
 }
 
 /** The sentence of the saved Gemini scan answer that says Tally has no AI form generation, word for word. */

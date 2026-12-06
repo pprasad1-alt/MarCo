@@ -83,7 +83,7 @@ export type Effort = "low" | "medium" | "high";
 export const EFFORT_LABELS: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" };
 
 export const EFFORT_RULE =
-  "Effort is set by a fixed rule from where the fix goes: editing a page you already have is low, creating a new page is medium, and asking a third-party site to change its page is high (it depends on someone else).";
+  "Effort is set by a fixed rule from where the fix goes: editing a page that already exists is low, creating a new page is medium, and asking a third-party site to change its page is high (it depends on someone else).";
 
 /**
  * Effort from the action's destination and recommendation:

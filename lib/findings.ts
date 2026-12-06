@@ -147,6 +147,16 @@ export const CONTENT_CHECK_LABELS: Record<ContentCheckResult, string> = {
   not_applicable: "Not about one of your facts",
 };
 
+/** The same results in the third person, for public pages (the sample, share links). */
+export function contentCheckLabel(result: ContentCheckResult, company: string): string {
+  return {
+    stated_clearly: `${company}'s website already states this clearly`,
+    stated_unclearly: `${company}'s website mentions this, but not clearly`,
+    not_stated: `${company}'s website doesn't state this`,
+    not_applicable: `Not about one of ${company}'s facts`,
+  }[result];
+}
+
 export const STRENGTH_LABELS: Record<EvidenceStrength, string> = {
   high: "High",
   medium: "Medium",
