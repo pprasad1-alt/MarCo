@@ -40,7 +40,7 @@ describe("AI visibility checklist", () => {
     for (const line of s) expect(line, line).not.toMatch(/\byou\b|\byour\b/i);
     expect(s.join(" ")).toMatch(/FlowOps/);
     expect(s.join(" ")).not.toMatch(/FlowOps's/);
-    expect(s).toContain("1 claim about FlowOps may conflict with its website.");
+    expect(s).toContain("1 claim about FlowOps doesn't match its website.");
     expect(s).toContain("1 answer left out something FlowOps' website says.");
   });
 });

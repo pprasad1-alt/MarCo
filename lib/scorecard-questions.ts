@@ -79,14 +79,15 @@ export function scorecardQuestions(p: PlainScorecard, company: string): Scorecar
     {
       id: "left-out",
       question: "Does AI leave out anything important?",
-      value: of(l.count, l.total),
-      rate: rate(l.count, l.total),
+      // In words, no percentage.
+      value: l.total === 0 ? "No answers" : l.count === 0 ? "No" : "Yes",
+      rate: null,
       answer:
         l.total === 0
           ? `No questions about ${company} were asked.`
           : l.count === 0
-            ? `No. No answer about ${company} left out a relevant fact.`
-            : `${of(l.count, l.total)} answers about ${company} left out a relevant fact.`,
+            ? `No answer about ${company} left out a relevant fact.`
+            : `In ${of(l.count, l.total)} answers about ${company}, AI left out a relevant fact.`,
       tip: `Answers to questions about ${company} that missed at least one fact relevant to that question, out of all of them. A missing detail, not an error.`,
       tone: l.total === 0 ? "neutral" : l.count === 0 ? "accurate" : "coverage_gap",
     },

@@ -177,6 +177,45 @@
           "Quill"
         ]
       }
+    },
+    "quill-non-claims-pricing-list": {
+      "source": "mocked",
+      "analysisPromptVersion": "5",
+      "note": "Hand-written v5 reading: the list's non-claims are read as unchecked parts, and the rules drop them.",
+      "analysis": {
+        "claims": [
+          {
+            "excerpt": "Pro: $25/month, or $240/year",
+            "factId": "quill-f2",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Everything in Pro",
+            "factId": null,
+            "relation": "none"
+          },
+          {
+            "excerpt": "Custom thank-you pages",
+            "factId": null,
+            "relation": "none"
+          },
+          {
+            "excerpt": "Website: quill.so",
+            "factId": null,
+            "relation": "none"
+          }
+        ],
+        "relevantFactIds": [
+          "quill-f2"
+        ],
+        "coveredFactIds": [
+          "quill-f2"
+        ],
+        "namesakes": [],
+        "namedBrands": [
+          "Quill"
+        ]
+      }
     }
   }
 }

@@ -158,11 +158,11 @@ body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .si
    cards don't split across pages; every answer is expanded by the print button. */
 @media print {
   @page {
-    margin: 16mm 14mm;
+    margin: 12mm 12mm;
   }
   html,
   body {
-    font-size: 11pt;
+    font-size: 10pt;
     background: #fff;
   }
   body > header nav,
@@ -194,12 +194,30 @@ body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .si
   .reveal {
     animation: none !important;
   }
-  article,
-  blockquote,
-  li,
-  tr,
-  figure,
-  [class*="rounded-xl"] {
+  /* The full AI answers: small type in two columns, tight spacing, so all three assistants fit in few pages. */
+  section[aria-labelledby="all-answers"] blockquote {
+    font-size: 8pt;
+    line-height: 1.3;
+    column-count: 2;
+    column-gap: 14pt;
+    padding: 6pt 8pt !important;
+  }
+  section[aria-labelledby="all-answers"] blockquote > svg {
+    display: none;
+  }
+  section[aria-labelledby="all-answers"] blockquote * {
+    margin-top: 0 !important;
+    margin-bottom: 2pt !important;
+  }
+  section[aria-labelledby="all-answers"] li.rounded-xl {
+    padding: 8pt !important;
+  }
+  section[aria-labelledby="all-answers"] ol,
+  section[aria-labelledby="all-answers"] [class*="space-y-"] > * {
+    margin-top: 0 !important;
+  }
+  /* Only cards stay whole; long lists, quotes and sections flow across pages (no forced breaks, no blank pages). */
+  article {
     break-inside: avoid;
   }
   h1,
@@ -213,6 +231,16 @@ body:has([data-dark-header]:not([style*="none"]):not([hidden])) .site-header .si
   }
   .grid > * {
     margin-bottom: 0.75rem;
+  }
+  /* Short tiles (the scorecard questions) stay two by two. */
+  .grid.print-two-col {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+  }
+  .grid.print-two-col > * {
+    margin-bottom: 0;
+    break-inside: avoid;
   }
   a {
     color: inherit !important;

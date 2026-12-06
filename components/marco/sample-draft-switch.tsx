@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, CircleAlert, CircleCheck, Copy, Download } from "lucide-react";
 import { FactSource } from "@/components/marco/finding-card";
+import { InfoTip } from "@/components/marco/info-tip";
 import { Button } from "@/components/ui/button";
 import { DRAFT_FORMATS, FORMAT_HINTS, FORMAT_LABELS, type DraftFormat } from "@/lib/draft-formats";
 import type { SampleDraft } from "@/lib/sample-actions";
@@ -32,7 +33,12 @@ export function SampleDraftSwitch({ cardId, drafts, facts }: { cardId: string; d
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600">{SAMPLE_DRAFT_LABEL}</p>
+      <p className="text-sm text-slate-600">
+        {SAMPLE_DRAFT_LABEL}{" "}
+        <InfoTip label="Which lines are checked">
+          Greetings, the question line, the quoted AI words, “Source:” lines and the sign-off aren&apos;t claims, so they aren&apos;t checked.
+        </InfoTip>
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Correction format" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 print:hidden">
           {DRAFT_FORMATS.filter((f) => drafts.some((d) => d.format === f)).map((f) => {
@@ -61,13 +67,13 @@ export function SampleDraftSwitch({ cardId, drafts, facts }: { cardId: string; d
         </Button>
       </div>
 
-      {/* On screen: the chosen format. In print: every format. */}
+      {/* On screen: the chosen format. In print: the chosen format only, to keep the PDF short. */}
       {drafts.map((d) => (
         <div
           key={d.format}
           id={d.format === draft.format ? `${cardId}-draft` : undefined}
           aria-live={d.format === draft.format ? "polite" : undefined}
-          className={cn("space-y-3", d.format === draft.format ? "" : "hidden print:block")}
+          className={cn("space-y-3", d.format === draft.format ? "" : "hidden")}
         >
           <p className="text-sm font-medium text-slate-700">{FORMAT_LABELS[d.format]}</p>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-[15px] leading-relaxed whitespace-pre-line text-slate-900">{d.text}</div>
@@ -109,7 +115,6 @@ function ClaimChecks({ checks, facts }: { checks: SampleDraft["checks"]; facts: 
           );
         })}
       </ul>
-      <p className="mt-2 text-slate-600">Greetings, the question line, the quoted AI words, “Source:” lines and the sign-off aren&apos;t claims, so they aren&apos;t checked.</p>
     </details>
   );
 }

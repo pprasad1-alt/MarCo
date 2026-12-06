@@ -225,6 +225,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
       ) : (
         <AnswersList
           answers={results.answers}
+          site={results.plain.site}
           brandName={brand.name}
           feedback={canFeedback ? { auditId: id, byFinding: feedbackMap } : undefined}
         />

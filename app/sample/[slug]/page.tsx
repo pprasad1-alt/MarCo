@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cn } from "@/lib/utils";
 import { unconfirmedNote } from "@/lib/findings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -139,7 +140,7 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
           Results by assistant
         </SectionHeading>
         <Tabs defaultValue={assistants[0]?.assistant ?? "gemini"} className="gap-8">
-          <TabsList className={PILL_LIST}>
+          <TabsList className={cn(PILL_LIST, "print:hidden")}>
             {assistants.map((a) => (
               <TabsTrigger key={a.assistant} value={a.assistant} className={PILL_TRIGGER}>
                 {a.label}
@@ -148,7 +149,7 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
           </TabsList>
           {assistants.map((a) => (
             // Every tab is rendered so printing (or saving as PDF) includes all three assistants.
-            <TabsContent key={a.assistant} value={a.assistant} forceMount className="data-[state=inactive]:hidden print:data-[state=inactive]:block print:break-before-page">
+            <TabsContent key={a.assistant} value={a.assistant} forceMount className="data-[state=inactive]:hidden print:data-[state=inactive]:block">
               <AssistantTab
                 report={a}
                 brandName={sample.company.name}
@@ -224,6 +225,7 @@ function AssistantTab({
 
       <AnswersList
         answers={results.answers}
+        site={results.plain.site}
         brandName={brandName}
         title={`All ${results.answers.length} ${report.label} answers`}
         manualNote={`Collected manually · ${date}`}

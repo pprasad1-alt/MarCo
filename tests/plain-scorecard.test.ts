@@ -77,3 +77,11 @@ describe("Couldn't check stays out of top findings", () => {
     for (const a of tally().assistants) for (const f of a.results.topFindings) expect(f.kind === "unverifiable" && !f.needsVerification, f.id).toBe(false);
   });
 });
+
+describe("left out, in words", () => {
+  it("answers Yes or No with the count in words, and no percentage", () => {
+    const [gemini, chatgpt] = tally().assistants.map((a) => scorecardQuestions(a.results.plain, "Tally")[2]);
+    expect(gemini).toMatchObject({ value: "Yes", rate: null, answer: "In 1 of 2 answers about Tally, AI left out a relevant fact." });
+    expect(chatgpt).toMatchObject({ value: "No", rate: null });
+  });
+});

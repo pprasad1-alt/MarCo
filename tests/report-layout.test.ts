@@ -53,7 +53,7 @@ describe("the sample's combined summary", () => {
       "Tally",
     );
     expect(sentences[0]).toBe("Gemini, ChatGPT and Claude all named Tally in 3 of 3 answers to questions that don't name it.");
-    expect(sentences[1]).toMatch(/^Gemini and ChatGPT matched every checked fact\. Claude made 2 claims that may conflict with Tally's website\.$/);
+    expect(sentences[1]).toMatch(/^Gemini and ChatGPT matched every checked fact\. Claude got 2 pricing claims wrong, 1 of them partly\.$/);
     expect(sentences[2]).toBe("Gemini described TallyPrime in its answer about “What are the main features of Tally?”.");
     expect(sentences.length).toBeLessThanOrEqual(3);
     for (const s of sentences) expect(s).not.toMatch(BANNED_SUMMARY_WORDS);

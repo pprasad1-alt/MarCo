@@ -28,9 +28,9 @@ describe("report summary box", () => {
     expect(s.startHereId).toBe(results.topFindings[0].id);
   });
 
-  it("says 'may conflict' before facts are confirmed, and 'conflict with facts you confirmed' after", () => {
-    expect(buildSummary(results, { assistant: "Gemini", confirmed: false }).sentences.join(" ")).toMatch(/1 claim about you may conflict with your website\./);
-    expect(buildSummary(results, { assistant: "Gemini", confirmed: true }).sentences.join(" ")).toMatch(/1 claim about you conflicts with facts you confirmed\./);
+  it("says 'doesn't match your website' before facts are confirmed, and 'facts you confirmed' after, with no hedging", () => {
+    expect(buildSummary(results, { assistant: "Gemini", confirmed: false }).sentences.join(" ")).toMatch(/1 claim about you doesn't match your website\./);
+    expect(buildSummary(results, { assistant: "Gemini", confirmed: true }).sentences.join(" ")).toMatch(/1 claim about you doesn't match facts you confirmed\./);
   });
 
   it("every sentence uses counts and never claims cause, proof or improvement", () => {
@@ -53,6 +53,6 @@ describe("report summary box", () => {
     }
     expect(buildSummary(variants[1], { assistant: "Gemini", confirmed: false }).sentences[0]).toBe("Gemini included you in 3 of 3 answers to questions that don't name you.");
     expect(buildSummary(variants[2], { assistant: "Gemini", confirmed: false }).sentences[0]).toBe("Gemini left you out of 2 of 3 answers to questions that don't name you.");
-    expect(buildSummary(variants[3], { assistant: "Gemini", confirmed: true }).sentences[1]).toMatch(/^None of the \d+ claims about you conflicted with facts you confirmed\.$/);
+    expect(buildSummary(variants[3], { assistant: "Gemini", confirmed: true }).sentences[1]).toMatch(/^All \d+ checked claims about you matched facts you confirmed\.$/);
   });
 });

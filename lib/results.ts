@@ -172,7 +172,7 @@ export function buildSnapshotResults(
           potential: c.potential,
           title:
             kind === "inaccurate"
-              ? `May conflict with ${site}`
+              ? `Doesn't match ${site}`
               : kind === "partly_accurate"
                 ? `Partly matches ${site}`
               : kind === "accurate"

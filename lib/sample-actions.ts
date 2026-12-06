@@ -39,7 +39,8 @@ export type SampleActionCard = {
   outcome: ActionOutcome;
   assistant: string;
   observedIssue: string;
-  evidence: { quote: string; attribution: string; citations: RawCitation[] };
+  /** The AI's words; null when there's nothing to show (ChatGPT's "nothing to fix" card). */
+  evidence: { quote: string; attribution: string; citations: RawCitation[] } | null;
   /** More evidence from a different run (labelled as such on the card). */
   supportingEvidence?: { label: string; quote: string; attribution: string };
   priority: { relevance: 1 | 2 | 3; impact: 1 | 2 | 3; strength: EvidenceStrength } | null;
@@ -98,10 +99,13 @@ function draftsFrom(facts: Fact[], written: Record<DraftFormat, WrittenDraft>): 
 
 function tallyAiDrafts(brand: string, f7: Fact): SampleDraft[] {
   const s1 = "Tally AI lets you generate, edit and fix forms in plain language, free.";
-  const s2 = "Describe the form you want, and Tally AI will generate it, then edit or fix it in plain language.";
+  // Page section: three short sentences, no repetition, each linked to the Tally AI fact.
+  const p1 = "Tally AI is free.";
+  const p2 = "Describe the form you want in plain language, and Tally AI generates it.";
+  const p3 = "You can also ask it to edit or fix an existing form.";
   const faq = "Tally AI lets you generate, edit and fix forms in plain language, and it's free.";
   return draftsFrom([f7], {
-    page_section: { text: `${s1} ${s2}`, links: { [s1]: f7.id, [s2]: f7.id } },
+    page_section: { text: `${p1} ${p2} ${p3}`, links: { [p1]: f7.id, [p2]: f7.id, [p3]: f7.id } },
     faq: { text: `Q: Does ${brand} offer AI form generation?\n\nA: ${faq}`, links: { [faq]: f7.id } },
     listing_request: {
       text: [
@@ -122,18 +126,18 @@ function tallyAiDrafts(brand: string, f7: Fact): SampleDraft[] {
   });
 }
 
-function planDrafts(brand: string, f4: Fact, f5: Fact, wrong: string): SampleDraft[] {
+function planDrafts(brand: string, f3: Fact, f4: Fact, f5: Fact, wrong: string): SampleDraft[] {
   const pro = `${brand} Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.`;
   const business = `${brand} Business adds submission data retention controls, respondent email verification and 90-day version history.`;
-  const both = "Workspaces and custom email domains come with Pro.";
+  const price = "Business costs $89/month, or $890/year.";
   const proFaq = "Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.";
   const businessFaq = "Business adds submission data retention controls, respondent email verification and 90-day version history.";
   const partOfPro = `Workspaces and custom email domains are part of ${brand} Pro.`;
-  return draftsFrom([f4, f5], {
-    page_section: { text: `${pro} ${business} ${both}`, links: { [pro]: f4.id, [business]: f5.id, [both]: f4.id } },
+  return draftsFrom([f3, f4, f5], {
+    page_section: { text: `${pro} ${business} ${price}`, links: { [pro]: f4.id, [business]: f5.id, [price]: f3.id } },
     faq: {
-      text: `Q: What does each paid ${brand} plan add?\n\nA: ${proFaq} ${businessFaq}`,
-      links: { [proFaq]: f4.id, [businessFaq]: f5.id },
+      text: `Q: What does each paid ${brand} plan add?\n\nA: ${proFaq} ${businessFaq} ${price}`,
+      links: { [proFaq]: f4.id, [businessFaq]: f5.id, [price]: f3.id },
     },
     listing_request: {
       text: [
@@ -144,13 +148,14 @@ function planDrafts(brand: string, f4: Fact, f5: Fact, wrong: string): SampleDra
         "",
         partOfPro,
         business,
-        ...[...new Set([f4.sourceUrl, f5.sourceUrl])].map((u) => `Source: ${u}`),
+        price,
+        ...[...new Set([f3.sourceUrl, f4.sourceUrl, f5.sourceUrl])].map((u) => `Source: ${u}`),
         "",
         "Could you please update your page so it matches?",
         "Thank you for your help.",
         `The ${brand} team`,
       ].join("\n"),
-      links: { [partOfPro]: f4.id, [business]: f5.id },
+      links: { [partOfPro]: f4.id, [business]: f5.id, [price]: f3.id },
     },
   });
 }
@@ -178,11 +183,12 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
     const f = sample.facts.find((x) => x.id === id);
     return f ? { id: f.id, brandId: `sample-${sample.slug}`, factType: f.factType, value: f.value, sourceUrl: f.sourceUrl, confirmed: true, version: 1, confirmedAt: null } : null;
   };
+  const f3 = fact("f3");
   const f4 = fact("f4");
   const f5 = fact("f5");
   const f7 = fact("f7");
   const f14 = fact("f14");
-  if (!f4 || !f5 || !f7 || !f14) return null;
+  if (!f3 || !f4 || !f5 || !f7 || !f14) return null;
 
   // 1. Gemini app: TallyPrime brand confusion.
   const confusion = find(gemini, (f) => f.kind === "brand_confusion" && /TallyPrime/.test(f.quote));
@@ -193,18 +199,21 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
   const scanClaim = scanAiClaim();
   // 3. Claude: Pro features placed in the Business plan.
   const tier = find(claude, (f) => f.kind === "inaccurate" && /workspaces, custom email domains/.test(f.quote));
+  // ...and in the same answer, the Business price: $89 matches, $149 doesn't (partly accurate).
+  const businessPrice = find(claude, (f) => f.kind === "partly_accurate" && /\$149/.test(f.quote));
+  // Claude's features answer also left Tally AI out (same fix as Gemini's).
+  const claudeAiGap = find(claude, (f) => f.kind === "coverage_gap" && f.factId === "f7");
   // 4. ChatGPT: every checked claim matched.
   const gptFindings = findingsOf(chatgpt);
   const gptAccurate = gptFindings.filter((f) => f.kind === "accurate");
   const gptWrong = gptFindings.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate");
-  const gptExample = gptAccurate.find((f) => /^Pro: \$24\/month/.test(f.quote));
 
   const aboutQuote = pageQuote("https://tally.so/about", "we built Tally: a form builder that doesn’t break the bank and feels as simple as writing a document.");
   const aiQuote = pageQuote("https://tally.so/features", "Generate, edit and fix forms in plain language with Tally AI.");
   const proWorkspaces = pageQuote("https://tally.so/pricing", "Workspaces & folders. Organize forms into workspaces and folders, and manage team access.");
   const proEmail = pageQuote("https://tally.so/pricing", "Custom email domains. Send email notifications from your custom domain.");
   if (
-    !confusion || !aiGap || !aiGapAnswer?.run.answer?.includes(aiGapQuote) || !scanClaim || !tier || !gptExample || gptWrong.length > 0 ||
+    !confusion || !aiGap || !aiGapAnswer?.run.answer?.includes(aiGapQuote) || !scanClaim || !tier || !businessPrice || gptWrong.length > 0 ||
     !aboutQuote || !aiQuote || !proWorkspaces || !proEmail
   )
     return null;
@@ -240,8 +249,8 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
       title: `Gemini left out Tally AI when describing ${brand}'s features`,
       kind: "coverage_gap",
       outcome: "correction",
-      assistant: "Gemini",
-      observedIssue: `Asked about ${brand}'s main features, Gemini listed the editor, the free plan, logic, payments and integrations, but not Tally AI, which generates, edits and fixes forms in plain language for free. A separate Gemini scan went further and said ${brand} has no AI form generation.`,
+      assistant: claudeAiGap ? "Gemini and Claude" : "Gemini",
+      observedIssue: `Asked about ${brand}'s main features, Gemini listed the editor, the free plan, logic, payments and integrations, but not Tally AI, which generates, edits and fixes forms in plain language for free. ${claudeAiGap ? " Claude's answer to the same question left Tally AI out too." : ""} A separate Gemini scan went further and said ${brand} has no AI form generation.`,
       evidence: {
         quote: aiGapQuote,
         attribution: `Gemini answer to: “${aiGap.question}”. Its list of ${brand}'s features doesn't mention Tally AI.`,
@@ -263,17 +272,18 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
       reason: `Buyers comparing form builders often ask about AI features. ${brand}'s website mentions Tally AI only as a list item, and a clear, specific sentence gives AI assistants something accurate to repeat.`,
       facts: [f7],
       drafts: tallyAiDrafts(brand, f7),
-      findingIds: [aiGap.id],
+      findingIds: [aiGap.id, ...(claudeAiGap ? [claudeAiGap.id] : [])],
       tabLinks: [],
     },
     {
       id: "fix-plan-features",
-      title: "Claude placed Pro features in the Business plan",
+      title: "Claude got the Business plan wrong: its features and its price",
       kind: "inaccurate",
       outcome: "correction",
       assistant: "Claude",
-      observedIssue: `Claude said workspaces and custom email domains are reserved for the Business plan. ${brand}'s website puts both in Pro; Business adds data retention controls, respondent email verification and 90-day version history.`,
+      observedIssue: `Claude said workspaces and custom email domains are reserved for the Business plan, and in the same answer gave $149 per month as a Business price next to the right one. ${brand}'s website puts both features in Pro; Business adds data retention controls, respondent email verification and 90-day version history. Business costs $89/month, or $890/year.`,
       evidence: { quote: tier.quote, attribution: `Claude answer to: “${tier.question}”`, citations: tier.citations },
+      supportingEvidence: { label: "Also in the same answer (partly accurate)", quote: businessPrice.quote, attribution: `Claude answer to: “${businessPrice.question}”` },
       priority: priorityOf(tier),
       destination: "Plans and pricing page (tally.so/pricing)",
       contentCheck: contentCheck(
@@ -281,11 +291,11 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
         `${host(proWorkspaces)} lists both under Pro as plan feature items: “${proWorkspaces.text}” and “${proEmail.text}” There's no plain sentence about what each plan adds. SSO isn't mentioned on the page, so that part of Claude's sentence couldn't be checked (checked on ${SITE_CHECKED_ON}).`,
         [proWorkspaces, proEmail],
       ),
-      recommendedAction: "Add a short section to the plans and pricing page that says in plain sentences what Pro adds and what Business adds.",
-      reason: "Pricing questions matter most to buyers, and Claude moved features to a more expensive plan. Each plan's features appear only as list items, so plain sentences give AI assistants clear wording to repeat.",
-      facts: [f4, f5],
-      drafts: planDrafts(brand, f4, f5, tier.quote),
-      findingIds: [tier.id],
+      recommendedAction: "Add a short section to the plans and pricing page that says in plain sentences what Pro adds, what Business adds and what Business costs.",
+      reason: "Pricing questions matter most to buyers, and Claude moved features to a more expensive plan and quoted a Business price that doesn't match. Each plan's features appear only as list items, so plain sentences give AI assistants clear wording to repeat.",
+      facts: [f3, f4, f5],
+      drafts: planDrafts(brand, f3, f4, f5, tier.quote),
+      findingIds: [tier.id, businessPrice.id],
       tabLinks: [],
     },
     {
@@ -295,7 +305,7 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
       outcome: "no_correction",
       assistant: "ChatGPT",
       observedIssue: `Every claim we could check matched tally.so (${gptAccurate.length} of ${gptAccurate.length + gptWrong.length}). Nothing to fix.`,
-      evidence: { quote: gptExample.quote, attribution: `ChatGPT answer to: “${gptExample.question}”`, citations: gptExample.citations },
+      evidence: null,
       priority: null,
       destination: "None",
       contentCheck: contentCheck("not_applicable", "Nothing to check: every checked claim matched.", []),
@@ -336,7 +346,7 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       `- Outcome: ${OUTCOME_TEXT[c.outcome]}`,
       `- Assistant: ${md(c.assistant)}`,
       `- Observed issue: ${md(c.observedIssue)}`,
-      `- Evidence: “${md(c.evidence.quote)}” (${md(c.evidence.attribution)})`,
+      ...(c.evidence ? [`- Evidence: “${md(c.evidence.quote)}” (${md(c.evidence.attribution)})`] : []),
       ...(c.supportingEvidence ? [`- ${md(c.supportingEvidence.label)}: “${md(c.supportingEvidence.quote)}” (${md(c.supportingEvidence.attribution)})`] : []),
       `- Priority: ${c.priority ? `buyer relevance ${c.priority.relevance}/3, business impact ${c.priority.impact}/3, evidence ${c.priority.strength}` : "not needed"}`,
       `- Effort: ${c.effort ? c.effort[0].toUpperCase() + c.effort.slice(1) : "none"}`,

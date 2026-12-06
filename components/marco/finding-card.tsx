@@ -4,8 +4,6 @@ import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FINDING_STYLES, factSourceLabel } from "@/lib/findings";
 import { cn } from "@/lib/utils";
-import { EvidenceRuleTip } from "@/components/marco/info-tip";
-import { EVIDENCE_RULE } from "@/lib/priority";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
 import type { Finding } from "@/lib/results";
 import type { FeedbackReason } from "@/lib/types";
@@ -61,13 +59,9 @@ export function FindingCard({
           isn&apos;t labelled inaccurate.
         </p>
       )}
-      {finding.priority && (
-        <p className="text-sm text-slate-600">
-          Priority: buyer relevance <span className="font-mono text-slate-700">{finding.priority.relevance}/3</span>,
-          business impact <span className="font-mono text-slate-700">{finding.priority.impact}/3</span>, evidence:{" "}
-          <span className="text-slate-700">{finding.priority.strength}</span> <EvidenceRuleTip rule={EVIDENCE_RULE} />
-          {finding.priority.occurrences > 1 && ` (seen in ${finding.priority.occurrences} answers)`}
-        </p>
+      {/* Priority lives in the action card's details; here only how often it showed up, when more than once. */}
+      {finding.priority && finding.priority.occurrences > 1 && (
+        <p className="text-sm text-slate-600">Seen in {finding.priority.occurrences} answers</p>
       )}
       {finding.kind !== "coverage_gap" && (
         <EvidenceQuote
