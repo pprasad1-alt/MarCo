@@ -175,11 +175,11 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
       : claim,
   );
   // Not claims: a bare list item of a few words ("- Custom thank-you pages"), a website name ("Website: tally.so")
-  // or a plan-inheritance line ("Everything in Pro"). Dropped only when no fact backs or contradicts them, so they
-  // are never counted or shown as "Couldn't check".
+  // or a plan-inheritance line ("Everything in Pro"). They are never counted, whether they match a fact or can't be
+  // checked. One that contradicts a fact stays (a wrong plan or price is still worth showing).
   for (let i = claims.length - 1; i >= 0; i--) {
     const c = claims[i];
-    if (c.label === "unverifiable" && !c.needsVerification && isNonClaim(c.answerExcerpt)) claims.splice(i, 1);
+    if ((c.label === "accurate" || c.label === "unverifiable") && !c.needsVerification && isNonClaim(c.answerExcerpt)) claims.splice(i, 1);
   }
   const claimsAboutBrand = claims.length;
 
@@ -252,7 +252,7 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
   return { claims, gaps };
 }
 
-/** A line that isn't a claim about the company: a short bare list item, a website name or "Everything in Pro". */
+/** A line that isn't a claim about the company: a short bare list item (no number or price), a website name or "Everything in Pro". */
 export function isNonClaim(excerpt: string): boolean {
   const text = excerpt.trim();
   const listItem = /^([-*•]|\d+[.)])\s+/.test(text);
@@ -262,7 +262,8 @@ export function isNonClaim(excerpt: string): boolean {
     .replace(/[.:;!]+$/, "")
     .trim();
   const words = body.split(/\s+/).filter(Boolean).length;
-  if (listItem && words < 5) return true;
+  // A short list item with a number or price ("- Pro: $25/month") is still a claim.
+  if (listItem && words < 5 && !/[\d$€£¥]/.test(body)) return true;
   if (/^(official\s+)?(website|site|url|homepage|web\s?site)\s*:\s*\S+$/i.test(body)) return true;
   if (/^everything (in|from) (the )?[\p{L}\s]{1,30}( plan)?$/iu.test(body)) return true;
   return false;

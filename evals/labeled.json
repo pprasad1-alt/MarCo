@@ -1075,7 +1075,7 @@
         "text": "What do Quill's paid plans include?",
         "focusArea": "pricing_plans"
       },
-      "answer": "Quill's paid plans:\n\n- Pro: $25/month, or $240/year\n- Everything in Pro\n- Custom thank-you pages\n\nWebsite: quill.so",
+      "answer": "Quill's paid plans:\n\n- Pro: $25/month, or $240/year\n- Everything in Pro\n- Custom thank-you pages\n- Custom domains\n\nWebsite: quill.so",
       "expected": {
         "claims": [
           {
@@ -1088,10 +1088,11 @@
         "nonClaims": [
           "- Everything in Pro",
           "- Custom thank-you pages",
-          "Website: quill.so"
+          "Website: quill.so",
+          "- Custom domains"
         ]
       },
-      "note": "Short bare list items, website names and \"Everything in Pro\" lines aren't claims: never counted or shown as Couldn't check."
+      "note": "Short bare list items (with no number or price), website names and \"Everything in Pro\" lines aren't claims: never counted, whether they match a fact or couldn't be checked."
     }
   ]
 }

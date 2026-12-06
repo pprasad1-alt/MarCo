@@ -24,6 +24,8 @@ type Props = {
    */
   visibilityGap?: boolean;
   namedInstead?: string[];
+  /** Skip "Citation evidence unavailable" (the same answer's sources are already shown nearby). */
+  hideMissingSources?: boolean;
   className?: string;
 };
 
@@ -37,7 +39,7 @@ function safeHref(url: string): string | null {
   }
 }
 
-export function EvidenceQuote({ quote, attribution, sources, whyItMatters, formatted = false, visibilityGap = false, namedInstead, className }: Props) {
+export function EvidenceQuote({ quote, attribution, sources, whyItMatters, formatted = false, visibilityGap = false, namedInstead, hideMissingSources = false, className }: Props) {
   const hasSources = Boolean(sources && sources.length > 0);
   const named = visibilityGap ? (namedInstead ?? namesFromLayout(quote).filter((n) => mentionsBrand(quote, n))).slice(0, 6) : [];
   return (
@@ -88,7 +90,7 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, forma
               })}
             </ul>
           </div>
-        ) : (
+        ) : hideMissingSources ? null : (
           <p className="flex items-center gap-1.5">
             <Link2Off className="size-4 shrink-0" aria-hidden="true" />
             Citation evidence unavailable

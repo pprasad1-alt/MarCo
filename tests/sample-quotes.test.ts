@@ -34,7 +34,7 @@ describe("Tally sample quotes are word for word", () => {
         expect(passages.some((p) => p.text.includes(m[1])) || facts.some((f) => f.includes(m[1])), `${c.id}: ${m[1]}`).toBe(true);
       }
     }
-    expect(built[0].contentCheck.quotes[0]).toEqual({
+    expect(built[2].contentCheck.quotes[0]).toEqual({
       url: "https://tally.so/about",
       text: "we built Tally: a form builder that doesn’t break the bank and feels as simple as writing a document.",
     });

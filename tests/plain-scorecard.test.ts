@@ -22,10 +22,10 @@ describe("plain scorecard", () => {
     for (const q of qs) expect(`${q.question} ${q.answer} ${q.detail ?? ""} ${q.tip}`).not.toMatch(/\byou(r)?\b/i);
   });
 
-  it("ChatGPT: every claim we could check matched tally.so, 60 of 60", () => {
+  it("ChatGPT: every claim we could check matched tally.so, 40 of 40", () => {
     const facts = scorecardQuestions(tally().assistants[1].results.plain, "Tally")[1];
-    expect(facts.value).toBe("60 of 60");
-    expect(facts.answer).toBe("60 of 60 claims match tally.so.");
+    expect(facts.value).toBe("40 of 40");
+    expect(facts.answer).toBe("40 of 40 claims match tally.so.");
   });
 
   it("Couldn't check appears only in the tip; 'verified' only after confirmation", () => {

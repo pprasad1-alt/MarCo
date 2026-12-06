@@ -246,11 +246,11 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
     },
     {
       id: "fix-tally-ai",
-      title: `Gemini left out Tally AI when describing ${brand}'s features`,
+      title: `${claudeAiGap ? "Gemini and Claude" : "Gemini"} left out Tally AI when describing ${brand}'s features`,
       kind: "coverage_gap",
       outcome: "correction",
       assistant: claudeAiGap ? "Gemini and Claude" : "Gemini",
-      observedIssue: `Asked about ${brand}'s main features, Gemini listed the editor, the free plan, logic, payments and integrations, but not Tally AI, which generates, edits and fixes forms in plain language for free. ${claudeAiGap ? " Claude's answer to the same question left Tally AI out too." : ""} A separate Gemini scan went further and said ${brand} has no AI form generation.`,
+      observedIssue: `Asked about ${brand}'s main features, Gemini listed the editor, the free plan, logic, payments and integrations, but not Tally AI, which generates, edits and fixes forms in plain language for free.${claudeAiGap ? " Claude's answer to the same question left Tally AI out too." : ""} A separate Gemini scan went further and said ${brand} has no AI form generation.`,
       evidence: {
         quote: aiGapQuote,
         attribution: `Gemini answer to: “${aiGap.question}”. Its list of ${brand}'s features doesn't mention Tally AI.`,
@@ -317,7 +317,9 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
       tabLinks: ["chatgpt"],
     },
   ];
-  return cards.map((c) => ({ ...c, effort: effortFor(c) }));
+  // Numbered in display order: Fix now, then Look into, then Nothing to fix.
+  const order: Record<SampleActionCard["outcome"], number> = { correction: 0, investigate: 1, no_correction: 2 };
+  return cards.map((c) => ({ ...c, effort: effortFor(c) })).sort((a, b) => order[a.outcome] - order[b.outcome]);
 }
 
 /** finding id -> card, for the "See what to fix" links in the tabs. */
@@ -348,7 +350,7 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       `- Observed issue: ${md(c.observedIssue)}`,
       ...(c.evidence ? [`- Evidence: “${md(c.evidence.quote)}” (${md(c.evidence.attribution)})`] : []),
       ...(c.supportingEvidence ? [`- ${md(c.supportingEvidence.label)}: “${md(c.supportingEvidence.quote)}” (${md(c.supportingEvidence.attribution)})`] : []),
-      `- Priority: ${c.priority ? `buyer relevance ${c.priority.relevance}/3, business impact ${c.priority.impact}/3, evidence ${c.priority.strength}` : "not needed"}`,
+      `- Priority: ${c.priority ? `buyer relevance ${c.priority.relevance}/3, business impact ${c.priority.impact}/3` : "not needed"}`,
       `- Effort: ${c.effort ? c.effort[0].toUpperCase() + c.effort.slice(1) : "none"}`,
       `- Destination: ${md(c.destination)}`,
       `- Content check: ${md(c.contentCheck.label)}. ${md(c.contentCheck.note)}`,

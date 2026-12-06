@@ -200,6 +200,11 @@
             "relation": "none"
           },
           {
+            "excerpt": "Custom domains",
+            "factId": "quill-f3",
+            "relation": "supports"
+          },
+          {
             "excerpt": "Website: quill.so",
             "factId": null,
             "relation": "none"
