@@ -187,9 +187,12 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     const prev = firstByName.get(key);
     if (!prev || at(n.excerpt) < at(prev.excerpt)) firstByName.set(key, n);
   }
+  // Own id series ("-n1", "-n2"): merged claims keep their reading's numbering, so "-c{length+1}" could repeat one.
+  let namesakeNo = 0;
   for (const n of firstByName.values()) {
+    namesakeNo += 1;
     claims.push({
-      id: `${run.id}-c${claims.length + 1}`,
+      id: `${run.id}-n${namesakeNo}`,
       auditRunId: run.id,
       answerExcerpt: n.excerpt,
       label: "brand_confusion",

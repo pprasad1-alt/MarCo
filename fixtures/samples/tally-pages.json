@@ -1,0 +1,30 @@
+{
+  "_about": "Passages copied word for word from tally.so pages, read by hand (no AI) on 6 December 2026. The Tally sample's content checks quote only from these passages; tests/sample-quotes.test.ts fails the build if a quote isn't found here, in the saved AI answers or in the facts file. Visible text only: link text kept, markup dropped.",
+  "checkedOn": "6 December 2026",
+  "pages": [
+    {
+      "url": "https://tally.so/about",
+      "passages": ["we built Tally: a form builder that doesn’t break the bank and feels as simple as writing a document."]
+    },
+    {
+      "url": "https://tally.so/features",
+      "passages": [
+        "Generate, edit and fix forms in plain language with Tally AI.",
+        "Workspaces and folders Group related forms and manage access rights with workspaces.",
+        "Custom email domains Send email notifications from your custom domain."
+      ]
+    },
+    {
+      "url": "https://tally.so/pricing",
+      "passages": [
+        "Workspaces & folders. Organize forms into workspaces and folders, and manage team access.",
+        "Custom email domains. Send email notifications from your custom domain.",
+        "Everything in Pro. Plus the following features tailored for organizations with advanced needs.",
+        "Control data retention. Automatically delete form submissions after a set period to comply with privacy frameworks.",
+        "Verify emails. Confirm respondents' email addresses to capture high-quality leads and increase conversions.",
+        "Version history. Restore your form to a previous version up to 90 days ago.",
+        "More to come. We are working on more Business features. Stay tuned!"
+      ]
+    }
+  ]
+}

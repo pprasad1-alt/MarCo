@@ -27,30 +27,68 @@ describe("Tally sample: What to fix (no AI calls)", () => {
     expect(built.slice(0, 3).every((c) => c.effort === "low")).toBe(true);
   });
 
-  it("quotes every piece of evidence word for word from the saved answers", () => {
+  it("card 2 is Gemini leaving out Tally AI, with the scan's claim as evidence from a separate run", () => {
     const { built } = cards();
-    const all = [
-      ...Object.values(tallyRaw.assistants).flatMap((a) => a.answers.map((x) => x.answer)),
-      ...scan.answers.map((a) => a.answer),
-    ];
-    for (const c of built) expect(all.some((a) => a.includes(c.evidence.quote))).toBe(true);
-    expect(built[1].evidence.quote).toMatch(/doesn't offer native AI form generation/);
+    const c = built[1];
+    expect(c.title).toBe("Gemini left out Tally AI when describing Tally's features");
+    expect(c.kind).toBe("coverage_gap");
+    expect(c.outcome).toBe("correction");
+    expect(c.destination).toBe("Features page (tally.so/features), the Tally AI section");
+    expect(c.findingIds).toEqual(["gemini-q5-g1"]);
+    expect(c.supportingEvidence?.label).toMatch(/separate run/);
+    expect(c.supportingEvidence?.quote).toMatch(/doesn't offer native AI form generation/);
   });
 
-  it("drafts only for cards 2 and 3, in all three formats, with every sentence supported by F4, F5 or F7", () => {
+  it("finding ids are unique, so a link points to one finding", () => {
+    const { report } = cards();
+    const ids = report.assistants.flatMap((a) => a.results.answers.flatMap((v) => v.findings.map((f) => f.id)));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("each card's badge matches the finding it links from", () => {
+    const { built, report } = cards();
+    const all = report.assistants.flatMap((a) => a.results.answers.flatMap((v) => v.findings));
+    for (const c of built) {
+      for (const id of c.findingIds) expect(all.find((f) => f.id === id)?.kind, c.id).toBe(c.kind);
+    }
+  });
+
+  it("drafts only for cards 2 and 3, hand-written, every claim linked to a fact and passing the claim checks", () => {
     const { built } = cards();
     expect(built[0].drafts).toBeNull();
     expect(built[3].drafts).toBeNull();
+    expect(built[1].drafts![0].text).toContain("Tally AI lets you generate, edit and fix forms in plain language, free.");
+    expect(built[2].drafts![0].text.split(/(?<=\.)\s+/).length).toBeLessThanOrEqual(3);
     for (const c of [built[1], built[2]]) {
       expect(c.drafts?.map((d) => d.format)).toEqual(["page_section", "faq", "listing_request"]);
       for (const d of c.drafts!) {
         expect(d.checks.length).toBeGreaterThan(0);
-        expect(d.checks.every((k) => k.supported)).toBe(true);
-        expect(d.checks.every((k) => ["F4", "F5", "F7"].includes(k.factId ?? ""))).toBe(true);
+        expect(d.checks.every((k) => k.supported), `${c.id} ${d.format}`).toBe(true);
+        for (const k of d.checks) {
+          const fact = c.facts.find((f) => f.id === k.factId);
+          expect(fact, k.claimText).toBeDefined();
+          // A linked sentence says nothing the fact doesn't: its content words all appear in the fact.
+          const allowed = new Set(["with", "tally", "lets", "describe", "want", "will", "then", "come", "comes", "part", "removal", "free", "it's"]);
+          const words = k.claimText.toLowerCase().match(/[a-z0-9'’-]+/g) ?? [];
+          for (const w of words) if (w.length >= 4 && !allowed.has(w)) expect(fact!.value.toLowerCase(), `${w} in “${k.claimText}”`).toContain(w.replace(/[.,]$/, ""));
+        }
       }
     }
-    // Nothing about SSO (no fact states it).
+    // Nothing about SSO (no fact states it), outside the quoted AI words.
     expect(built[2].drafts!.some((d) => /SSO/.test(d.text.replace(/An AI assistant.*\n/, "")))).toBe(false);
+  });
+
+  it("ChatGPT: every claim we could check matched tally.so (60 of 60)", () => {
+    const { built } = cards();
+    expect(built[3].observedIssue).toBe("Every claim we could check matched tally.so (60 of 60). Nothing to fix.");
+  });
+
+  it("shows no fact codes and never says verified", () => {
+    const { built } = cards();
+    const text = JSON.stringify(built.map(({ facts: _f, drafts, ...rest }) => ({ ...rest, drafts: drafts?.map((d) => d.text) })));
+    expect(text).not.toMatch(/\bF\d+\b|\bfact f\d+/i);
+    expect(text).not.toMatch(/verified/i);
+    expect(sampleActionsMarkdown("Tally", built)).not.toMatch(/\bF\d+\b|fact f\d+|verified/i);
   });
 
   it("links each card from its finding in the tabs", () => {
