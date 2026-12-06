@@ -10,7 +10,8 @@ export type Inline = { text: string; bold: boolean }[];
 export type Block =
   | { type: "paragraph"; inline: Inline }
   | { type: "heading"; inline: Inline }
-  | { type: "list"; ordered: boolean; items: Inline[] }
+  /** `numbers`: for a numbered list, the number written on each item ("2." stays 2, even after a paragraph). */
+  | { type: "list"; ordered: boolean; items: Inline[]; numbers?: number[] }
   | { type: "table"; header: Inline[]; rows: Inline[][] };
 
 /** "**bold**" becomes bold; "[text](url)" becomes its text; backslash escapes are dropped. */
@@ -74,8 +75,12 @@ export function parseAnswer(answer: string): Block[] {
       const ordered = !bullet.test(line);
       const re = ordered ? numbered : bullet;
       const items: Inline[] = [];
-      while (i < lines.length && re.test(lines[i])) items.push(parseInline(lines[i++].replace(re, "")));
-      blocks.push({ type: "list", ordered, items });
+      const numbers: number[] = [];
+      while (i < lines.length && re.test(lines[i])) {
+        if (ordered) numbers.push(Number(lines[i].match(/\d+/)![0]));
+        items.push(parseInline(lines[i++].replace(re, "")));
+      }
+      blocks.push(ordered ? { type: "list", ordered, items, numbers } : { type: "list", ordered, items });
       continue;
     }
     // A paragraph: consecutive plain lines, kept as separate lines.
@@ -90,6 +95,16 @@ export function parseAnswer(answer: string): Block[] {
     blocks.push({ type: "paragraph", inline: parseInline(para.join("\n")) });
   }
   return blocks;
+}
+
+/**
+ * True when the answer's own text lists its sources: a "Sources:" (or References, Citations) line,
+ * a link, or a bracketed site name such as "[tally.so]". Then "Citation evidence unavailable" isn't shown.
+ */
+export function answerListsSources(answer: string): boolean {
+  if (/^[\s>#*_-]*(sources?|references|citations|links)[*_]*\s*(:|$)/im.test(answer)) return true;
+  if (/https?:\/\/\S+/i.test(answer)) return true;
+  return /\[[\w-]+(\.[\w-]+)*\.[a-z]{2,}\]/i.test(answer);
 }
 
 /** The plain words of an answer as displayed (for checking that formatting never drops or adds words). */

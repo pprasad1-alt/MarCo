@@ -37,7 +37,8 @@ export function AnswerText({ text }: { text: string }) {
           return (
             <List key={i} className={b.ordered ? "list-decimal space-y-1 pl-5" : "list-disc space-y-1 pl-5"}>
               {b.items.map((item, j) => (
-                <li key={j}>
+                // The number the answer wrote, so a list split by a paragraph or blank line doesn't restart at 1.
+                <li key={j} value={b.numbers?.[j]}>
                   <Text inline={item} />
                 </li>
               ))}

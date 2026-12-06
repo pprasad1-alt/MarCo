@@ -1,6 +1,6 @@
 import { Link2Off, Quote } from "lucide-react";
 import { AnswerText } from "@/components/marco/answer-text";
-import { groupSources, leadSentences } from "@/lib/answer-format";
+import { answerListsSources, groupSources, leadSentences } from "@/lib/answer-format";
 import { namesFromLayout } from "@/lib/named-brands";
 import { mentionsBrand } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ type Props = {
   quote: string;
   /** Who said it, e.g. "Gemini answer to: What are the best ...?" */
   attribution?: string;
-  /** Sources the AI cited. Empty or missing = "Citation evidence unavailable". */
+  /** Sources the AI cited. Empty or missing = "Citation evidence unavailable", unless the answer lists its sources itself. */
   sources?: Source[];
   /** One line on why this matters to the business. */
   whyItMatters?: string;
@@ -90,7 +90,7 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, forma
               })}
             </ul>
           </div>
-        ) : hideMissingSources ? null : (
+        ) : hideMissingSources || answerListsSources(quote) ? null : (
           <p className="flex items-center gap-1.5">
             <Link2Off className="size-4 shrink-0" aria-hidden="true" />
             Citation evidence unavailable
