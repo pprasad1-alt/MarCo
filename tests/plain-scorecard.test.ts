@@ -71,3 +71,9 @@ describe("Couldn't check stays out of summaries", () => {
     for (const s of all) expect(s).not.toMatch(/couldn.t (be )?check|unverifiable/i);
   });
 });
+
+describe("Couldn't check stays out of top findings", () => {
+  it("top findings never show a claim that couldn't be checked, unless its numbers need a person's check", () => {
+    for (const a of tally().assistants) for (const f of a.results.topFindings) expect(f.kind === "unverifiable" && !f.needsVerification, f.id).toBe(false);
+  });
+});

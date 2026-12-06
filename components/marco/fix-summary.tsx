@@ -29,7 +29,7 @@ export function FixSummary({ items, label = "Summary of what to fix" }: { items:
             {list.length ? (
               <ul className="mt-2 space-y-1.5">
                 {list.map((i) => (
-                  <li key={i.href} className="truncate text-sm" title={i.title}>
+                  <li key={i.href} className="text-sm">
                     <a href={i.href} className="text-indigo-700 underline-offset-2 hover:underline">
                       <span className="font-mono text-slate-500">{i.number}.</span> {i.title}
                     </a>

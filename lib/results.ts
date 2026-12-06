@@ -249,8 +249,9 @@ export function buildSnapshotResults(
   }
   const score = (f: Finding) =>
     KIND_WEIGHT[f.kind] * 10 + FOCUS_WEIGHT[f.focusArea];
+  // Top findings are issues: never accurate claims, and "Couldn't check" only when the numbers need a person's check.
   const ranked = all
-    .filter((f) => f.kind !== "accurate")
+    .filter((f) => f.kind !== "accurate" && (f.kind !== "unverifiable" || f.needsVerification))
     .sort((a, b) => score(b) - score(a));
 
   // Top 3: the strongest finding of each kind first (variety), then by score.
