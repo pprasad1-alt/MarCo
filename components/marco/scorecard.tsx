@@ -1,36 +1,20 @@
 import { InfoTip } from "@/components/marco/info-tip";
-import { MetricTile } from "@/components/marco/metric-tile";
-import type { CompetitorMention, Metric } from "@/lib/scorecard";
-
-const GROUPS: { title: string; description: string; ids: string[] }[] = [
-  {
-    title: "Are you mentioned?",
-    description: "In answers to buyer questions that don't name you.",
-    ids: ["unaided-mention"],
-  },
-  {
-    title: "Is it accurate?",
-    description: "What AI says about you, checked against your facts.",
-    ids: ["verified-accuracy", "unsupported-claims", "coverage-gaps"],
-  },
-  {
-    title: "Is there evidence?",
-    description: "Whether AI answers listed the sources they used.",
-    ids: ["citations-discovery", "citations-fact"],
-  },
-];
+import { FINDING_STYLES } from "@/lib/findings";
+import type { CompetitorMention, PlainScorecard } from "@/lib/scorecard";
+import { scorecardQuestions, type ScorecardQuestion } from "@/lib/scorecard-questions";
+import { cn } from "@/lib/utils";
 
 /** Who was named in discovery answers, one row each, with the brand on the same list. */
-export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; company?: string }) {
+export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; company: string }) {
   if (rows.length === 0) return null;
   const total = rows.find((r) => r.isBrand)?.total ?? rows[0].total;
   const named = rows.some((r) => r.named);
   return (
     <div className="card-lift space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-700">{named ? "Named most often" : "Who AI named"}</h4>
+        <p className="text-sm font-semibold text-slate-700">{named ? "Named most often" : "Who AI named"}</p>
         <InfoTip label="How 'Who AI named' is counted">
-          In {total} discovery answers that don&apos;t name {company ?? "you"}.{" "}
+          In {total} discovery answers that don&apos;t name {company}.{" "}
           {named
             ? "No competitors are confirmed yet, so this lists the 5 brands the answers named most often."
             : "A competitor named in the question itself isn't counted for that answer."}
@@ -42,7 +26,6 @@ export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; c
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className={r.isBrand ? "font-semibold text-slate-900" : "text-slate-700"}>
                 {r.name}
-                {r.isBrand && !company && <span className="font-normal text-slate-500"> (you)</span>}
               </span>
               <span className="font-mono font-semibold text-slate-800">
                 {r.count} of {r.total}
@@ -61,40 +44,46 @@ export function CompetitorList({ rows, company }: { rows: CompetitorMention[]; c
   );
 }
 
-/** Separate metrics in three plain-language groups. Never a combined score. */
-export function Scorecard({ metrics, competitors = [], company }: { metrics: Metric[]; competitors?: CompetitorMention[]; company?: string }) {
-  const byId = new Map(metrics.map((m) => [m.id, m]));
-  const used = new Set(GROUPS.flatMap((g) => g.ids));
-  const other = metrics.filter((m) => !used.has(m.id));
-  // Read by someone else (share links): name the company instead of "you".
-  const base = company
-    ? GROUPS.map((g) => ({
-        ...g,
-        title: g.title.replace("Are you mentioned?", `Is ${company} mentioned?`),
-        description: g.description.replace("don't name you", `don't name ${company}`).replace("about you, checked against your facts", `about ${company}, checked against its website`),
-      }))
-    : GROUPS;
-  const groups = [...base, ...(other.length ? [{ title: "Other", description: "", ids: other.map((m) => m.id) }] : [])];
+function QuestionTile({ q, level }: { q: ScorecardQuestion; level: 3 | 4 }) {
+  const H = level === 3 ? "h3" : "h4";
+  const edge = q.tone === "neutral" ? "border-l-slate-300" : FINDING_STYLES[q.tone].edge;
   return (
-    <div className="space-y-8">
-      {groups.map((g) => {
-        const items = g.ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
-        if (items.length === 0) return null;
-        return (
-          <div key={g.title} className="space-y-3">
-            <div className="flex items-center gap-1.5">
-              <h3 className="font-semibold text-slate-900">{g.title}</h3>
-              {g.description && <InfoTip label={`About "${g.title}"`}>{g.description}</InfoTip>}
-            </div>
-            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((m) => (
-                <MetricTile key={m.id} {...m} />
-              ))}
-              {g.ids.includes("unaided-mention") && <CompetitorList rows={competitors} company={company} />}
-            </div>
-          </div>
-        );
-      })}
+    <div className={cn("card-lift flex flex-col gap-2 rounded-2xl border border-l-[3px] border-slate-200 bg-white p-5 shadow-sm", edge)}>
+      <div className="flex items-start justify-between gap-2">
+        <H className="text-sm font-semibold text-slate-800">{q.question}</H>
+        <InfoTip label={`How "${q.question}" is counted`}>{q.tip}</InfoTip>
+      </div>
+      <p className="font-mono text-3xl font-bold tracking-tight text-slate-900">
+        {q.value}
+        {q.rate !== null && <span className="ml-2 text-sm font-medium text-slate-500">{q.rate}%</span>}
+      </p>
+      <p className="text-sm text-slate-700">{q.answer}</p>
+      {q.detail && <p className="text-sm font-medium text-slate-700">{q.detail}</p>}
+    </div>
+  );
+}
+
+/** Four plain questions, each with a plain answer and its count. Separate measures, never a combined score. */
+export function Scorecard({
+  plain,
+  competitors = [],
+  company,
+  level = 3,
+}: {
+  plain: PlainScorecard;
+  competitors?: CompetitorMention[];
+  company: string;
+  /** Heading level of each question (4 when the scorecard sits under an h3, as in the sample's tabs). */
+  level?: 3 | 4;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="grid items-stretch gap-4 sm:grid-cols-2">
+        {scorecardQuestions(plain, company).map((q) => (
+          <QuestionTile key={q.id} q={q} level={level} />
+        ))}
+      </div>
+      <CompetitorList rows={competitors} company={company} />
     </div>
   );
 }

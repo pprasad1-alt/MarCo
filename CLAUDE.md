@@ -44,12 +44,17 @@ Use cases and customers; Company and credibility.
 - Fact verification: tests a specific confirmed fact.
 
 ## Classification
-- Claims the AI made: accurate | inaccurate (contradicts a CONFIRMED fact) | unverifiable
+- Claims the AI made: accurate | partly accurate | inaccurate (contradicts a fact) | unverifiable ("Couldn't check")
+- Trust rules: nothing is accurate without a matching fact; nothing is inaccurate without a contradicting fact;
+  a missing mention is never an error. Partly accurate only when ONE sentence has both a part that matches a fact
+  and a part that contradicts one (lib/classify.ts; tests/partly-accurate.test.ts). A contradiction alone stays
+  inaccurate; a "contradiction" whose numbers match becomes "needs verification", never partly accurate.
 - Omissions: visibility gap (brand not included) | coverage gap (relevant fact missing,
   only if relevant to the question)
 - An omission is NEVER an error. Only contradictions of confirmed facts are inaccurate.
-- Before facts are confirmed (free snapshot), every finding is "potential", e.g.
-  "Potential inaccuracy".
+- Before facts are confirmed, badges carry no "potential". Reports show one note at the top instead:
+  "Checked against facts on {company}'s website, not yet confirmed by {company}." (lib/findings.ts unconfirmedNote).
+  The word "verified" is used only once the company has confirmed its facts.
 - No citations returned = "citation evidence unavailable", never "inaccurate".
 - Brand confusion (analysis v3): passages about a different product with the same name ("TallyPrime" for Tally)
   are a potential brand-confusion finding, not claims about the company. A line that only sets the other product
@@ -60,8 +65,15 @@ Use cases and customers; Company and credibility.
   brand-confusion finding alone (no coverage gap).
 
 ## Scorecard (separate metrics, NO combined score, counts shown with rates)
-Unaided brand mention rate; competitor inclusion; verified claim accuracy (N/A if none);
-unsupported claims; coverage gaps; citation rate by question type.
+Shown as four plain questions (lib/scorecard.ts computePlainScorecard, lib/scorecard-questions.ts), each with a
+plain answer and its count, in the third person:
+- "Does AI recommend {company} when buyers don't name it?" (discovery answers that named it)
+- "Does AI get {company}'s facts right?" e.g. "60 of 60 claims match tally.so" (accurate of accurate + partly +
+  inaccurate; never N/A when facts exist; "confirmed facts" and "Verified" only after confirmation)
+- "Does AI leave out anything important?" (fact answers with a coverage gap)
+- "Does AI use {company}'s website as a source?" (one measure; the split by question type is in the info tip)
+"Couldn't check" counts go only in the info tips. Plus "Who AI named" (competitor inclusion). The older metric list
+(computeScorecard) still feeds re-audit comparisons and the landing stats.
 
 ## Corrective action card fields
 Observed issue, evidence, priority (buyer relevance 1-3, business impact 1-3, evidence
@@ -155,10 +167,8 @@ Tokens
 - Colour: deep navy (slate-950) hero and report header bands with a soft radial indigo glow
   (.navy-glow in app/globals.css), then full-width white sections alternating with slate-50 (.full-bleed).
   Accent (brand, primary buttons, links, highlighted hero phrase): indigo-600 (indigo-300 on navy).
-- Finding types have tinted surfaces as well as badges (lib/findings.ts surface/edge/dot):
-  inaccuracy rose-50, brand confusion orange-50, coverage gap violet-50, unverifiable amber-50,
-  accurate emerald-50, visibility gap blue-50; cards get a 4px left edge in the type's colour.
-  Text on tinted surfaces is slate-600 or darker.
+- Finding cards are white with a slate-200 border and a thin (3px) left edge in the type's colour; badges are soft
+  (X-50 background, X-700/800 text, faint X-600/20 border). lib/findings.ts surface/edge/className.
 - Type: hero headline 48-56px (40px on phones), tight tracking, key phrase in indigo; page title 30-36px;
   section titles 28px with an icon in a soft indigo tile (SectionHeading); body 16px; meta 14px.
 - Surfaces: rounded-2xl cards, 1px slate-200 border, white, shadow-sm; shadow-md and a 2px lift on hover
@@ -168,15 +178,29 @@ Tokens
 - Motion: sections fade up as they scroll into view (.reveal, CSS scroll-driven animation only),
   off for prefers-reduced-motion; content always shows where unsupported.
 
-Finding labels (badge = icon + text + colour, same everywhere)
-- Accurate: green, check icon
-- Inaccurate / Potential inaccuracy: red, alert icon
-- Unverifiable: amber, help icon
-- Visibility gap: blue, eye-off icon
-- Coverage gap: violet, puzzle-piece icon
-- Potential brand confusion: orange, shuffle icon (the answer describes a different product or company with
-  the same name; always "potential", never an error about the company, never counted in claim accuracy)
-- Overview rows: one icon in the finding's colour (lib/findings.ts iconTone) + the text label per result; no extra dot.
+Finding labels (badge = icon + text + colour, same everywhere; plain words, never "potential")
+- Accurate: green, check icon. Explained as "Matches {company}'s website" before confirmation and
+  "Matches {company}'s confirmed facts" after (accurateNote).
+- Partly accurate: amber, half-circle icon
+- Inaccurate: red, alert icon
+- Mixed up with another brand: orange, shuffle icon (the answer describes a different product with the same name;
+  never an error about the company, never counted in claim accuracy)
+- Left something out: violet, puzzle-piece icon (coverage gap)
+- Not mentioned: blue, eye-off icon (visibility gap)
+- Couldn't check: slate, help icon. Only in details (answer checks, info tips); never in the overview, the
+  scorecard headline or the summary.
+- No fact codes (F1, F4…) anywhere: show the fact and where it came from, "From tally.so/features: …"
+  (lib/findings.ts factWithSource, FactSource in finding-card.tsx).
+- Overview cells show two things only: the mention line (Mentioned / Not mentioned / Asked by name) and one outcome
+  badge, the most important of Inaccurate, Mixed up with another brand, Partly accurate, Left something out,
+  Accurate, plus "· N more issues" (lib/overview.ts). Never Couldn't check, so a clean answer reads as clean.
+- "What to fix" (sample, deep report): a row of three tiles (Fix now · Look into · Nothing to fix) linking to the
+  cards (FixSummary); compact cards with number, title, finding badge, outcome, assistant and effort chips and one
+  line "What to do: … Where: …"; collapsed "Why this matters and evidence" and "Draft" (format tabs, Copy, claim
+  checks under "All claims linked to facts"). The sample's drafts are hand-written in lib/sample-actions.ts and every
+  quote is word for word from fixtures (tests/sample-quotes.test.ts).
+- Print / PDF: every assistant tab and the "What to fix" section print, with collapsed sections opened
+  (PrintExpand in the root layout, force-mounted tab panels).
 - Mode banner: MOCK = yellow strip, SIMULATION = amber strip; GEMINI AUDIT has no strip (details line only).
 
 Components: use shadcn/ui (Button, Card, Badge, Progress, Tabs, Dialog, Textarea)
@@ -184,13 +208,13 @@ and lucide-react icons. Shared components, reused on every screen: FindingBadge,
 MetricTile, ModeBanner, StatusPill, PageBand, SectionHeading, NoticePage, ReportLayout, SiteFooter.
 Assistant tabs on the sample report are pill tabs (selected = solid indigo).
 
-Scorecard metric tiles: big bold number as "3 of 10" with the rate small underneath ("30%"),
-a coloured left edge by result (lib/metric-tone.ts; neutral when there is nothing to measure or no
-citations), and an info popover with the plain-English explanation and how it's calculated.
+Scorecard question tiles: the question, a big bold "3 of 10" with the rate beside it, one plain answer sentence, a
+thin coloured left edge by result (neutral when there is nothing to measure), and an info tip with how it's counted.
 
 Header: "Sample report" ("Sample" on phones), "Pricing" (desktop; in the footer on phones) and a small indigo "Free
-snapshot" button to /#snapshot-form on every page except the landing page (hidden there by plain CSS). Share links
-write about the company by name, never "you" (buildSummary company option, Scorecard company prop). Confirm facts has
+snapshot" button to /#snapshot-form on every page except the landing page (hidden there by plain CSS). Public pages (the
+sample, share links) write about the company by name ("Tally", "Tally's website"), never "you"; finding titles,
+"why it matters" lines and the scorecard are in the third person everywhere. Confirm facts has
 a save bar fixed to the bottom of the screen on phones; the keyboard hint is hidden on touch screens. Pricing shows a
 Free card ($0, "Run a free snapshot") before the paid plans. MARCO_PRICE (49 or 79) pins the Starter price for demos (no cookie, events marked pinned and left out
 of the price test); unset, the $49/$79 test continues. Footer "Company" column: About (/about: what MarCo is, built by
@@ -276,3 +300,4 @@ are not a crawl and are built).
 - 2026-12-05: Strategy features, Phase 4: brand-name clarity check (deep audits: "What is {brand}?" + "What is {brand}, the {category}?", 2 extra calls, rule-based reading, "Is your brand name clear to AI?" on the deep report; mock: FlowOps name alone brings up FlowOpsHub and "flow operations" -> some risk), correction formats on the action card (Page section / FAQ answer / Listing correction request, all from confirmed facts, claim-checked, approval still blocked by any unsupported sentence; exports show the format), effort Low/Medium/High by rule (action card tile + report priority line, info tip), "Delete my data" (snapshot + deep report, confirm dialog, /deleted page; Supabase deletes cascade from brands, no new SQL; demo backups deleted only by the admin on /backups; privacy page updated). tests/phase4-items.test.ts (10). 377 Vitest tests; recorded eval 0/0; axe passes desktop + phone incl. correction action card, FAQ draft, delete dialog, /deleted. Next: owner reviews the four phases on the live site.
 - 2026-12-05: Content and journey updates for the Phase 1-4 features (no label or audit logic changes, no Gemini). Landing: "Check your website coverage" in the "From snapshot to fix" strip (5 steps); How it works step 3 mentions the AI-readability and website coverage checks; FAQ "What does MarCo check?" adds AI crawler readability, website coverage and brand-name clarity (FAQPage data and llms.txt follow faq()). Pricing Free card adds "“Can AI tools read your site?” check", "Website coverage check", "Draft in your brand voice". Journey: progress shows "Confirm facts · coverage (optional)"; after facts are confirmed the snapshot closing box is "Next: run a deep audit" with "Run deep audit" primary, "Check your website coverage" secondary and a "Review your facts" link; the focus picker adds "Check your website coverage" as a secondary button. Brand voice collapsed by default with the new summary. docs/roadmap.md "Rollback" section (6569547, tag pre-features-demo, Vercel Instant Rollback to before PR #24). 377 Vitest tests; recorded eval 0/0; axe 44 checks pass desktop + phone. Next: owner checks the live site.
 - 2026-12-06: "What to fix" on the Tally sample (/sample/tally), after the assistant tabs. lib/sample-actions.ts builds 4 read-only action cards from the saved findings and facts with MarCo's rules and the template writer only (no Gemini call of any kind): (1) Gemini TallyPrime brand confusion -> Further investigation needed (make "Tally, the online form builder" explicit on the homepage and About page, add Organization structured data; F14 already on tally.so/about); (2) MarCo's Gemini scan saying Tally has no native AI form generation (quote from fixtures/samples/tally-scan-answers.json) -> correction on tally.so/features from F7; (3) Claude placing workspaces and custom email domains in Business -> correction on the plans and pricing page from F4 + F5 (SSO not on tally.so, so not drafted); (4) ChatGPT -> No correction recommended (every checked claim matched). Each card: observed issue, word-for-word evidence, assistant, priority, effort, destination, content check (tally.so wording checked by hand on 2026-12-06: Tally AI, workspaces and custom email domains only appear as feature-list items -> "mentions this, but not clearly"), recommended action, reason; tinted by finding type. Cards 2 and 3 have template drafts in all 3 formats (Page section, FAQ answer, Listing correction request) with claim checks on every sentence (all linked to F4/F5/F7, treated as checked facts for this sample only). Label: "Sample: action cards built from manually collected answers. Facts verified on tally.so, not confirmed by Tally." Export as Markdown (built in the browser); no approve or publish. Findings in the tabs link to their card (FindingCard/AnswersList fixLink; ChatGPT tab links from its heading). factSentence: "Pro adds: …" -> "Tally's Pro plan adds: …", and the brand's own name is never lowercased. tests/sample-actions.test.ts (6) + 2 factSentence tests. 385 Vitest tests; recorded eval 0/0; axe passes desktop + phone. Next: owner reviews the cards on the live site.
+- 2026-12-06: Simpler, clearer reports (sample, snapshot, share link, deep report; no Gemini calls, mocks and recorded data only). Plain labels with no "potential" on any badge (Accurate, Partly accurate, Inaccurate, Mixed up with another brand, Left something out, Not mentioned, Couldn't check) and one top note before confirmation ("Checked against facts on {company}'s website, not yet confirmed by {company}."); new Partly accurate label, only when one sentence has both a matching and a contradicting fact (lib/classify.ts, tests/partly-accurate.test.ts, new eval example; recorded eval 0 false "inaccurate"). Overview cells: mention + one outcome + "· N more issues", never Couldn't check (lib/overview.ts). Scorecard as four plain questions with counts, third person, Couldn't check only in info tips (lib/scorecard.ts computePlainScorecard, lib/scorecard-questions.ts); Couldn't check also kept out of summaries and top findings. No fact codes anywhere: facts show as "From tally.so/features: …". Finding text in the third person. "What to fix" redesign on the sample and deep report: Fix now · Look into · Nothing to fix tiles, compact cards with collapsed evidence and draft (format tabs, Copy, claim checks under "All claims linked to facts"). Tally content: card 2 rebased on Gemini's Tally AI coverage gap (scan claim as separate-run evidence), hand-written drafts for cards 2 and 3, exact tally.so quotes stored in fixtures/samples/tally-pages.json with a word-for-word test (tests/sample-quotes.test.ts), ChatGPT "60 of 60". Fixed: brand-confusion findings could share an id with an accurate claim (now "-n1"); summary tiles overflowed phone screens. Print/PDF includes all three assistant tabs and opens collapsed sections (PrintExpand). 407 tests, axe 44/44. Next: run a live snapshot to see the plain scorecard on real Gemini data (needs an OK for Gemini calls).

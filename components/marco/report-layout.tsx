@@ -16,7 +16,7 @@ import { ArrowRight, Eye, EyeOff, FileText, Info, LayoutList } from "lucide-reac
 import { InfoTip } from "@/components/marco/info-tip";
 import { PageBand } from "@/components/marco/page-band";
 import { SectionHeading } from "@/components/marco/section-heading";
-import { FINDING_STYLES, findingLabel } from "@/lib/findings";
+import { FindingBadge } from "@/components/marco/finding-badge";
 import { cn } from "@/lib/utils";
 import { SummaryBox } from "@/components/marco/summary-box";
 import type { OverviewColumn, OverviewRow } from "@/lib/overview";
@@ -140,14 +140,15 @@ function MentionCell({ mentioned }: { mentioned: boolean | null }) {
 
 function FindingCell({ cell }: { cell: OverviewRow["cells"][string] }) {
   if (!cell.checked) return <span className="text-sm text-slate-500">Claims not checked yet</span>;
-  if (!cell.top) return <span className="text-sm text-slate-500">No findings</span>;
-  const style = FINDING_STYLES[cell.top.kind];
-  const Icon = style.icon;
-  // One coloured icon plus the text label, so colour is never the only signal.
+  if (!cell.outcome) return <span className="text-sm text-slate-500">No issues found</span>;
   return (
-    <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-800">
-      <Icon className={cn("size-4 shrink-0", style.iconTone)} aria-hidden="true" />
-      {findingLabel(cell.top.kind, cell.top.potential)}
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+      <FindingBadge kind={cell.outcome} />
+      {cell.moreIssues > 0 && (
+        <span className="whitespace-nowrap text-slate-600">
+          · {cell.moreIssues} more {cell.moreIssues === 1 ? "issue" : "issues"}
+        </span>
+      )}
     </span>
   );
 }
@@ -159,7 +160,7 @@ export function OverviewTable({ columns, rows }: { columns: OverviewColumn[]; ro
       <SectionHeading
         id="overview"
         icon={LayoutList}
-        aside={<InfoTip label="What the overview shows">Each question, whether you were mentioned, and the most important finding in the answer.</InfoTip>}
+        aside={<InfoTip label="What the overview shows">For each question and assistant: whether the company was mentioned, and the most important outcome in the answer. Claims that couldn&rsquo;t be checked are listed in the details, not here.</InfoTip>}
       >
         Overview
       </SectionHeading>

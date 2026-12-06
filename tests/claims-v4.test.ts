@@ -113,7 +113,8 @@ describe("one claim per sentence", () => {
       ],
       relevantFactIds: [],
     });
-    expect(out.claims.map((c) => c.label)).toEqual(["inaccurate", "unverifiable", "accurate"]);
+    // "Pro is $30" contradicts one fact and "Business is $89" matches another: partly accurate.
+    expect(out.claims.map((c) => c.label)).toEqual(["partly_accurate", "unverifiable", "accurate"]);
     expect(out.claims.map((c) => c.answerExcerpt)).toEqual([
       "Pro is $30 per month and Business is $89 per month.",
       "Free covers 50,000 submissions and unlimited forms.",

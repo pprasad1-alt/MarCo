@@ -86,8 +86,8 @@ describe("brand confusion", () => {
     expect(confusion[0]).toMatchObject({ potential: true, matchedFactId: null, answerExcerpt: analysis.namesakes[0].excerpt });
     expect(out.claims.some((c) => c.label === "unverifiable")).toBe(false);
     expect(out.claims.some((c) => c.label === "inaccurate")).toBe(false);
-    expect(findingLabel("brand_confusion", true)).toBe("Potential brand confusion");
-    expect(FINDING_STYLES.brand_confusion.meaning).toMatch(/Not an error about you/);
+    expect(findingLabel("brand_confusion", true)).toBe("Mixed up with another brand");
+    expect(FINDING_STYLES.brand_confusion.meaning).toMatch(/Not an error about the company/);
     expect(out.claims.length).toBeGreaterThan(0);
   });
 
@@ -107,7 +107,7 @@ describe("brand confusion", () => {
     expect(score.find((m) => m.id === "unsupported-claims")).toMatchObject({ count: 0, total: 1 });
     expect(score.find((m) => m.id === "verified-accuracy")).toMatchObject({ total: 0 });
     expect(results.counts.brand_confusion).toBe(1);
-    expect(results.answers[0].findings.find((f) => f.kind === "brand_confusion")?.title).toBe("Describes a different product with your name");
+    expect(results.answers[0].findings.find((f) => f.kind === "brand_confusion")?.title).toBe("Describes a different product with the same name");
     expect(buildSummary(results, { assistant: "Gemini", confirmed: false }).sentences).toContain("In 1 answer, Gemini may have described a different product with your name.");
   });
 

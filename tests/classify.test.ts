@@ -74,9 +74,9 @@ describe("classification rules", () => {
     expect(a.claims.length + a.gaps.length).toBeGreaterThan(3);
     expect(a.claims.every((c) => c.potential)).toBe(true);
     expect(a.gaps.every((g) => g.potential)).toBe(true);
-    // ...and the label the user sees says so.
+    // Badges carry no "potential": the report's top note says the facts aren't confirmed yet.
     const inaccurate = a.claims.find((c) => c.label === "inaccurate")!;
-    expect(findingLabel(inaccurate.label, inaccurate.potential)).toBe("Potential inaccuracy");
+    expect(findingLabel(inaccurate.label, inaccurate.potential)).toBe("Inaccurate");
   });
 
   it("only a contradiction of a CONFIRMED fact is a (non-potential) inaccuracy", () => {

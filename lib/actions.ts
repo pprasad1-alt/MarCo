@@ -116,7 +116,7 @@ export function applyActionOp(actionId: string, input: ActionOp): Promise<Action
         }
         const brand = audit && data.brands.find((b) => b.id === audit.brandId);
         const brandName = brand?.name ?? "We";
-        const wrongText = issue?.kind === "inaccurate" ? issue.evidenceExcerpt : null;
+        const wrongText = (issue?.kind === "inaccurate" || issue?.kind === "partly_accurate") ? issue.evidenceExcerpt : null;
         const text =
           input.format === "page_section"
             ? draftFacts.map((f) => factSentence(brandName, f)).join(" ")

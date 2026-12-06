@@ -158,7 +158,7 @@ export function summarize(baseline: SnapshotBundle, current: SnapshotBundle, iss
       ? `${name} appeared in ${after.count} of ${after.total} sampled answers to questions that don't name it, the same as at baseline.`
       : `${name} appeared in ${after.count} of ${after.total} sampled answers to questions that don't name it, compared with ${before.count} of ${before.total} at baseline.`,
   ];
-  for (const i of issues.filter((x) => x.kind === "inaccurate")) {
+  for (const i of issues.filter((x) => x.kind === "inaccurate" || x.kind === "partly_accurate")) {
     const fact = i.observedIssue.match(/“(.+)”/)?.[1];
     const what = fact ? `The inaccuracy about “${fact}”` : "An inaccuracy";
     if (i.change === "not_seen") lines.push(`${what} was no longer observed in this sample.`);

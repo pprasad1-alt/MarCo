@@ -1,5 +1,6 @@
 "use client";
 
+import { factWithSource } from "@/lib/findings";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, Copy, Download, Link2, Loader2, Send } from "lucide-react";
@@ -244,7 +245,7 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
                           ? c.confirmedByYou
                             ? `Confirmed by you (no public source): ${fact?.value ?? ""}`
                             : fact
-                              ? `Linked to confirmed fact: ${fact.value}`
+                              ? `Linked to a confirmed fact. ${factWithSource(fact)}`
                               : `Linked to source: ${c.sourceUrl}`
                           : c.needsAcknowledgement
                             ? `Based on a fact you added without a source (${fact?.value ?? ""}). Add a source link below, or confirm it yourself.`

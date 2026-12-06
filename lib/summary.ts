@@ -51,8 +51,8 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
 
   // 2. Accuracy.
   const all = results.answers.flatMap((a) => a.findings);
-  const inaccurate = all.filter((f) => f.kind === "inaccurate").length;
-  const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "accurate" || f.kind === "unverifiable").length;
+  const inaccurate = all.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate").length;
+  const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate" || f.kind === "accurate").length;
   if (inaccurate > 0) {
     sentences.push(
       `${inaccurate} ${plural(inaccurate, "claim", "claims")} about ${you} ${opts.confirmed ? plural(inaccurate, "conflicts", "conflict") + " with facts you confirmed" : plural(inaccurate, "may conflict", "may conflict") + ` with ${itsWebsite}`}.`,
@@ -61,16 +61,13 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
     sentences.push(`None of the ${claims} ${plural(claims, "claim", "claims")} about ${you} ${opts.confirmed ? "conflicted with facts you confirmed" : `appeared to conflict with ${itsWebsite}`}.`);
   }
 
-  // 3. A different product with the same name, or what's missing or unchecked.
+  // 3. A different product with the same name, or what's missing. ("Couldn't check" never appears in a summary.)
   const confusedAnswers = results.answers.filter((a) => a.findings.some((f) => f.kind === "brand_confusion")).length;
   const coverage = all.filter((f) => f.kind === "coverage_gap").length;
-  const unverifiable = all.filter((f) => f.kind === "unverifiable").length;
   if (confusedAnswers > 0) {
     sentences.push(`In ${confusedAnswers} ${plural(confusedAnswers, "answer", "answers")}, ${opts.assistant} may have described a different product with ${opts.company ? `the name ${opts.company}` : "your name"}.`);
   } else if (coverage > 0) {
     sentences.push(`${coverage} ${plural(coverage, "answer", "answers")} left out something ${your} website says.`);
-  } else if (unverifiable > 0) {
-    sentences.push(`${unverifiable} ${plural(unverifiable, "claim", "claims")} couldn't be checked against ${your} website.`);
   }
 
   return { sentences: sentences.slice(0, 3), startHereId: results.topFindings[0]?.id ?? null };
@@ -105,7 +102,7 @@ export function buildSampleSummary(assistants: AssistantResults[], brandName: st
   }
 
   // 2. Claims checked against the facts.
-  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length }));
+  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length + kinds(a, "partly_accurate").length }));
   const clean = checked.filter((c) => c.accurate > 0 && c.wrong === 0).map((c) => c.label);
   const conflicts = checked.filter((c) => c.wrong > 0);
   if (clean.length || conflicts.length) {

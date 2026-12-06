@@ -36,6 +36,7 @@ const COURTESY = new Set([
   "thank you for your help.",
   "could you please update your page so it matches?",
   "could you please consider including us?",
+  "could you please consider adding it?",
   "best regards,",
   "kind regards,",
 ]);

@@ -13,7 +13,7 @@ describe("which reports are gated", () => {
     expect(snapshotAnswersGated({ factsReviewedAt: "2026-11-30T00:00:00.000Z", visibility: "private" })).toBe(false);
     expect(snapshotAnswersGated({ factsReviewedAt: null, visibility: "public" })).toBe(false);
     expect(SHARE_LINKS_GATED).toBe(true);
-    expect(GATED_MESSAGE).toBe("Confirm your facts to see every answer and turn potential findings into verified ones.");
+    expect(GATED_MESSAGE).toBe("Confirm your facts to see every answer and have each finding checked against facts you confirmed.");
   });
 });
 

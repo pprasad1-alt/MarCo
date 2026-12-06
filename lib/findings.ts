@@ -3,7 +3,7 @@
  * Used by FindingBadge everywhere, so a label looks the same on every screen.
  * Color is never the only signal: every badge has an icon AND a text label.
  */
-import { CircleCheck, CircleQuestionMark, EyeOff, Puzzle, Shuffle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleQuestionMark, Contrast, EyeOff, Puzzle, Shuffle, TriangleAlert, type LucideIcon } from "lucide-react";
 import { FOCUS_AREA_LABELS, type ActionOutcome, type ClaimLabel, type ContentCheckResult, type EvidenceStrength, type FactType, type FindingKind, type FocusArea, type GapType } from "@/lib/types";
 
 type FindingStyle = {
@@ -16,7 +16,7 @@ type FindingStyle = {
   className: string;
   /** One-line plain-English meaning, for legends and tooltips. */
   meaning: string;
-  /** Tinted card surface for this finding type (background + border). Always paired with the badge. */
+  /** Card surface: white with a slate border (colour lives on the thin left edge and the badge). */
   surface: string;
   /** Coloured left edge (border colour) for cards and stat tiles. */
   edge: string;
@@ -26,76 +26,99 @@ type FindingStyle = {
   iconTone: string;
 };
 
+/**
+ * Plain labels (no "potential" on any badge). Before facts are confirmed, reports carry one note at the top
+ * instead: "Checked against facts on {company}'s website, not yet confirmed by {company}."
+ */
 export const FINDING_STYLES: Record<FindingKind, FindingStyle> = {
   accurate: {
     label: "Accurate",
-    potentialLabel: "Potentially accurate",
+    potentialLabel: "Accurate",
     icon: CircleCheck,
-    className: "bg-green-50 text-green-800 border-green-200",
-    meaning: "The AI's claim matches a fact about your company.",
-    surface: "bg-emerald-50/70 border-emerald-200",
+    className: "bg-green-50 text-green-700 border-green-600/20",
+    meaning: "The AI's claim matches a fact.",
+    surface: "bg-white border-slate-200",
     edge: "border-l-emerald-500",
     dot: "bg-emerald-500",
     iconTone: "text-emerald-600",
   },
+  partly_accurate: {
+    label: "Partly accurate",
+    potentialLabel: "Partly accurate",
+    icon: Contrast,
+    className: "bg-amber-50 text-amber-800 border-amber-600/20",
+    meaning: "Part of the sentence matches a fact and part contradicts one.",
+    surface: "bg-white border-slate-200",
+    edge: "border-l-amber-500",
+    dot: "bg-amber-500",
+    iconTone: "text-amber-600",
+  },
   inaccurate: {
     label: "Inaccurate",
-    potentialLabel: "Potential inaccuracy",
+    potentialLabel: "Inaccurate",
     icon: TriangleAlert,
-    className: "bg-red-50 text-red-800 border-red-200",
-    meaning: "The AI's claim contradicts a confirmed fact.",
-    surface: "bg-rose-50/70 border-rose-200",
+    className: "bg-red-50 text-red-700 border-red-600/20",
+    meaning: "The AI's claim contradicts a fact.",
+    surface: "bg-white border-slate-200",
     edge: "border-l-rose-500",
     dot: "bg-rose-500",
     iconTone: "text-rose-600",
   },
   unverifiable: {
-    label: "Unverifiable",
-    // "Unverifiable" is already a hedged label, so it reads the same in both states.
-    potentialLabel: "Unverifiable",
+    label: "Couldn't check",
+    potentialLabel: "Couldn't check",
     icon: CircleQuestionMark,
-    className: "bg-amber-50 text-amber-900 border-amber-200",
-    meaning: "The AI made a claim we can't check against your facts.",
-    surface: "bg-amber-50/70 border-amber-200",
-    edge: "border-l-amber-500",
-    dot: "bg-amber-500",
-    iconTone: "text-amber-600",
+    className: "bg-slate-50 text-slate-700 border-slate-600/20",
+    meaning: "No fact covers this claim, so it couldn't be checked. Not an error.",
+    surface: "bg-white border-slate-200",
+    edge: "border-l-slate-400",
+    dot: "bg-slate-400",
+    iconTone: "text-slate-600",
   },
   visibility_gap: {
-    label: "Visibility gap",
-    potentialLabel: "Potential visibility gap",
+    label: "Not mentioned",
+    potentialLabel: "Not mentioned",
     icon: EyeOff,
-    className: "bg-blue-50 text-blue-800 border-blue-200",
-    meaning: "Your brand wasn't included in the answer. A missing mention, not an error.",
-    surface: "bg-blue-50/70 border-blue-200",
+    className: "bg-blue-50 text-blue-700 border-blue-600/20",
+    meaning: "The brand wasn't included in the answer. A missing mention, not an error.",
+    surface: "bg-white border-slate-200",
     edge: "border-l-blue-500",
     dot: "bg-blue-500",
     iconTone: "text-blue-600",
   },
   coverage_gap: {
-    label: "Coverage gap",
-    potentialLabel: "Potential coverage gap",
+    label: "Left something out",
+    potentialLabel: "Left something out",
     icon: Puzzle,
-    className: "bg-violet-50 text-violet-800 border-violet-200",
-    meaning: "A relevant fact about you was left out. A missing detail, not an error.",
-    surface: "bg-violet-50/70 border-violet-200",
+    className: "bg-violet-50 text-violet-700 border-violet-600/20",
+    meaning: "A relevant fact was left out. A missing detail, not an error.",
+    surface: "bg-white border-slate-200",
     edge: "border-l-violet-500",
     dot: "bg-violet-500",
     iconTone: "text-violet-600",
   },
   brand_confusion: {
-    label: "Brand confusion",
-    // MarCo's reading of which product an answer describes is never certain, so it always reads "potential".
-    potentialLabel: "Potential brand confusion",
+    label: "Mixed up with another brand",
+    potentialLabel: "Mixed up with another brand",
     icon: Shuffle,
-    className: "bg-orange-50 text-orange-900 border-orange-200",
-    meaning: "The answer describes a different product or company with the same name. Not an error about you.",
-    surface: "bg-orange-50/70 border-orange-200",
+    className: "bg-orange-50 text-orange-800 border-orange-600/20",
+    meaning: "The answer describes a different product or company with the same name. Not an error about the company.",
+    surface: "bg-white border-slate-200",
     edge: "border-l-orange-500",
     dot: "bg-orange-500",
     iconTone: "text-orange-600",
   },
 };
+
+/** The note that goes with "Accurate": what it was checked against. */
+export function accurateNote(company: string, confirmed: boolean): string {
+  return confirmed ? `Matches ${company}'s confirmed facts` : `Matches ${company}'s website`;
+}
+
+/** The one note at the top of a report whose facts aren't confirmed yet. */
+export function unconfirmedNote(company: string): string {
+  return `Checked against facts on ${company}'s website, not yet confirmed by ${company}.`;
+}
 
 export function findingLabel(kind: FindingKind, potential: boolean): string {
   const style = FINDING_STYLES[kind];
@@ -123,6 +146,16 @@ export const CONTENT_CHECK_LABELS: Record<ContentCheckResult, string> = {
   not_stated: "Your website doesn't state this",
   not_applicable: "Not about one of your facts",
 };
+
+/** The same results in the third person, for public pages (the sample, share links). */
+export function contentCheckLabel(result: ContentCheckResult, company: string): string {
+  return {
+    stated_clearly: `${company}'s website already states this clearly`,
+    stated_unclearly: `${company}'s website mentions this, but not clearly`,
+    not_stated: `${company}'s website doesn't state this`,
+    not_applicable: `Not about one of ${company}'s facts`,
+  }[result];
+}
 
 export const STRENGTH_LABELS: Record<EvidenceStrength, string> = {
   high: "High",
@@ -156,3 +189,22 @@ export const FOCUS_AREA_DESCRIPTIONS: Record<FocusArea, string> = {
   use_cases_customers: "Who AI says you're for, and which customers it mentions.",
   company_credibility: "Your founding story, location and track record.",
 };
+
+/** Where a fact came from, short: "tally.so/features" (host and path, no "www." or trailing slash). */
+export function factSourceLabel(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/+$/, "");
+    return `${u.hostname.replace(/^www\./, "")}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+/** A fact shown with its source instead of a fact code: "From tally.so/features: Tally AI generates…". */
+export function factWithSource(fact: { value: string; sourceUrl?: string | null }): string {
+  const where = factSourceLabel(fact.sourceUrl);
+  const value = /[.!?]$/.test(fact.value.trim()) ? fact.value.trim() : `${fact.value.trim()}.`;
+  return where ? `From ${where}: ${value}` : value;
+}

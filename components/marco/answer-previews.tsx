@@ -7,7 +7,7 @@ import type { AnswerView } from "@/lib/results";
 import { FOCUS_AREA_LABELS } from "@/lib/types";
 
 /** The message shown where full answers would be, until facts are confirmed. */
-export const GATED_MESSAGE = "Confirm your facts to see every answer and turn potential findings into verified ones.";
+export const GATED_MESSAGE = "Confirm your facts to see every answer and have each finding checked against facts you confirmed.";
 
 /**
  * The questions asked, each with a 2-line preview of the answer and no claim checks.

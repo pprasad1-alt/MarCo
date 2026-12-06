@@ -1,49 +1,56 @@
 /**
  * "What to fix" on the Tally sample report (/sample/tally): action cards built from the sample's
- * saved findings and facts, with MarCo's normal rules (lib/priority.ts) and the fixed template
- * writer (lib/draft-formats.ts). No AI call of any kind: every quote is taken word for word from the
- * saved answers, every draft sentence is claim-checked against the verified facts.
+ * saved findings and facts, with MarCo's normal rules (lib/priority.ts). No AI call of any kind:
+ * every quote is taken word for word from the saved answers, the facts file or the stored tally.so
+ * passages (fixtures/samples/tally-pages.json), and the drafts for cards 2 and 3 are written by hand
+ * in this file, each sentence linked to a fact and run through the normal claim checks.
  *
- * The facts were verified on tally.so but not confirmed by Tally. For this read-only sample the
- * drafts treat F4, F5 and F7 as checked facts, and the section says so in its label.
+ * The facts come from tally.so but aren't confirmed by Tally; the section says so in its label.
  * Nothing here can be approved, published or saved.
  */
+import pages from "@/fixtures/samples/tally-pages.json";
 import scan from "@/fixtures/samples/tally-scan-answers.json";
-import { checkDraftClaims } from "@/lib/drafts";
-import { DRAFT_FORMATS, formatDraftText, type DraftFormat } from "@/lib/draft-formats";
-import { CONTENT_CHECK_LABELS, FACT_TYPE_FOCUS } from "@/lib/findings";
-import { buyerRelevance, businessImpact, effortFor, evidenceStrength, type Effort } from "@/lib/priority";
+import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
+import { DRAFT_FORMATS, type DraftFormat } from "@/lib/draft-formats";
+import { contentCheckLabel, factSourceLabel, factWithSource } from "@/lib/findings";
+import { effortFor, type Effort } from "@/lib/priority";
 import type { Finding } from "@/lib/results";
 import type { SampleReport } from "@/lib/samples";
 import type { ActionOutcome, ClaimCheck, ContentCheckResult, EvidenceStrength, Fact, FindingKind, RawCitation } from "@/lib/types";
 
-export const SAMPLE_ACTIONS_LABEL = "Sample: action cards built from manually collected answers. Facts verified on tally.so, not confirmed by Tally.";
+import { SAMPLE_ACTIONS_LABEL, SAMPLE_DRAFT_LABEL } from "@/lib/sample-labels";
 
-/** Where the website wording for cards 2 and 3 was checked (read by hand, no AI). */
-const SITE_CHECKED_ON = "6 December 2026";
+export { SAMPLE_ACTIONS_LABEL, SAMPLE_DRAFT_LABEL };
+
+/** When the tally.so wording behind the content checks was read (by hand, no AI). */
+const SITE_CHECKED_ON = pages.checkedOn;
 
 export type SampleDraft = { format: DraftFormat; text: string; checks: ClaimCheck[] };
+
+/** A quote from a stored tally.so page, word for word. */
+export type PageQuote = { text: string; url: string };
 
 export type SampleActionCard = {
   /** Anchor id on the page, e.g. "fix-brand-confusion". */
   id: string;
   title: string;
-  /** Finding type: sets the card's tint, edge and badge. */
+  /** Finding type: sets the card's edge and badge. Matches the finding the card links from. */
   kind: FindingKind;
-  potential: boolean;
   outcome: ActionOutcome;
   assistant: string;
   observedIssue: string;
   evidence: { quote: string; attribution: string; citations: RawCitation[] };
+  /** More evidence from a different run (labelled as such on the card). */
+  supportingEvidence?: { label: string; quote: string; attribution: string };
   priority: { relevance: 1 | 2 | 3; impact: 1 | 2 | 3; strength: EvidenceStrength } | null;
   effort: Effort | null;
   destination: string;
-  contentCheck: { result: ContentCheckResult; label: string; note: string };
+  contentCheck: { result: ContentCheckResult; label: string; note: string; quotes: PageQuote[] };
   recommendedAction: string;
   reason: string;
-  /** The facts this card relies on (id + value + source). */
+  /** The facts this card relies on (value + source; ids are internal and never shown). */
   facts: Pick<Fact, "id" | "value" | "sourceUrl">[];
-  /** Cards 2 and 3 only: one draft per correction format. */
+  /** Cards 2 and 3 only: one hand-written draft per correction format. */
   drafts: SampleDraft[] | null;
   /** Findings in the assistant tabs that link to this card. */
   findingIds: string[];
@@ -51,8 +58,15 @@ export type SampleActionCard = {
   tabLinks: string[];
 };
 
-function contentCheck(result: ContentCheckResult, note: string) {
-  return { result, label: CONTENT_CHECK_LABELS[result], note };
+/** A passage from the stored tally.so pages, or null if it isn't there word for word. */
+function pageQuote(url: string, text: string): PageQuote | null {
+  const page = pages.pages.find((p) => p.url === url);
+  return page?.passages.some((p) => p.includes(text)) ? { text, url } : null;
+}
+
+// Public page: the content check is worded in the third person ("Tally's website …").
+function contentCheck(result: ContentCheckResult, note: string, quotes: PageQuote[]) {
+  return { result, label: contentCheckLabel(result, "Tally"), note, quotes };
 }
 
 /** The sentence of the saved Gemini scan answer that says Tally has no AI form generation, word for word. */
@@ -67,10 +81,77 @@ export function scanAiClaim(): { quote: string; question: string } | null {
   return null;
 }
 
-function draftsFor(brandName: string, facts: Fact[], question: string, wrongText: string): SampleDraft[] {
+/**
+ * Hand-written drafts: each format's text, and the fact each claim sentence is linked to.
+ * Lines that aren't claims (the FAQ question, greeting, quoted AI words, "Source:" lines and
+ * sign-off) are skipped by the claim checks (lib/draft-formats.ts).
+ */
+type WrittenDraft = { text: string; links: Record<string, string> };
+
+function draftsFrom(facts: Fact[], written: Record<DraftFormat, WrittenDraft>): SampleDraft[] {
   return DRAFT_FORMATS.map((format) => {
-    const text = formatDraftText(format, { brandName, facts, question, wrongText });
-    return { format, text, checks: checkDraftClaims(text, facts, [], format) };
+    const { text, links } = written[format];
+    const claimLinks: ClaimLink[] = Object.entries(links).map(([claimText, factId]) => ({ claimText, factId }));
+    return { format, text, checks: checkDraftClaims(text, facts, claimLinks, format) };
+  });
+}
+
+function tallyAiDrafts(brand: string, f7: Fact): SampleDraft[] {
+  const s1 = "Tally AI lets you generate, edit and fix forms in plain language, free.";
+  const s2 = "Describe the form you want, and Tally AI will generate it, then edit or fix it in plain language.";
+  const faq = "Tally AI lets you generate, edit and fix forms in plain language, and it's free.";
+  return draftsFrom([f7], {
+    page_section: { text: `${s1} ${s2}`, links: { [s1]: f7.id, [s2]: f7.id } },
+    faq: { text: `Q: Does ${brand} offer AI form generation?\n\nA: ${faq}`, links: { [faq]: f7.id } },
+    listing_request: {
+      text: [
+        "Hello,",
+        "",
+        `I'm writing on behalf of ${brand} about your page that mentions tools like ours.`,
+        "Your page doesn't mention Tally AI yet.",
+        "",
+        s1,
+        `Source: ${f7.sourceUrl}`,
+        "",
+        "Could you please consider adding it?",
+        "Thank you for your help.",
+        `The ${brand} team`,
+      ].join("\n"),
+      links: { [s1]: f7.id },
+    },
+  });
+}
+
+function planDrafts(brand: string, f4: Fact, f5: Fact, wrong: string): SampleDraft[] {
+  const pro = `${brand} Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.`;
+  const business = `${brand} Business adds submission data retention controls, respondent email verification and 90-day version history.`;
+  const both = "Workspaces and custom email domains come with Pro.";
+  const proFaq = "Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.";
+  const businessFaq = "Business adds submission data retention controls, respondent email verification and 90-day version history.";
+  const partOfPro = `Workspaces and custom email domains are part of ${brand} Pro.`;
+  return draftsFrom([f4, f5], {
+    page_section: { text: `${pro} ${business} ${both}`, links: { [pro]: f4.id, [business]: f5.id, [both]: f4.id } },
+    faq: {
+      text: `Q: What does each paid ${brand} plan add?\n\nA: ${proFaq} ${businessFaq}`,
+      links: { [proFaq]: f4.id, [businessFaq]: f5.id },
+    },
+    listing_request: {
+      text: [
+        "Hello,",
+        "",
+        `I'm writing on behalf of ${brand} about your page that mentions us.`,
+        `An AI assistant that cited your page said: “${wrong}”`,
+        "",
+        partOfPro,
+        business,
+        ...[...new Set([f4.sourceUrl, f5.sourceUrl])].map((u) => `Source: ${u}`),
+        "",
+        "Could you please update your page so it matches?",
+        "Thank you for your help.",
+        `The ${brand} team`,
+      ].join("\n"),
+      links: { [partOfPro]: f4.id, [business]: f5.id },
+    },
   });
 }
 
@@ -89,13 +170,13 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
   if (!gemini || !chatgpt || !claude) return null;
   const findingsOf = (a: typeof gemini) => a.results.answers.flatMap((v) => v.findings);
   const find = (a: typeof gemini, pred: (f: Finding) => boolean) => findingsOf(a).find(pred);
+  const answerOf = (a: typeof gemini, questionId: string) => a.results.answers.find((v) => v.prompt.id === questionId);
 
-  // Facts verified on tally.so (not confirmed by Tally); treated as checked facts for these drafts only.
+  // Facts from tally.so (not confirmed by Tally). Marked as checked here only so the claim checks
+  // can run on these read-only sample drafts.
   const fact = (id: string): Fact | null => {
-    const f = sample.facts.find((x) => x.id.toLowerCase() === id.toLowerCase());
-    return f
-      ? { id: f.id.toUpperCase(), brandId: `sample-${sample.slug}`, factType: f.factType, value: f.value, sourceUrl: f.sourceUrl, confirmed: true, version: 1, confirmedAt: null }
-      : null;
+    const f = sample.facts.find((x) => x.id === id);
+    return f ? { id: f.id, brandId: `sample-${sample.slug}`, factType: f.factType, value: f.value, sourceUrl: f.sourceUrl, confirmed: true, version: 1, confirmedAt: null } : null;
   };
   const f4 = fact("f4");
   const f5 = fact("f5");
@@ -105,39 +186,50 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
 
   // 1. Gemini app: TallyPrime brand confusion.
   const confusion = find(gemini, (f) => f.kind === "brand_confusion" && /TallyPrime/.test(f.quote));
-  // 2. Gemini scan: "doesn't offer native AI form generation" (linked from the Gemini tab's Tally AI gap).
-  const scanClaim = scanAiClaim();
+  // 2. Gemini app: left Tally AI out of its features answer (Q5). The scan's claim is extra evidence from a separate run.
   const aiGap = find(gemini, (f) => f.kind === "coverage_gap" && f.factId === "f7");
+  const aiGapAnswer = aiGap ? answerOf(gemini, "q5") : undefined;
+  const aiGapQuote = "Tally is a web-based form builder designed around a minimalist, document-style interface.";
+  const scanClaim = scanAiClaim();
   // 3. Claude: Pro features placed in the Business plan.
   const tier = find(claude, (f) => f.kind === "inaccurate" && /workspaces, custom email domains/.test(f.quote));
   // 4. ChatGPT: every checked claim matched.
   const gptFindings = findingsOf(chatgpt);
   const gptAccurate = gptFindings.filter((f) => f.kind === "accurate");
-  const gptInaccurate = gptFindings.filter((f) => f.kind === "inaccurate");
-  const gptUnchecked = gptFindings.filter((f) => f.kind === "unverifiable");
+  const gptWrong = gptFindings.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate");
   const gptExample = gptAccurate.find((f) => /^Pro: \$24\/month/.test(f.quote));
-  if (!confusion || !scanClaim || !aiGap || !tier || !gptExample || gptInaccurate.length > 0) return null;
+
+  const aboutQuote = pageQuote("https://tally.so/about", "we built Tally: a form builder that doesn’t break the bank and feels as simple as writing a document.");
+  const aiQuote = pageQuote("https://tally.so/features", "Generate, edit and fix forms in plain language with Tally AI.");
+  const proWorkspaces = pageQuote("https://tally.so/pricing", "Workspaces & folders. Organize forms into workspaces and folders, and manage team access.");
+  const proEmail = pageQuote("https://tally.so/pricing", "Custom email domains. Send email notifications from your custom domain.");
+  if (
+    !confusion || !aiGap || !aiGapAnswer?.run.answer?.includes(aiGapQuote) || !scanClaim || !tier || !gptExample || gptWrong.length > 0 ||
+    !aboutQuote || !aiQuote || !proWorkspaces || !proEmail
+  )
+    return null;
+  const priorityOf = (f: Finding) => (f.priority ? { relevance: f.priority.relevance, impact: f.priority.impact, strength: f.priority.strength } : null);
+  const host = (q: PageQuote) => factSourceLabel(q.url);
 
   const cards: Omit<SampleActionCard, "effort">[] = [
     {
       id: "fix-brand-confusion",
       title: "Gemini described TallyPrime, a different product",
       kind: "brand_confusion",
-      potential: true,
       outcome: "investigate",
       assistant: "Gemini",
-      observedIssue: `Asked about ${brand}'s main features, Gemini also described TallyPrime, an accounting and inventory product with a similar name. This is potential brand confusion, not a claim about ${brand}.`,
+      observedIssue: `Asked about ${brand}'s main features, Gemini also described TallyPrime, an accounting and inventory product with a similar name. This is a mix-up with another brand, not a claim about ${brand}.`,
       evidence: { quote: confusion.quote, attribution: `Gemini answer to: “${confusion.question}”`, citations: confusion.citations },
-      priority: confusion.priority ? { relevance: confusion.priority.relevance, impact: confusion.priority.impact, strength: confusion.priority.strength } : null,
+      priority: priorityOf(confusion),
       destination: "Homepage and About page (tally.so/about), plus Organization structured data",
       contentCheck: contentCheck(
         "stated_clearly",
-        `Your About page says “${f14.value}” (${f14.sourceUrl}). New wording there alone is unlikely to stop the mix-up.`,
+        `${host(aboutQuote)} already says: “${aboutQuote.text}” The category is on the page, so new wording there alone is unlikely to stop the mix-up.`,
+        [aboutQuote],
       ),
       recommendedAction:
         "Make “Tally, the online form builder” explicit on the homepage and the About page, and add Organization structured data (name, URL, logo, description) to tally.so.",
-      reason:
-        "The fact is already on your site, so this needs a closer look rather than new content. A name that always appears with its category, plus structured data, helps AI assistants tell Tally apart from TallyPrime. Seen in 1 of 5 Gemini answers.",
+      reason: `The category is already on ${brand}'s website, so this needs a closer look rather than new content. A name that always appears with its category, plus structured data, helps AI assistants tell ${brand} apart from TallyPrime. Seen in 1 of 5 Gemini answers.`,
       facts: [f14],
       drafts: null,
       findingIds: [confusion.id],
@@ -145,27 +237,32 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
     },
     {
       id: "fix-tally-ai",
-      title: "Gemini scan said Tally has no AI form generation",
-      kind: "inaccurate",
-      potential: true,
+      title: `Gemini left out Tally AI when describing ${brand}'s features`,
+      kind: "coverage_gap",
       outcome: "correction",
-      assistant: "Gemini (MarCo's Gemini scan, 30 November 2026)",
-      observedIssue: `MarCo's Gemini scan said ${brand} doesn't offer native AI form generation. Fact ${f7.id} says Tally AI generates, edits and fixes forms in plain language, for free.`,
-      evidence: { quote: scanClaim.quote, attribution: `Gemini scan answer to: “${scanClaim.question}”`, citations: [] },
-      priority: {
-        relevance: buyerRelevance("inaccurate", FACT_TYPE_FOCUS[f7.factType]),
-        impact: businessImpact("inaccurate", FACT_TYPE_FOCUS[f7.factType]),
-        strength: evidenceStrength({ occurrences: 1, needsFact: true, confirmedFact: false, cited: false }),
+      assistant: "Gemini",
+      observedIssue: `Asked about ${brand}'s main features, Gemini listed the editor, the free plan, logic, payments and integrations, but not Tally AI, which generates, edits and fixes forms in plain language for free. A separate Gemini scan went further and said ${brand} has no AI form generation.`,
+      evidence: {
+        quote: aiGapQuote,
+        attribution: `Gemini answer to: “${aiGap.question}”. Its list of ${brand}'s features doesn't mention Tally AI.`,
+        citations: aiGap.citations,
       },
+      supportingEvidence: {
+        label: "Also seen in a separate run (MarCo's Gemini scan, 30 November 2026)",
+        quote: scanClaim.quote,
+        attribution: `Gemini scan answer to: “${scanClaim.question}”`,
+      },
+      priority: priorityOf(aiGap),
       destination: "Features page (tally.so/features), the Tally AI section",
       contentCheck: contentCheck(
         "stated_unclearly",
-        `tally.so/features lists Tally AI as a short feature item, not in a plain sentence about AI form generation (checked on ${SITE_CHECKED_ON}).`,
+        `${host(aiQuote)} mentions Tally AI only as a short feature item: “${aiQuote.text}” There's no plain sentence saying ${brand} has free AI form generation (checked on ${SITE_CHECKED_ON}).`,
+        [aiQuote],
       ),
       recommendedAction: `Add a short, plain statement that ${brand} has free AI form generation (Tally AI) to the features page.`,
-      reason: `The scan contradicted fact ${f7.id}. Your site mentions Tally AI only as a list item, and a clear, specific sentence gives AI assistants something accurate to repeat. The Gemini app also left Tally AI out of its features answer.`,
+      reason: `Buyers comparing form builders often ask about AI features. ${brand}'s website mentions Tally AI only as a list item, and a clear, specific sentence gives AI assistants something accurate to repeat.`,
       facts: [f7],
-      drafts: draftsFor(brand, [f7], `Does ${brand} offer AI form generation?`, scanClaim.quote),
+      drafts: tallyAiDrafts(brand, f7),
       findingIds: [aiGap.id],
       tabLinks: [],
     },
@@ -173,38 +270,37 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
       id: "fix-plan-features",
       title: "Claude placed Pro features in the Business plan",
       kind: "inaccurate",
-      potential: true,
       outcome: "correction",
       assistant: "Claude",
-      observedIssue: `Claude said workspaces and custom email domains are reserved for the Business plan. Facts ${f4.id} and ${f5.id} put both in Pro; Business adds data retention controls, respondent email verification and 90-day version history.`,
+      observedIssue: `Claude said workspaces and custom email domains are reserved for the Business plan. ${brand}'s website puts both in Pro; Business adds data retention controls, respondent email verification and 90-day version history.`,
       evidence: { quote: tier.quote, attribution: `Claude answer to: “${tier.question}”`, citations: tier.citations },
-      priority: tier.priority ? { relevance: tier.priority.relevance, impact: tier.priority.impact, strength: tier.priority.strength } : null,
+      priority: priorityOf(tier),
       destination: "Plans and pricing page (tally.so/pricing)",
       contentCheck: contentCheck(
         "stated_unclearly",
-        `tally.so/pricing lists workspaces and custom email domains under Pro in a plan feature list, not in a plain sentence. SSO isn't mentioned on the page, so that part of Claude's sentence couldn't be checked (checked on ${SITE_CHECKED_ON}).`,
+        `${host(proWorkspaces)} lists both under Pro as plan feature items: “${proWorkspaces.text}” and “${proEmail.text}” There's no plain sentence about what each plan adds. SSO isn't mentioned on the page, so that part of Claude's sentence couldn't be checked (checked on ${SITE_CHECKED_ON}).`,
+        [proWorkspaces, proEmail],
       ),
       recommendedAction: "Add a short section to the plans and pricing page that says in plain sentences what Pro adds and what Business adds.",
-      reason: `Pricing questions matter most to buyers, and Claude moved features to a more expensive plan. Each plan's features appear only as list items, so plain sentences based on ${f4.id} and ${f5.id} give assistants clear wording to repeat.`,
+      reason: "Pricing questions matter most to buyers, and Claude moved features to a more expensive plan. Each plan's features appear only as list items, so plain sentences give AI assistants clear wording to repeat.",
       facts: [f4, f5],
-      drafts: draftsFor(brand, [f4, f5], `What does each paid ${brand} plan add?`, tier.quote),
+      drafts: planDrafts(brand, f4, f5, tier.quote),
       findingIds: [tier.id],
       tabLinks: [],
     },
     {
       id: "fix-chatgpt",
-      title: "ChatGPT: nothing to correct",
+      title: "ChatGPT: nothing to fix",
       kind: "accurate",
-      potential: true,
       outcome: "no_correction",
       assistant: "ChatGPT",
-      observedIssue: `Every ChatGPT claim MarCo could check matched the verified facts (${gptAccurate.length} of ${gptAccurate.length + gptInaccurate.length}). ${gptUnchecked.length} other claims couldn't be checked against the facts, which isn't an error.`,
+      observedIssue: `Every claim we could check matched tally.so (${gptAccurate.length} of ${gptAccurate.length + gptWrong.length}). Nothing to fix.`,
       evidence: { quote: gptExample.quote, attribution: `ChatGPT answer to: “${gptExample.question}”`, citations: gptExample.citations },
       priority: null,
       destination: "None",
-      contentCheck: contentCheck("not_applicable", "Nothing to check: every checked claim matched."),
-      recommendedAction: "No change. MarCo doesn't suggest a correction for ChatGPT's answers.",
-      reason: "Every checked claim matched the verified facts, so new content wouldn't fix anything. Claims that couldn't be checked are not errors.",
+      contentCheck: contentCheck("not_applicable", "Nothing to check: every checked claim matched.", []),
+      recommendedAction: "No change needed.",
+      reason: "Every checked claim matched tally.so, so new content wouldn't fix anything.",
       facts: [],
       drafts: null,
       findingIds: [],
@@ -241,6 +337,7 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       `- Assistant: ${md(c.assistant)}`,
       `- Observed issue: ${md(c.observedIssue)}`,
       `- Evidence: “${md(c.evidence.quote)}” (${md(c.evidence.attribution)})`,
+      ...(c.supportingEvidence ? [`- ${md(c.supportingEvidence.label)}: “${md(c.supportingEvidence.quote)}” (${md(c.supportingEvidence.attribution)})`] : []),
       `- Priority: ${c.priority ? `buyer relevance ${c.priority.relevance}/3, business impact ${c.priority.impact}/3, evidence ${c.priority.strength}` : "not needed"}`,
       `- Effort: ${c.effort ? c.effort[0].toUpperCase() + c.effort.slice(1) : "none"}`,
       `- Destination: ${md(c.destination)}`,
@@ -250,10 +347,10 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       "",
     );
     for (const d of c.drafts ?? []) {
-      lines.push(`### Draft: ${FORMAT_TEXT[d.format]}`, "", ...d.text.split(/\n+/).map(md).flatMap((p) => [p, ""]), "Where each sentence comes from:", "");
+      lines.push(`### Draft: ${FORMAT_TEXT[d.format]}`, "", md(SAMPLE_DRAFT_LABEL), "", ...d.text.split(/\n+/).map(md).flatMap((p) => [p, ""]), "Where each sentence comes from:", "");
       for (const k of d.checks) {
         const f = c.facts.find((x) => x.id === k.factId);
-        lines.push(`- “${md(k.claimText)}” → ${f ? `fact ${f.id}: ${md(f.value)} (${f.sourceUrl})` : "not supported"}`);
+        lines.push(`- “${md(k.claimText)}” → ${f ? md(factWithSource(f)) : "not supported"}`);
       }
       lines.push("");
     }

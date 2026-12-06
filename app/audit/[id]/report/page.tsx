@@ -1,4 +1,6 @@
 import { SectionHeading } from "@/components/marco/section-heading";
+import { FixSummary } from "@/components/marco/fix-summary";
+import { CardDetails } from "@/components/marco/card-details";
 import { ClaritySection, homepageHasOrganization } from "@/components/marco/clarity-section";
 import { BarChart3, History, ListOrdered } from "lucide-react";
 import type { Metadata } from "next";
@@ -71,25 +73,41 @@ function IssueCard({
   feedback?: { verdict: "yes" | "no"; reason: FeedbackReason | null };
 }) {
   const { issue, action } = view;
+  const effort = effortFor(action);
   return (
     <article
       id={`finding-${issue.id}`}
-      className={cn("reveal card-lift scroll-mt-6 space-y-3 rounded-2xl border border-l-4 p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
+      className={cn("scroll-mt-20 space-y-4 rounded-2xl border border-l-[3px] p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-slate-600" aria-label={`Priority rank ${rank}`}>
-            {String(rank).padStart(2, "0")}
-          </span>
-          <FindingBadge kind={issue.kind} />
+      <div className="flex items-start gap-3">
+        <span className="font-mono text-lg font-bold text-slate-500" aria-label={`Priority rank ${rank}`}>
+          {rank}
+        </span>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-semibold text-slate-900">{issue.observedIssue}</h3>
+            {action.outcome === "correction" && <StatusPill status={action.status} />}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <FindingBadge kind={issue.kind} />
+            <OutcomeBadge outcome={action.outcome} />
+            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-700">{view.seenIn}</span>
+            {effort && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-700">
+                {EFFORT_LABELS[effort]} effort <InfoTip label="How effort is decided">{EFFORT_RULE}</InfoTip>
+              </span>
+            )}
+          </div>
         </div>
-        {action.outcome === "correction" && <StatusPill status={action.status} />}
       </div>
-      <h3 className="font-semibold text-slate-900">{issue.observedIssue}</h3>
-      <p className="text-sm text-slate-600">
-        {/* Visibility gaps already quote the question in their title. */}
-        {!issue.observedIssue.includes(view.question) && <>Question: “{view.question}” · </>}
-        <span className="font-medium text-slate-700">{view.seenIn}</span>
+      <p className="text-slate-800">
+        <span className="font-medium">What to do:</span> {action.recommendedAction}
+        {action.outcome !== "no_correction" && (
+          <>
+            {" "}
+            <span className="font-medium">Where:</span> {action.destination.replace(/\.$/, "")}.
+          </>
+        )}
       </p>
       {stale && (
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
@@ -97,41 +115,39 @@ function IssueCard({
           The fact behind this finding changed after this audit. Run a re-audit to check it again.
         </p>
       )}
-      {view.needsVerification && (
-        <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
-          <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match your website, so it
-          isn&apos;t labelled inaccurate.
+      <CardDetails summary="Why this matters and evidence">
+        {/* Visibility gaps already quote the question in their title. */}
+        {!issue.observedIssue.includes(view.question) && <p className="text-sm text-slate-600">Question: “{view.question}”</p>}
+        {view.needsVerification && (
+          <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
+            <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match your website, so it
+            isn&apos;t labelled inaccurate.
+          </p>
+        )}
+        {issue.kind === "coverage_gap" ? (
+          // A coverage gap is about what's missing: no quote from the answer.
+          <p className="text-sm text-slate-700">
+            <span className="font-medium">Left out: </span>
+            {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}
+          </p>
+        ) : (
+          <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} formatted visibilityGap={issue.kind === "visibility_gap"} />
+        )}
+        <p className="text-sm text-slate-600">
+          Priority: buyer relevance <span className="font-mono text-slate-800">{issue.relevance}/3</span>, business impact{" "}
+          <span className="font-mono text-slate-800">{issue.impact}/3</span>, evidence:{" "}
+          <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span> <EvidenceRuleTip rule={EVIDENCE_RULE} />
         </p>
-      )}
-      {issue.kind === "coverage_gap" ? (
-        // A coverage gap is about what's missing: no quote from the answer.
         <p className="text-sm text-slate-700">
-          <span className="font-medium">Left out: </span>
-          {issue.observedIssue.replace(/^AI answers leave out “(.*)”$/, "$1")}
+          <span className="font-medium">Reason: </span>
+          {action.reason}
         </p>
-      ) : (
-        <EvidenceQuote quote={issue.evidenceExcerpt} sources={view.sources} formatted visibilityGap={issue.kind === "visibility_gap"} />
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <OutcomeBadge outcome={action.outcome} />
-        <span className="text-slate-600">
-          Priority: buyer relevance <span className="font-mono text-slate-800">{issue.relevance}/3</span>, business
-          impact <span className="font-mono text-slate-800">{issue.impact}/3</span>, evidence:{" "}
-          <span className="text-slate-800">{STRENGTH_LABELS[issue.evidenceStrength].toLowerCase()}</span>{" "}
-          <EvidenceRuleTip rule={EVIDENCE_RULE} />
-          {effortFor(action) && (
-            <>
-              , effort: <span className="text-slate-800">{EFFORT_LABELS[effortFor(action)!].toLowerCase()}</span>{" "}
-              <InfoTip label="How effort is decided">{EFFORT_RULE}</InfoTip>
-            </>
-          )}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      </CardDetails>
+      <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant={primary ? "default" : "outline"}>
           <Link href={`/action/${action.id}`}>
-            Open action card <ArrowRight aria-hidden="true" />
+            Open action card and draft <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
       </div>
@@ -275,6 +291,12 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
             Priority combines buyer relevance, business impact and how consistently the issue showed up across runs.
           </p>
         </div>
+        {open.length > 0 && (
+          <FixSummary
+            label="Summary of issues"
+            items={open.map((v, n) => ({ href: `#finding-${v.issue.id}`, number: n + 1, title: v.issue.observedIssue, outcome: v.action.outcome }))}
+          />
+        )}
         {open.length > 0 ? (
           <div className="grid gap-4">
             {open.map((view, n) => (
@@ -397,7 +419,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
             Separate measures, each shown as a count and a rate. There is no single overall score.
           </p>
         </div>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} />
+        <Scorecard plain={results.plain} competitors={results.competitors} company={brand.name} />
       </section>
 
       <AnswersList answers={results.answers} brandName={brand.name} deep />

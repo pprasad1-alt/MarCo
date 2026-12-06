@@ -2,7 +2,7 @@ import { ChevronDown, MessagesSquare } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
-import { FixLink } from "@/components/marco/finding-card";
+import { FactSource, FixLink } from "@/components/marco/finding-card";
 import { displayQuote } from "@/lib/answer-format";
 import type { AnswerView } from "@/lib/results";
 import type { FeedbackReason, FindingKind } from "@/lib/types";
@@ -11,7 +11,7 @@ import { FOCUS_AREA_LABELS } from "@/lib/types";
 type FeedbackProps = { auditId: string; byFinding: Record<string, { verdict: "yes" | "no"; reason: FeedbackReason | null }> };
 
 /** Most important first; checks that matched a fact last. */
-const CHECK_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
+const CHECK_ORDER: FindingKind[] = ["inaccurate", "partly_accurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
 
 type FixLinks = Record<string, { href: string; title: string }>;
 
@@ -37,6 +37,12 @@ function Findings({ findings, brandName, feedback, fixLinks }: { findings: Answe
                     : `“${displayQuote(f.quote)}”`}
               </span>
             </div>
+            {f.fact && f.kind !== "coverage_gap" && f.kind !== "visibility_gap" && (
+              <p className="text-sm text-slate-600">
+                {f.kind === "accurate" && <span className="text-slate-700">{f.title}. </span>}
+                <FactSource fact={f.fact} />
+              </p>
+            )}
             {fixLinks?.[f.id] && <FixLink {...fixLinks[f.id]} />}
             {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
           </li>
@@ -109,7 +115,7 @@ export function AnswersList({
               <li key={prompt.id} className="space-y-3 rounded-xl border border-slate-200 p-4 sm:p-5">
                 <p className="text-sm text-slate-500">
                   Question {i + 1} · {FOCUS_AREA_LABELS[prompt.focusArea]} ·{" "}
-                  {prompt.type === "discovery" ? "Discovery (doesn't name you)" : "About your company"}
+                  {prompt.type === "discovery" ? `Discovery (doesn't name ${brandName})` : `About ${brandName}`}
                 </p>
                 <h3 className="font-semibold text-slate-900">{runs[0].run.promptText}</h3>
                 {runs.map(({ run, findings }) => (

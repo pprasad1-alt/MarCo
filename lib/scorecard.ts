@@ -169,3 +169,56 @@ export function computeScorecard({ runs, promptFor, claims, gaps, ownHosts = [] 
     },
   ];
 }
+
+/**
+ * The scorecard as four plain questions (CLAUDE.md "Scorecard"), each answered with a count.
+ * Separate measures, never combined. "Couldn't check" counts only go into the info tips.
+ */
+export type PlainScorecard = {
+  /** Does AI recommend the company when buyers don't name it? Discovery answers that named it. */
+  recommend: { count: number; total: number };
+  /** Does AI get the company's facts right? Claims checked against a fact (unconfirmed facts count before confirmation). */
+  facts: { matched: number; partly: number; wrong: number; checked: number; couldntCheck: number; confirmed: boolean; factsExist: boolean };
+  /** Does AI leave out anything important? Fact answers that left out a relevant fact. */
+  leftOut: { count: number; total: number };
+  /** Does AI use the company's website as a source? One measure, split by question type in the tip. */
+  sources: { count: number; total: number; discovery: { count: number; total: number }; fact: { count: number; total: number }; anySource: number };
+  /** The company's website host, e.g. "tally.so", when known. */
+  site: string | null;
+};
+
+export function computePlainScorecard(
+  input: ScorecardInput & { site?: string | null; factsExist?: boolean },
+): PlainScorecard {
+  const { runs, promptFor, claims, gaps, ownHosts = [] } = input;
+  const completed = runs.filter((r) => r.status === "completed" && r.answer);
+  const discovery = completed.filter((r) => promptFor(r).type === "discovery");
+  const factQs = completed.filter((r) => promptFor(r).type === "fact_verification");
+  const gapsFor = (r: AuditRun, type: Gap["type"]) => gaps.some((g) => g.auditRunId === r.id && g.type === type);
+  // Passages about a different product with the same name aren't claims about the company.
+  const about = claims.filter((c) => c.label !== "brand_confusion");
+  const checked = about.filter((c) => c.label === "accurate" || c.label === "partly_accurate" || c.label === "inaccurate");
+  const ownSite = (rs: AuditRun[]) => rs.filter((r) => citesOwnSite(r, ownHosts)).length;
+  return {
+    recommend: { count: discovery.filter((r) => !gapsFor(r, "visibility")).length, total: discovery.length },
+    facts: {
+      matched: checked.filter((c) => c.label === "accurate").length,
+      partly: checked.filter((c) => c.label === "partly_accurate").length,
+      wrong: checked.filter((c) => c.label === "inaccurate").length,
+      checked: checked.length,
+      couldntCheck: about.filter((c) => c.label === "unverifiable").length,
+      // "Verified" only once every checked claim was compared with a fact the company confirmed.
+      confirmed: checked.length > 0 && checked.every((c) => !c.potential),
+      factsExist: input.factsExist ?? checked.length > 0,
+    },
+    leftOut: { count: factQs.filter((r) => gapsFor(r, "coverage")).length, total: factQs.length },
+    sources: {
+      count: ownSite([...discovery, ...factQs]),
+      total: discovery.length + factQs.length,
+      discovery: { count: ownSite(discovery), total: discovery.length },
+      fact: { count: ownSite(factQs), total: factQs.length },
+      anySource: [...discovery, ...factQs].filter((r) => r.rawCitations.length > 0).length,
+    },
+    site: input.site ?? null,
+  };
+}
