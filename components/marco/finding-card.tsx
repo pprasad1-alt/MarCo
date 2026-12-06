@@ -1,4 +1,4 @@
-import { ShieldQuestion } from "lucide-react";
+import { ShieldQuestion, Wrench } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { displayQuote } from "@/lib/answer-format";
 import { FindingBadge } from "@/components/marco/finding-badge";
@@ -25,8 +25,11 @@ function safeHref(url: string | null | undefined): string | null {
 export function FindingCard({
   finding,
   feedback,
+  fixLink,
 }: {
   finding: Finding;
+  /** Sample report: link to this finding's action card in "What to fix". */
+  fixLink?: { href: string; title: string };
   /** Show "Is this finding right?" (signed-in owners only). */
   feedback?: { auditId: string; initial?: { verdict: "yes" | "no"; reason: FeedbackReason | null } };
 }) {
@@ -88,7 +91,18 @@ export function FindingCard({
           )}
         </p>
       )}
+      {fixLink && <FixLink {...fixLink} />}
       {feedback && <FindingFeedback auditId={feedback.auditId} findingId={finding.id} initial={feedback.initial} />}
     </article>
+  );
+}
+
+/** "See what to fix" link from a finding to its action card (sample report). */
+export function FixLink({ href, title }: { href: string; title: string }) {
+  return (
+    <a href={href} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-800">
+      <Wrench className="size-4 shrink-0" aria-hidden="true" />
+      See what to fix: {title}
+    </a>
   );
 }

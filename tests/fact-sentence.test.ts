@@ -37,3 +37,15 @@ describe("factSentence (fallback template)", () => {
     expect(factSentence("Acme", { value: "Integrations include Slack and Jira" })).toBe("Acme's integrations include Slack and Jira.");
   });
 });
+
+describe("factSentence: plan feature lists and brand-led facts", () => {
+  it("names the plan and keeps its capital", () => {
+    expect(factSentence("Tally", { value: "Pro adds: remove branding, custom domains" })).toBe("Tally's Pro plan adds: remove branding, custom domains.");
+    expect(factSentence("Tally", { value: "Business adds: respondent email verification" })).toBe("Tally's Business plan adds: respondent email verification.");
+  });
+  it("never lowercases the brand's own name", () => {
+    expect(factSentence("Tally", { value: "Tally AI (free): generate, edit and fix forms in plain language" })).toBe(
+      "Tally offers Tally AI (free): generate, edit and fix forms in plain language.",
+    );
+  });
+});

@@ -2,6 +2,7 @@ import { ChevronDown, MessagesSquare } from "lucide-react";
 import { EvidenceQuote } from "@/components/marco/evidence-quote";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { FixLink } from "@/components/marco/finding-card";
 import { displayQuote } from "@/lib/answer-format";
 import type { AnswerView } from "@/lib/results";
 import type { FeedbackReason, FindingKind } from "@/lib/types";
@@ -12,7 +13,9 @@ type FeedbackProps = { auditId: string; byFinding: Record<string, { verdict: "ye
 /** Most important first; checks that matched a fact last. */
 const CHECK_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
 
-function Findings({ findings, brandName, feedback }: { findings: AnswerView["findings"]; brandName: string; feedback?: FeedbackProps }) {
+type FixLinks = Record<string, { href: string; title: string }>;
+
+function Findings({ findings, brandName, feedback, fixLinks }: { findings: AnswerView["findings"]; brandName: string; feedback?: FeedbackProps; fixLinks?: FixLinks }) {
   if (findings.length === 0) return <p className="text-sm text-slate-500">No findings for this answer.</p>;
   const sorted = [...findings].sort((a, b) => CHECK_ORDER.indexOf(a.kind) - CHECK_ORDER.indexOf(b.kind));
   return (
@@ -34,6 +37,7 @@ function Findings({ findings, brandName, feedback }: { findings: AnswerView["fin
                     : `“${displayQuote(f.quote)}”`}
               </span>
             </div>
+            {fixLinks?.[f.id] && <FixLink {...fixLinks[f.id]} />}
             {feedback && <FindingFeedback auditId={feedback.auditId} findingId={f.id} initial={feedback.byFinding[f.id]} compact />}
           </li>
         ))}
@@ -53,6 +57,7 @@ export function AnswersList({
   manualNote,
   title,
   feedback,
+  fixLinks,
 }: {
   answers: AnswerView[];
   brandName: string;
@@ -62,6 +67,8 @@ export function AnswersList({
   title?: string;
   /** Show "Is this finding right?" on every finding (signed-in owners only). */
   feedback?: FeedbackProps;
+  /** Sample report: links from findings to their action cards in "What to fix". */
+  fixLinks?: FixLinks;
 }) {
   // Group runs by question, keeping the order the questions were asked.
   const groups: AnswerView[][] = [];
@@ -110,7 +117,7 @@ export function AnswersList({
                     {deep && <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Run {run.runNumber}</p>}
                     {manualNote && <p className="text-sm text-slate-500">{manualNote}</p>}
                     <EvidenceQuote quote={run.answer ?? ""} sources={run.rawCitations} formatted />
-                    <Findings findings={findings} brandName={brandName} feedback={feedback} />
+                    <Findings findings={findings} brandName={brandName} feedback={feedback} fixLinks={fixLinks} />
                   </div>
                 ))}
               </li>

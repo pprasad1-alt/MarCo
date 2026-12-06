@@ -7,7 +7,8 @@ import { InfoTip } from "@/components/marco/info-tip";
 import { SectionHeading } from "@/components/marco/section-heading";
 import { AnswersList } from "@/components/marco/answers-list";
 import { CopyLinkButton } from "@/components/marco/copy-link-button";
-import { FindingCard } from "@/components/marco/finding-card";
+import { FindingCard, FixLink } from "@/components/marco/finding-card";
+import { SampleActionCards } from "@/components/marco/sample-action-cards";
 import { PrintButton } from "@/components/marco/print-button";
 import { ReportLayout } from "@/components/marco/report-layout";
 import { Scorecard } from "@/components/marco/scorecard";
@@ -17,6 +18,7 @@ import { loadSample } from "@/lib/sample-registry";
 import { overviewRows } from "@/lib/overview";
 import type { AssistantReport } from "@/lib/samples";
 import { buildSampleSummary } from "@/lib/summary";
+import { buildSampleActionCards, fixLinksByFinding, type SampleActionCard } from "@/lib/sample-actions";
 
 /** Pill tabs: the selected assistant is a solid indigo pill. */
 const PILL_LIST = "h-auto w-full gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm sm:w-fit";
@@ -54,6 +56,9 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
   }
 
   const { sample, assistants, sideBySide } = found.report;
+  // "What to fix" (Tally sample only): built from saved findings and facts by fixed rules, no AI.
+  const fixCards = buildSampleActionCards(found.report);
+  const fixLinks = fixCards ? fixLinksByFinding(fixCards) : {};
   const date = longDate(sample.collectedOn);
   const recorded = assistants.filter((a) => a.modelShown !== "Not recorded");
   const unrecorded = assistants.filter((a) => a.modelShown === "Not recorded");
@@ -142,16 +147,36 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
           </TabsList>
           {assistants.map((a) => (
             <TabsContent key={a.assistant} value={a.assistant}>
-              <AssistantTab report={a} brandName={sample.company.name} date={date} />
+              <AssistantTab
+                report={a}
+                brandName={sample.company.name}
+                date={date}
+                fixLinks={fixLinks}
+                tabFix={fixCards?.find((c) => c.tabLinks.includes(a.assistant))}
+              />
             </TabsContent>
           ))}
         </Tabs>
       </section>
+      {fixCards && <SampleActionCards brandName={sample.company.name} cards={fixCards} />}
     </ReportLayout>
   );
 }
 
-function AssistantTab({ report, brandName, date }: { report: AssistantReport; brandName: string; date: string }) {
+function AssistantTab({
+  report,
+  brandName,
+  date,
+  fixLinks,
+  tabFix,
+}: {
+  report: AssistantReport;
+  brandName: string;
+  date: string;
+  fixLinks: Record<string, { href: string; title: string }>;
+  /** An action card for this assistant as a whole (e.g. "No correction recommended"). */
+  tabFix?: SampleActionCard;
+}) {
   const { results } = report;
   const notChecked = report.totalAnswers - report.checkedAnswers;
   return (
@@ -183,10 +208,11 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
         <SectionHeading icon={Flag} level={3}>
           Top findings in {report.label}&apos;s answers
         </SectionHeading>
+        {tabFix && <FixLink href={`#${tabFix.id}`} title={tabFix.title} />}
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} />
+              <FindingCard key={f.id} finding={f} fixLink={fixLinks[f.id]} />
             ))}
           </div>
         ) : (
@@ -199,6 +225,7 @@ function AssistantTab({ report, brandName, date }: { report: AssistantReport; br
         brandName={brandName}
         title={`All ${results.answers.length} ${report.label} answers`}
         manualNote={`Collected manually · ${date}`}
+        fixLinks={fixLinks}
       />
     </div>
   );

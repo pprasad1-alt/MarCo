@@ -118,7 +118,8 @@ export function factSentence(brandName: string, fact: Pick<Fact, "value">): stri
   const first = words[0] ?? "";
   const second = (words[1] ?? "").toLowerCase();
   // Lowercase the first word only when it's an ordinary capitalised word (not "AI-powered", "SQDIP", "NVIDIA").
-  const ordinary = /^[A-Z][a-z]+(?:-[a-z]+)*$/.test(first);
+  // The brand's own name (e.g. "Tally AI …") keeps its capital too.
+  const ordinary = /^[A-Z][a-z]+(?:-[a-z]+)*$/.test(first) && first.toLowerCase() !== brandName.trim().toLowerCase();
   const rest = ordinary ? first.charAt(0).toLowerCase() + v.slice(1) : v;
   const w = first.toLowerCase();
   const possessive = `${brandName}'s`;
@@ -126,8 +127,10 @@ export function factSentence(brandName: string, fact: Pick<Fact, "value">): stri
   if (w === "founded") return `${brandName} was ${rest}.`;
   // Participles: "Built for…", "Used by…", "Designed to…", "Supported by…" (but not "Built-in …").
   if (!first.includes("-") && (/^[a-z]+ed$/.test(w) || /^(built|made|run|known|used)$/.test(w))) return `${brandName} is ${rest}.`;
-  // Plan prices: "Team plan costs $8…" -> "Kira's Team plan costs $8…" (plan names keep their capital).
+  // Plans: "Team plan costs $8…" -> "Kira's Team plan costs $8…"; "Pro adds: …" -> "Tally's Pro plan adds: …"
+  // (plan names keep their capital).
   if (/^(team|business|starter|pro|enterprise|growth)$/.test(w) && /\bcosts?\b/i.test(v)) return `${possessive} ${v}.`;
+  if (/^(team|business|starter|pro|enterprise|growth|free)$/.test(w) && /^(adds|includes):?$/i.test(second)) return `${possessive} ${first} plan ${words.slice(1).join(" ")}.`;
   if (/^(free)$/.test(w)) return `${brandName} has a ${rest}.`;
   // Verb-led: "Replaces…", "Tracks…", "Helps…", "Integrates…" (a plural noun followed by a verb, like
   // "Integrations include…", is a noun phrase instead).
