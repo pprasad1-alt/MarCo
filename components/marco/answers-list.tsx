@@ -11,7 +11,7 @@ import { FOCUS_AREA_LABELS } from "@/lib/types";
 type FeedbackProps = { auditId: string; byFinding: Record<string, { verdict: "yes" | "no"; reason: FeedbackReason | null }> };
 
 /** Most important first; checks that matched a fact last. */
-const CHECK_ORDER: FindingKind[] = ["inaccurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
+const CHECK_ORDER: FindingKind[] = ["inaccurate", "partly_accurate", "brand_confusion", "unverifiable", "coverage_gap", "visibility_gap", "accurate"];
 
 type FixLinks = Record<string, { href: string; title: string }>;
 

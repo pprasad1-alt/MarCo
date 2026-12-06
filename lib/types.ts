@@ -55,7 +55,11 @@ export const RunMode = z.enum([...Mode.options, "MANUAL"]);
  * brand_confusion: the passage describes a different product or company with the same
  * (or a similar) name, as if it were the company. A potential finding, never an error about the company.
  */
-export const ClaimLabel = z.enum(["accurate", "inaccurate", "unverifiable", "brand_confusion"]);
+/**
+ * partly_accurate: one sentence where part matches a fact and part contradicts one (e.g. "$89… another page
+ * says $149"). Only when both a supporting and a contradicting fact exist (lib/classify.ts).
+ */
+export const ClaimLabel = z.enum(["accurate", "partly_accurate", "inaccurate", "unverifiable", "brand_confusion"]);
 export type ClaimLabel = z.infer<typeof ClaimLabel>;
 
 export const GapType = z.enum(["visibility", "coverage"]);
@@ -77,6 +81,7 @@ export type ActionStatus = z.infer<typeof ActionStatus>;
  */
 export const FINDING_KINDS = [
   "accurate",
+  "partly_accurate",
   "inaccurate",
   "unverifiable",
   "visibility_gap",
@@ -459,6 +464,8 @@ export const Claim = z.object({
   verifiedSourceUrl: HttpUrl.nullable(),
   /** The reading said this contradicts a fact, but the numbers match: a person should check it. */
   needsVerification: z.boolean().optional(),
+  /** Partly accurate claims: the fact the matching part agrees with (matchedFactId is the one it contradicts). */
+  supportingFactId: Id.nullable().optional(),
 });
 export type Claim = z.infer<typeof Claim>;
 

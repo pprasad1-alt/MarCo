@@ -48,7 +48,7 @@ export function SampleActionCards({ brandName, cards }: { brandName: string; car
             <article
               id={c.id}
               aria-labelledby={`${c.id}-title`}
-              className={cn("reveal scroll-mt-20 space-y-5 rounded-2xl border border-l-4 p-6 shadow-sm sm:p-8", FINDING_STYLES[c.kind].surface, FINDING_STYLES[c.kind].edge)}
+              className={cn("reveal scroll-mt-20 space-y-5 rounded-2xl border border-l-[3px] p-6 shadow-sm sm:p-8", FINDING_STYLES[c.kind].surface, FINDING_STYLES[c.kind].edge)}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm font-bold text-slate-700">{i + 1}</span>

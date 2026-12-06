@@ -24,9 +24,17 @@ function perfectReading(): Record<string, AnswerAnalysis> {
       return best && best.n > 0 ? `${ex.brand}-${best.id}` : null;
     };
     map[ex.id] = {
-      claims: ex.expected.claims.map((c) => {
+      claims: ex.expected.claims.flatMap((c) => {
         const factId = c.label === "unverifiable" ? null : (LINKS[c.quote] ? `${ex.brand}-${LINKS[c.quote]}` : factFor(c.quote));
-        return { excerpt: c.quote, factId, relation: c.label === "accurate" ? "supports" : c.label === "inaccurate" ? "contradicts" : "none" };
+        if (c.label === "partly_accurate") {
+          // One sentence, two parts: the first matches the fact, the second contradicts it.
+          const cut = c.quote.indexOf(", ") + 1;
+          return [
+            { excerpt: c.quote.slice(0, cut), factId, relation: "supports" as const },
+            { excerpt: c.quote.slice(cut).trim(), factId, relation: "contradicts" as const },
+          ];
+        }
+        return [{ excerpt: c.quote, factId, relation: c.label === "accurate" ? ("supports" as const) : c.label === "inaccurate" ? ("contradicts" as const) : ("none" as const) }];
       }),
       relevantFactIds: ex.expected.coverageGapFactIds.map((id) => `${ex.brand}-${id}`),
       namesakes: ex.expected.brandConfusion ? [{ name: ex.expected.brandConfusionName!, excerpt: ex.expected.brandConfusionQuote! }] : [],
@@ -40,7 +48,7 @@ describe("labelled evaluation set", () => {
     expect(set.examples.length).toBeGreaterThanOrEqual(20);
     expect(set.examples.length).toBeLessThanOrEqual(40);
     const labels = new Set(set.examples.flatMap((e) => e.expected.claims.map((c) => c.label)));
-    expect([...labels].sort()).toEqual(["accurate", "inaccurate", "unverifiable"]);
+    expect([...labels].sort()).toEqual(["accurate", "inaccurate", "partly_accurate", "unverifiable"]);
     expect(set.examples.some((e) => e.expected.visibilityGap)).toBe(true);
     expect(set.examples.some((e) => e.expected.coverageGapFactIds.length > 0)).toBe(true);
     expect(set.examples.some((e) => e.expected.brandConfusion)).toBe(true);

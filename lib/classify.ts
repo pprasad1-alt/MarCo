@@ -155,16 +155,25 @@ export function classifyAnswer({ run, prompt, brandName, facts: allFacts, analys
     }
     return sentences.length - 1;
   };
-  const bySentence = new Map<string, { claim: Claim; rank: number }>();
+  const bySentence = new Map<string, { claim: Claim; rank: number; supportedBy: string | null }>();
   labelled.forEach((c, n) => {
     const i = sentenceOf(c.answerExcerpt);
     const key = i === null ? `x:${norm(c.answerExcerpt)}` : `s:${i}`;
     // The quote is the whole sentence, so a reader sees the claim in context.
     const whole = i === null ? c : { ...c, answerExcerpt: sentences[i] };
     const prev = bySentence.get(key);
-    if (!prev || rank(c, n) < prev.rank) bySentence.set(key, { claim: whole, rank: rank(c, n) });
+    // A part of the sentence that matches a fact (kept to spot a partly accurate sentence).
+    const supports = c.label === "accurate" && c.matchedFactId ? c.matchedFactId : null;
+    const supportedBy = prev?.supportedBy ?? supports;
+    if (!prev || rank(c, n) < prev.rank) bySentence.set(key, { claim: whole, rank: rank(c, n), supportedBy });
+    else if (supports && !prev.supportedBy) prev.supportedBy = supports;
   });
-  const claims: Claim[] = [...bySentence.values()].map((v) => v.claim);
+  // Partly accurate: the sentence contradicts a fact AND another part of it matches a fact. Both must exist.
+  const claims: Claim[] = [...bySentence.values()].map(({ claim, supportedBy }) =>
+    claim.label === "inaccurate" && claim.matchedFactId && supportedBy
+      ? { ...claim, label: "partly_accurate" as const, supportingFactId: supportedBy }
+      : claim,
+  );
   const claimsAboutBrand = claims.length;
 
   // One finding per other product in an answer (its first passage); every passage about it is kept out of the claims.

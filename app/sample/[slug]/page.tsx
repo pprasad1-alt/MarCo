@@ -201,7 +201,7 @@ function AssistantTab({
         <SectionHeading icon={BarChart3} level={3}>
           {report.label} scorecard
         </SectionHeading>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} />
+        <Scorecard plain={results.plain} competitors={results.competitors} company={brandName} level={4} />
       </section>
 
       <section className="space-y-5">

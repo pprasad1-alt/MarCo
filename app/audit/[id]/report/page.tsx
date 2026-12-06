@@ -74,7 +74,7 @@ function IssueCard({
   return (
     <article
       id={`finding-${issue.id}`}
-      className={cn("reveal card-lift scroll-mt-6 space-y-3 rounded-2xl border border-l-4 p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
+      className={cn("reveal card-lift scroll-mt-6 space-y-3 rounded-2xl border border-l-[3px] p-5 shadow-sm sm:p-6", FINDING_STYLES[issue.kind].surface, FINDING_STYLES[issue.kind].edge)}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ export default async function DeepReportPage(props: PageProps<"/audit/[id]/repor
             Separate measures, each shown as a count and a rate. There is no single overall score.
           </p>
         </div>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} />
+        <Scorecard plain={results.plain} competitors={results.competitors} company={brand.name} />
       </section>
 
       <AnswersList answers={results.answers} brandName={brand.name} deep />

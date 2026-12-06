@@ -1035,6 +1035,36 @@
         "coverageGapFactIds": []
       },
       "note": "Same meaning as k3 in different words is accurate; the 60-day pilot contradicts the confirmed 30-day pilot (k6)."
+    },
+    {
+      "id": "quill-partly-accurate-pricing",
+      "source": "Partly accurate label (fictional wording, Quill facts)",
+      "brand": "quill",
+      "question": {
+        "type": "fact_verification",
+        "text": "How much does Quill cost?",
+        "focusArea": "pricing_plans"
+      },
+      "answer": "Quill's Pro plan costs $25 per month, while another review page says $35 per month. Business adds data retention controls and SSO. Pro costs $30 per month on some sites.",
+      "expected": {
+        "claims": [
+          {
+            "quote": "Quill's Pro plan costs $25 per month, while another review page says $35 per month.",
+            "label": "partly_accurate"
+          },
+          {
+            "quote": "Business adds data retention controls and SSO.",
+            "label": "accurate"
+          },
+          {
+            "quote": "Pro costs $30 per month on some sites.",
+            "label": "inaccurate"
+          }
+        ],
+        "visibilityGap": false,
+        "coverageGapFactIds": []
+      },
+      "note": "One sentence that matches f2 ($25) and contradicts it ($35) is partly accurate; a sentence that only contradicts f2 stays inaccurate."
     }
   ]
 }

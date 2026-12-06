@@ -86,8 +86,8 @@ describe("brand confusion", () => {
     expect(confusion[0]).toMatchObject({ potential: true, matchedFactId: null, answerExcerpt: analysis.namesakes[0].excerpt });
     expect(out.claims.some((c) => c.label === "unverifiable")).toBe(false);
     expect(out.claims.some((c) => c.label === "inaccurate")).toBe(false);
-    expect(findingLabel("brand_confusion", true)).toBe("Potential brand confusion");
-    expect(FINDING_STYLES.brand_confusion.meaning).toMatch(/Not an error about you/);
+    expect(findingLabel("brand_confusion", true)).toBe("Mixed up with another brand");
+    expect(FINDING_STYLES.brand_confusion.meaning).toMatch(/Not an error about the company/);
     expect(out.claims.length).toBeGreaterThan(0);
   });
 

@@ -36,6 +36,10 @@ import type {
   Issue,
 } from "@/lib/types";
 
+/** Inaccurate or partly accurate: the finding contradicts a fact. */
+const contradicts = (k: string) => k === "inaccurate" || k === "partly_accurate";
+
+
 // ---------------------------------------------------------------------------
 // Content check
 // ---------------------------------------------------------------------------
@@ -161,8 +165,8 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     if (!run || claim.label === "accurate") continue;
     if (claim.label === "brand_confusion") {
       add(`brand_confusion:${run.promptId}`, { kind: "brand_confusion", promptId: run.promptId }, { run, claim });
-    } else if (claim.label === "inaccurate" && claim.matchedFactId) {
-      add(`inaccurate:${claim.matchedFactId}`, { kind: "inaccurate", fact: factById.get(claim.matchedFactId), promptId: run.promptId }, { run, claim });
+    } else if ((claim.label === "inaccurate" || claim.label === "partly_accurate") && claim.matchedFactId) {
+      add(`${claim.label}:${claim.matchedFactId}`, { kind: claim.label, fact: factById.get(claim.matchedFactId), promptId: run.promptId }, { run, claim });
     } else {
       add(`unverifiable:${run.promptId}:${normalizeText(claim.answerExcerpt)}`, { kind: "unverifiable", promptId: run.promptId }, { run, claim });
     }
@@ -199,7 +203,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
   // Live content checks are separate Gemini calls: run them all at once, up front.
   const checks = new Map<string, Promise<ContentCheck>>();
   for (const { g, strength } of ordered) {
-    if ((g.kind === "inaccurate" || g.kind === "coverage_gap") && g.fact?.confirmed && strength !== "low" && !checks.has(g.fact.id)) {
+    if ((contradicts(g.kind) || g.kind === "coverage_gap") && g.fact?.confirmed && strength !== "low" && !checks.has(g.fact.id)) {
       checks.set(g.fact.id, checkWebsiteContent(g.fact, brand, pages, mode));
     }
   }
@@ -216,7 +220,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     const excerpt = first.claim?.answerExcerpt ?? (first.run.answer ?? "").split(/(?<=[.!?])\s+/)[0];
 
     const observedIssue =
-      g.kind === "inaccurate"
+      contradicts(g.kind)
         ? `AI answers contradict your fact “${g.fact?.value ?? "unknown"}”`
         : g.kind === "coverage_gap"
           ? `AI answers leave out “${g.fact?.value ?? "a relevant fact"}”`
@@ -250,7 +254,7 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     let draftDestination: string | undefined;
     let listings: CitedListing[] = [];
 
-    if ((g.kind === "inaccurate" || g.kind === "coverage_gap") && g.fact) {
+    if ((contradicts(g.kind) || g.kind === "coverage_gap") && g.fact) {
       const fact = g.fact;
       destination = DESTINATION_FOR_FACT[fact.factType];
       if (!fact.confirmed) {
@@ -268,25 +272,25 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
           outcome = "investigate";
           destination = sources.length ? `Third-party sources the AI cited: ${sources.join(", ")}` : "Third-party listings and review sites";
           recommendedAction =
-            g.kind === "inaccurate"
+            contradicts(g.kind)
               ? `Find where the wrong information comes from${sources.length ? `, starting with ${sources.join(", ")}` : ""}, and ask them to correct it. Your own page doesn't need new content.`
               : "Check that the page is public and easy for search engines to read, and that your third-party profiles say the same thing.";
           reason = `Your website already states this clearly (${contentCheck.note.replace(/\.$/, "")}), so new content is unlikely to change AI answers. ${
-            g.kind === "inaccurate" ? "The AI is probably repeating an outdated or third-party source." : "The AI may not be picking that page up."
+            contradicts(g.kind) ? "The AI is probably repeating an outdated or third-party source." : "The AI may not be picking that page up."
           }`;
         } else {
           outcome = "correction";
           draftFacts = [fact];
           draftDestination = destination;
           const page = destination.charAt(0).toLowerCase() + destination.slice(1);
-          if (g.kind === "inaccurate" && sources.length) {
+          if (contradicts(g.kind) && sources.length) {
             // The wrong figure came from someone else's page: fix it there AND make your own page unmistakable.
             destination = `Request a correction from the listing owner (${sources.join(", ")}), and make it explicit on your ${page}`;
             recommendedAction = `Ask ${sources.join(", ")} to correct their listing, and state it plainly on your ${page}: “${factSentence(brand.name, fact)}”`;
           } else {
             recommendedAction = `State it plainly on your ${page}: “${factSentence(brand.name, fact)}”`;
           }
-          reason = `${g.kind === "inaccurate" ? "AI answers contradicted this" : "AI answers left this out"} in ${times}. On your website: ${contentCheck.note.charAt(0).toLowerCase() + contentCheck.note.slice(1)} A clear, specific statement gives AI assistants something accurate to repeat.`;
+          reason = `${contradicts(g.kind) ? "AI answers contradicted this" : "AI answers left this out"} in ${times}. On your website: ${contentCheck.note.charAt(0).toLowerCase() + contentCheck.note.slice(1)} A clear, specific statement gives AI assistants something accurate to repeat.`;
         }
       }
     } else if (g.kind === "visibility_gap") {

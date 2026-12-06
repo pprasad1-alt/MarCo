@@ -13,6 +13,8 @@ import { getPrompt, mentionsBrand } from "@/lib/prompts";
 import {
   competitorMentions,
   computeScorecard,
+  computePlainScorecard,
+  type PlainScorecard,
   type CompetitorMention,
   type Metric,
 } from "@/lib/scorecard";
@@ -59,6 +61,8 @@ export type AnswerView = { run: AuditRun; prompt: Prompt; findings: Finding[] };
 
 export type SnapshotResults = {
   scorecard: Metric[];
+  /** The same results as four plain questions (what the report shows). */
+  plain: PlainScorecard;
   /** Each competitor and the brand, with how many discovery answers named them. */
   competitors: CompetitorMention[];
   topFindings: Finding[];
@@ -68,6 +72,7 @@ export type SnapshotResults = {
 
 const KIND_WEIGHT: Record<FindingKind, number> = {
   inaccurate: 5,
+  partly_accurate: 5,
   visibility_gap: 4,
   coverage_gap: 3,
   unverifiable: 2,
@@ -116,6 +121,8 @@ function whyItMatters(
       return "Buyers may mix you up with a different product or company that has the same name.";
     case "accurate":
       return "AI describes this correctly.";
+    case "partly_accurate":
+      return "Part of this is right and part contradicts the website, so buyers may get a mixed picture.";
   }
 }
 
@@ -163,6 +170,8 @@ export function buildSnapshotResults(
           title:
             kind === "inaccurate"
               ? "May conflict with your website"
+              : kind === "partly_accurate"
+                ? "Partly matches your website"
               : kind === "accurate"
                 ? "Matches your website"
                 : kind === "brand_confusion"
@@ -218,7 +227,7 @@ export function buildSnapshotResults(
   for (const f of all) {
     if (f.kind === "accurate") continue;
     const occurrences =
-      (f.kind === "inaccurate" || f.kind === "coverage_gap") && f.factId
+      (f.kind === "inaccurate" || f.kind === "partly_accurate" || f.kind === "coverage_gap") && f.factId
         ? all.filter((o) => o.kind === f.kind && o.factId === f.factId).length
         : 1;
     f.priority = {
@@ -249,6 +258,7 @@ export function buildSnapshotResults(
 
   const counts = {
     accurate: 0,
+    partly_accurate: 0,
     inaccurate: 0,
     unverifiable: 0,
     visibility_gap: 0,
@@ -281,11 +291,20 @@ export function buildSnapshotResults(
 
   return {
     scorecard: computeScorecard(scoreInput),
+    plain: computePlainScorecard({ ...scoreInput, site: siteHost(brand?.url), factsExist: facts.length > 0 }),
     competitors: competitorMentions(scoreInput),
     topFindings: top,
     answers,
     counts,
   };
+}
+
+function siteHost(url: string | null | undefined): string | null {
+  try {
+    return url ? new URL(url).hostname.replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

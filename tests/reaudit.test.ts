@@ -260,7 +260,7 @@ describe("confirming facts re-labels the snapshot", () => {
     // Before review: potential.
     const before = freePlan(await getSnapshotBundle(s.auditId));
     expect(before).toMatchObject({ label: "inaccurate", potential: true });
-    expect(findingLabel("inaccurate", before.potential)).toBe("Potential inaccuracy");
+    expect(findingLabel("inaccurate", before.potential)).toBe("Inaccurate");
 
     // Confirm all facts (the API route re-labels the snapshot after saving).
     await saveReview(s.brandId, () => ({ decision: "confirm" }));

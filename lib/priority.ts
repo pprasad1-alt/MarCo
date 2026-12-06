@@ -54,6 +54,7 @@ export function buyerRelevance(kind: IssueKind, focusArea: FocusArea): 1 | 2 | 3
 export function businessImpact(kind: IssueKind, focusArea: FocusArea): 1 | 2 | 3 {
   switch (kind) {
     case "inaccurate":
+    case "partly_accurate":
       return 3;
     case "visibility_gap":
       return focusArea === "pricing_plans" || focusArea === "comparisons_alternatives" ? 3 : 2;

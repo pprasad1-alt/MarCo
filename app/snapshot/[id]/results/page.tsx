@@ -184,7 +184,7 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
             Separate measures, each shown as a count and a rate. There is no single overall score.
           </p>
         </div>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} />
+        <Scorecard plain={results.plain} competitors={results.competitors} company={brand.name} />
       </section>
 
       <section className="space-y-4" aria-labelledby="top-findings">

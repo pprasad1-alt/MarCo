@@ -11,20 +11,20 @@ describe("design helpers (display only)", () => {
     for (const ok of ["a@b.co", " founder@company.com ", "x.y+z@sub.example.org"]) expect(looksLikeEmail(ok), ok).toBe(true);
   });
 
-  it("every finding type has a tinted surface, an edge colour and a dot, alongside its icon and text label", () => {
+  it("finding cards are white with a thin coloured edge; badges are soft, with plain labels", () => {
     for (const k of FINDING_KINDS) {
       const s = FINDING_STYLES[k];
-      expect(s.surface).toMatch(/^bg-\w+-50/);
-      expect(s.edge).toMatch(/^border-l-\w+-500$/);
-      expect(s.dot).toMatch(/^bg-\w+-500$/);
-      expect(s.iconTone).toMatch(/^text-\w+-600$/);
-      expect(s.label.length).toBeGreaterThan(0);
+      expect(s.surface).toBe("bg-white border-slate-200");
+      expect(s.edge).toMatch(/^border-l-\w+-[45]00$/);
+      expect(s.className).toMatch(/^bg-(\w+)-50 text-\1-[78]00 border-\1-600\/20$/);
+      expect(s.label).toBe(s.potentialLabel);
+      expect(s.label).not.toMatch(/potential/i);
     }
-    expect(FINDING_STYLES.inaccurate.surface).toContain("rose-50");
-    expect(FINDING_STYLES.brand_confusion.surface).toContain("orange-50");
-    expect(FINDING_STYLES.coverage_gap.surface).toContain("violet-50");
-    expect(FINDING_STYLES.unverifiable.surface).toContain("amber-50");
-    expect(FINDING_STYLES.accurate.surface).toContain("emerald-50");
+    expect(FINDING_STYLES.partly_accurate.label).toBe("Partly accurate");
+    expect(FINDING_STYLES.unverifiable.label).toBe("Couldn't check");
+    expect(FINDING_STYLES.coverage_gap.label).toBe("Left something out");
+    expect(FINDING_STYLES.visibility_gap.label).toBe("Not mentioned");
+    expect(FINDING_STYLES.brand_confusion.label).toBe("Mixed up with another brand");
   });
 
   it("stat tile edges follow the result, and nothing measured is neutral", () => {

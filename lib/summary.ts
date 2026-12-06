@@ -51,8 +51,8 @@ export function buildSummary(results: SnapshotResults, opts: { assistant: string
 
   // 2. Accuracy.
   const all = results.answers.flatMap((a) => a.findings);
-  const inaccurate = all.filter((f) => f.kind === "inaccurate").length;
-  const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "accurate" || f.kind === "unverifiable").length;
+  const inaccurate = all.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate").length;
+  const claims = all.filter((f) => f.kind === "inaccurate" || f.kind === "partly_accurate" || f.kind === "accurate").length;
   if (inaccurate > 0) {
     sentences.push(
       `${inaccurate} ${plural(inaccurate, "claim", "claims")} about ${you} ${opts.confirmed ? plural(inaccurate, "conflicts", "conflict") + " with facts you confirmed" : plural(inaccurate, "may conflict", "may conflict") + ` with ${itsWebsite}`}.`,
@@ -105,7 +105,7 @@ export function buildSampleSummary(assistants: AssistantResults[], brandName: st
   }
 
   // 2. Claims checked against the facts.
-  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length }));
+  const checked = assistants.map((a) => ({ label: a.label, accurate: kinds(a, "accurate").length, wrong: kinds(a, "inaccurate").length + kinds(a, "partly_accurate").length }));
   const clean = checked.filter((c) => c.accurate > 0 && c.wrong === 0).map((c) => c.label);
   const conflicts = checked.filter((c) => c.wrong > 0);
   if (clean.length || conflicts.length) {

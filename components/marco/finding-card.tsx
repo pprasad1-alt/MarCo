@@ -37,7 +37,7 @@ export function FindingCard({
   return (
     <article
       id={`finding-${finding.id}`}
-      className={cn("reveal card-lift scroll-mt-6 space-y-4 rounded-2xl border border-l-4 p-6 shadow-sm", FINDING_STYLES[finding.kind].surface, FINDING_STYLES[finding.kind].edge)}
+      className={cn("reveal card-lift scroll-mt-6 space-y-4 rounded-2xl border border-l-[3px] p-6 shadow-sm", FINDING_STYLES[finding.kind].surface, FINDING_STYLES[finding.kind].edge)}
     >
       <div className="flex flex-wrap items-center gap-2">
         <FindingBadge kind={finding.kind} potential={finding.potential} />

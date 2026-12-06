@@ -11,7 +11,7 @@ import { z } from "zod";
 import { classifyAnswer } from "@/lib/classify";
 import { AnswerAnalysis, FactType, FocusArea, QuestionType, type Claim, type Fact } from "@/lib/types";
 
-const Label = z.enum(["accurate", "inaccurate", "unverifiable"]);
+const Label = z.enum(["accurate", "partly_accurate", "inaccurate", "unverifiable"]);
 
 export const LabeledSet = z.object({
   version: z.number(),
@@ -144,7 +144,7 @@ export function labelExample(set: LabeledSet, ex: Example, analysis: AnswerAnaly
 }
 
 export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
-  const labels = ["accurate", "inaccurate", "unverifiable"] as const;
+  const labels = ["accurate", "partly_accurate", "inaccurate", "unverifiable"] as const;
   const perLabel: EvalScore["perLabel"] = labels.map((label) => {
     const rows = outcomes.flatMap((o) => o.claims.filter((c) => c.expected === label));
     return { label, expected: rows.length, agreed: rows.filter((c) => c.got === label).length };
@@ -165,7 +165,10 @@ export function score(set: LabeledSet, outcomes: ExampleOutcome[]): EvalScore {
     const ex = set.examples.find((e) => e.id === o.id)!;
     const gapOnly = (ex.expected.visibilityGap || ex.expected.coverageGapFactIds.length > 0) && !ex.expected.claims.some((c) => c.label === "inaccurate");
     for (const c of o.claims) {
-      if (c.got === "inaccurate" && c.expected !== "inaccurate") {
+      // Partly accurate also states a contradiction, so it counts as a false "inaccurate" unless the
+      // person also saw a contradiction (inaccurate or partly accurate) in that sentence.
+      const wrong = (l: string | null | undefined) => l === "inaccurate" || l === "partly_accurate";
+      if (wrong(c.got) && !wrong(c.expected)) {
         falseInaccurate.push({ example: o.id, quote: c.quote, expected: c.expected ?? "not a labelled claim" });
         if (gapOnly) omissionsAsErrors.push({ example: o.id, quote: c.quote });
       }

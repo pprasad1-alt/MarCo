@@ -83,7 +83,7 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
         <SectionHeading id="scorecard" icon={BarChart3}>
           Scorecard
         </SectionHeading>
-        <Scorecard metrics={results.scorecard} competitors={results.competitors} company={brand.name} />
+        <Scorecard plain={results.plain} competitors={results.competitors} company={brand.name} />
       </section>
 
       <section className="space-y-4" aria-labelledby="top-findings">

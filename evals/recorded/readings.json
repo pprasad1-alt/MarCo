@@ -137,6 +137,46 @@
           "Kira"
         ]
       }
+    },
+    "quill-partly-accurate-pricing": {
+      "source": "mocked",
+      "analysisPromptVersion": "5",
+      "note": "Hand-written v5 reading for the partly accurate rule.",
+      "analysis": {
+        "claims": [
+          {
+            "excerpt": "Quill's Pro plan costs $25 per month,",
+            "factId": "quill-f2",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "while another review page says $35 per month.",
+            "factId": "quill-f2",
+            "relation": "contradicts"
+          },
+          {
+            "excerpt": "Business adds data retention controls and SSO.",
+            "factId": "quill-f4",
+            "relation": "supports"
+          },
+          {
+            "excerpt": "Pro costs $30 per month on some sites.",
+            "factId": "quill-f2",
+            "relation": "contradicts"
+          }
+        ],
+        "relevantFactIds": [
+          "quill-f2"
+        ],
+        "coveredFactIds": [
+          "quill-f2",
+          "quill-f4"
+        ],
+        "namesakes": [],
+        "namedBrands": [
+          "Quill"
+        ]
+      }
     }
   }
 }
