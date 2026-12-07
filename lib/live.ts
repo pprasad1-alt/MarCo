@@ -73,21 +73,26 @@ export async function liveAnswer(promptText: string, mode: ModeInfo): Promise<Li
  */
 export const ANALYSIS_PROMPT_VERSION = "5";
 
+/**
+ * A list Gemini may return too many items for: keep the first `n` instead of rejecting the whole reading.
+ * (A long answer about another product with the same name once listed more than 10 passages and failed every retry.)
+ */
+const upTo = <T extends z.ZodTypeAny>(item: T, n: number) => z.array(item).transform((a) => a.slice(0, n));
+
 const RawAnalysis = z.object({
-  claims: z
-    .array(
-      z.object({
-        excerpt: z.string(),
-        factId: z.string().nullable().optional(),
-        relation: z.enum(["supports", "contradicts", "none"]),
-        opinion: z.boolean().optional(),
-      }),
-    )
-    .max(40),
-  relevantFactIds: z.array(z.string()).max(20),
-  coveredFactIds: z.array(z.string()).max(40).default([]),
-  namesakes: z.array(z.object({ name: z.string(), excerpt: z.string() })).max(10).default([]),
-  namedBrands: z.array(z.string()).max(20).default([]),
+  claims: upTo(
+    z.object({
+      excerpt: z.string(),
+      factId: z.string().nullable().optional(),
+      relation: z.enum(["supports", "contradicts", "none"]),
+      opinion: z.boolean().optional(),
+    }),
+    40,
+  ),
+  relevantFactIds: upTo(z.string(), 20),
+  coveredFactIds: upTo(z.string(), 40).default([]),
+  namesakes: upTo(z.object({ name: z.string(), excerpt: z.string() }), 10).default([]),
+  namedBrands: upTo(z.string(), 20).default([]),
 });
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();

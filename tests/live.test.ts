@@ -267,6 +267,31 @@ describe("batched analysis", () => {
     expect(out.r2.claims).toEqual([]); // the quote isn't in that answer, so it's dropped
   });
 
+  it("keeps the first 10 namesake passages instead of failing when Gemini lists more (a real run failed every retry)", async () => {
+    const sentences = Array.from({ length: 12 }, (_, i) => `TallyPrime handles ledger task ${i + 1}.`);
+    const answer = `Tally is a form builder. ${sentences.join(" ")}`;
+    fakeFetch(() =>
+      gemini(
+        JSON.stringify({
+          answers: [
+            {
+              id: "r1",
+              claims: [{ excerpt: "Tally is a form builder.", factId: null, relation: "none" }],
+              relevantFactIds: [],
+              namesakes: sentences.map((excerpt) => ({ name: "TallyPrime", excerpt })),
+              namedBrands: Array.from({ length: 25 }, (_, i) => `Brand ${i}`),
+            },
+          ],
+        }),
+      ),
+    );
+    const out = await liveAnalysisBatch({ brandName: "Tally", facts: [], items: [{ id: "r1", question: "What is Tally?", answer }] });
+    expect(calls).toHaveLength(1);
+    const namesakes = (out.r1 as { namesakes?: unknown[] }).namesakes ?? [];
+    expect(namesakes.length).toBeGreaterThan(0);
+    expect(namesakes.length).toBeLessThanOrEqual(10);
+  });
+
   it("asks again once if an answer is missing from the reply, then reports an error instead of guessing", async () => {
     fakeFetch(() => gemini(JSON.stringify({ answers: [{ id: "r1", claims: [], relevantFactIds: [] }] })));
     await expect(
