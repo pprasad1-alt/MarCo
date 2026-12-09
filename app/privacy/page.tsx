@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { PageBand } from "@/components/marco/page-band";
-import { accountsOn } from "@/lib/accounts";
+import { Suspense } from "react";
+import { AccountsAware } from "@/components/marco/live-mode";
 import { CONTACT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 
@@ -11,14 +12,23 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  // With accounts off (MARCO_ACCOUNTS), nothing here mentions accounts or sign-in; turning them on restores it.
-  const accounts = accountsOn();
   return (
     <article className="mx-auto max-w-2xl space-y-8 text-slate-700">
       <PageBand inner="max-w-2xl" icon={ShieldCheck} eyebrow="Legal" title="Privacy notice">
         <p className="text-sm text-slate-600">Last updated 30 November 2026 (pricing waitlist, report emails and step counts added). MarCo is a prototype.</p>
       </PageBand>
+      {/* The wording follows MARCO_ACCOUNTS, read at request time (see AccountsAware). */}
+      <Suspense>
+        <AccountsAware>{(accounts) => <PrivacySections accounts={accounts} />}</AccountsAware>
+      </Suspense>
+    </article>
+  );
+}
 
+/** With accounts off (MARCO_ACCOUNTS), nothing here mentions accounts or sign-in; turning them on restores it. */
+function PrivacySections({ accounts }: { accounts: boolean }) {
+  return (
+    <>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-slate-900">What MarCo sends to other services</h2>
         <ul className="list-disc space-y-1.5 pl-5">
@@ -126,6 +136,6 @@ export default function PrivacyPage() {
           and counters for the free limits. No advertising or tracking cookies.
         </p>
       </section>
-    </article>
+    </>
   );
 }

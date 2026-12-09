@@ -5,6 +5,8 @@
  *   BASE_URL=http://localhost:3000 npm run a11y
  * It signs in with the mock sign-in, runs a sample snapshot, confirms facts, runs a deep
  * audit, and checks each page along the way. Exits with an error if anything fails.
+ * It also fails on any uncaught page error or console error, such as a React hydration
+ * mismatch (#418).
  */
 import { chromium, devices } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
@@ -44,6 +46,15 @@ async function run(kind) {
   const size = kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 900 } };
   const context = await browser.newContext({ ...size, reducedMotion: "reduce" });
   const page = await context.newPage();
+  // Page errors (uncaught, including React's hydration errors) and console errors fail the run.
+  const pageProblem = (text) => {
+    failures += 1;
+    console.log(`FAIL ${kind} ${page.url().replace(BASE, "") || "/"}: ${text.slice(0, 300)}`);
+  };
+  page.on("pageerror", (e) => pageProblem(`page error: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") pageProblem(`console error: ${m.text()}`);
+  });
   const h1 = (text) => page.locator("main h1").filter({ hasText: text }).first().waitFor({ timeout: 90000 });
   const go = async (path, heading, label) => {
     await page.goto(BASE + path);
@@ -122,5 +133,5 @@ async function run(kind) {
 }
 
 for (const kind of ["desktop", "phone"]) await run(kind);
-console.log(failures ? `\n${failures} accessibility problem(s) found.` : "\nNo accessibility problems found.");
+console.log(failures ? `\n${failures} accessibility or page error problem(s) found.` : "\nNo accessibility problems or page errors found.");
 process.exitCode = failures ? 1 : 0;

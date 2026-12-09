@@ -22,7 +22,7 @@ import {
   TrendingDown,
 } from "lucide-react";
 import { FindingBadge } from "@/components/marco/finding-badge";
-import { MockOnly } from "@/components/marco/live-mode";
+import { AccountsAware, MockOnly } from "@/components/marco/live-mode";
 import { OutcomeBadge } from "@/components/marco/outcome-badge";
 import { SectionHeading } from "@/components/marco/section-heading";
 import { TrackView } from "@/components/marco/track-view";
@@ -30,7 +30,6 @@ import { UrlForm } from "@/components/marco/url-form";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { landingData, type LandingExample, type LandingProof } from "@/lib/landing";
-import { accountsOn } from "@/lib/accounts";
 import { TAGLINE, HOME_TITLE, AUDIENCE, faq, freeOffer, JOURNEY_STRIP, SITE_DESCRIPTION, SITE_NAME, siteUrl, WHY_NOW, WONT_DO } from "@/lib/site";
 
 const STEPS = [
@@ -195,8 +194,6 @@ function jsonLd(accounts: boolean): string {
 
 export default function Home() {
   const data = landingData();
-  // The account wording follows MARCO_ACCOUNTS (see lib/site.ts faq).
-  const accounts = accountsOn();
   return (
     // Marks the page for the transparent header. Next.js keeps a page hidden (display: none) after you
     // leave it, so the header rule in globals.css ignores a hidden one.
@@ -392,26 +389,33 @@ export default function Home() {
             .
           </p>
           <div className="reveal divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            {faq(accounts).map((f) => (
-              <details key={f.q} className="group p-5 sm:p-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
-                  <h3>{f.q}</h3>
-                  <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <p className="mt-3 text-slate-600">
-                  {f.a}
-                  {f.link && (
-                    <>
-                      {" "}
-                      <Link href={f.link.href} className="font-medium text-indigo-700">
-                        {f.link.label}
-                      </Link>
-                      .
-                    </>
-                  )}
-                </p>
-              </details>
-            ))}
+            {/* The account wording follows MARCO_ACCOUNTS, read at request time (see AccountsAware and lib/site.ts faq). */}
+            <Suspense>
+              <AccountsAware>
+                {(accounts) =>
+                  faq(accounts).map((f) => (
+                    <details key={f.q} className="group p-5 sm:p-6">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
+                        <h3>{f.q}</h3>
+                        <ChevronDown className="size-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <p className="mt-3 text-slate-600">
+                        {f.a}
+                        {f.link && (
+                          <>
+                            {" "}
+                            <Link href={f.link.href} className="font-medium text-indigo-700">
+                              {f.link.label}
+                            </Link>
+                            .
+                          </>
+                        )}
+                      </p>
+                    </details>
+                  ))
+                }
+              </AccountsAware>
+            </Suspense>
           </div>
         </div>
       </Band>
@@ -434,7 +438,11 @@ export default function Home() {
       </section>
 
       {/* Structured data for search engines and AI assistants. Built from fixed text, never user input. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(accounts) }} />
+      <Suspense>
+        <AccountsAware>
+          {(accounts) => <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(accounts) }} />}
+        </AccountsAware>
+      </Suspense>
     </div>
   );
 }
