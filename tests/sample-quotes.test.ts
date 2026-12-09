@@ -43,7 +43,7 @@ describe("Tally sample quotes are word for word", () => {
   it("AI quotes on the cards come from the saved answers", () => {
     const { built } = cards();
     for (const c of built) {
-      if (c.evidence) expect(answers.some((a) => a.includes(c.evidence!.quote)), `${c.id} evidence`).toBe(true);
+      for (const p of c.points) if (p.ai.type === "quote") expect(answers.some((a) => a.includes((p.ai as { quote: string }).quote)), `${c.id} evidence`).toBe(true);
       if (c.supportingEvidence) expect(answers.some((a) => a.includes(c.supportingEvidence!.quote)), `${c.id} supporting`).toBe(true);
     }
   });

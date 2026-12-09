@@ -1,6 +1,7 @@
 import { FlaskConical, Wrench } from "lucide-react";
 import { CardDetails } from "@/components/marco/card-details";
-import { EvidenceQuote } from "@/components/marco/evidence-quote";
+import { EvidenceQuote, SourcesCited } from "@/components/marco/evidence-quote";
+import { PlainPair } from "@/components/marco/plain-finding";
 import { FindingBadge } from "@/components/marco/finding-badge";
 import { FixSummary } from "@/components/marco/fix-summary";
 import { InfoTip } from "@/components/marco/info-tip";
@@ -10,7 +11,6 @@ import {
   SampleDraftSwitch,
 } from "@/components/marco/sample-draft-switch";
 import { SectionHeading } from "@/components/marco/section-heading";
-import { displayQuote } from "@/lib/answer-format";
 import { FINDING_STYLES } from "@/lib/findings";
 import { EFFORT_LABELS, EFFORT_RULE } from "@/lib/priority";
 import {
@@ -35,8 +35,11 @@ function Part({
   );
 }
 
-const chip =
-  "inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-700";
+/** Sources the AI cited for this card's quotes, once each. */
+function sourcesOf(c: SampleActionCard) {
+  const seen = new Set<string>();
+  return c.points.flatMap((p) => (p.ai.type === "quote" ? p.ai.citations : [])).filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)));
+}
 
 /** "What to fix" on the Tally sample: a summary row, then compact read-only cards. */
 export function SampleActionCards({
@@ -110,64 +113,50 @@ export function SampleActionCards({
                   <div className="flex flex-wrap items-center gap-2">
                     <FindingBadge kind={c.kind} />
                     <OutcomeBadge outcome={c.outcome} />
-                    <span className={chip}>{c.assistant}</span>
-                    {c.effort && (
-                      <span className={cn(chip, "gap-1")}>
-                        {EFFORT_LABELS[c.effort]} effort{" "}
-                        <InfoTip label="How effort is decided">
-                          {EFFORT_RULE}
-                        </InfoTip>
-                      </span>
-                    )}
                   </div>
                 </div>
               </div>
               {c.outcome === "no_correction" ? (
-                // Nothing to fix: one line, no evidence section.
+                // Nothing to fix: one line.
                 <p className="text-slate-800">{c.observedIssue}</p>
               ) : (
                 <>
-                  <p className="text-slate-800">
-                    <span className="font-medium">What to do:</span>{" "}
-                    {c.recommendedAction}
-                    {c.destination !== "None" && (
-                      <>
-                        {" "}
-                        <span className="font-medium">Where:</span>{" "}
-                        {c.destination}.
-                      </>
-                    )}
-                  </p>
+                  {c.points.map((p, k) => (
+                    <PlainPair key={k} point={p} />
+                  ))}
+                  <div className="space-y-2 text-slate-800">
+                    <p>
+                      <span className="font-semibold">The fix:</span>{" "}
+                      {c.recommendedAction}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Why it matters:</span>{" "}
+                      {c.reason}
+                    </p>
+                  </div>
 
-                  <CardDetails summary="Why this matters and evidence">
-                    <Part label="Issue">{c.observedIssue}</Part>
-                    {c.evidence && (
-                      <Part label="What the AI said">
-                        <EvidenceQuote
-                          quote={displayQuote(c.evidence.quote)}
-                          attribution={c.evidence.attribution}
-                          sources={c.evidence.citations}
-                          formatted
-                        />
-                      </Part>
-                    )}
-                    {c.supportingEvidence && (
-                      <Part label={c.supportingEvidence.label}>
-                        <EvidenceQuote
-                          quote={c.supportingEvidence.quote}
-                          attribution={c.supportingEvidence.attribution}
-                          sources={[]}
-                          // Same answer as the main quote, whose sources are shown just above.
-                          hideMissingSources={c.supportingEvidence.attribution === c.evidence?.attribution}
-                        />
-                      </Part>
-                    )}
+                  {c.drafts && (
+                    <CardDetails summary="Draft" open>
+                      <SampleDraftSwitch
+                        cardId={c.id}
+                        drafts={c.drafts}
+                        facts={c.facts}
+                      />
+                    </CardDetails>
+                  )}
+
+                  <CardDetails summary="More details">
                     <Part label="Content check">
                       <span className="font-medium">
                         {c.contentCheck.label}.
                       </span>{" "}
                       {c.contentCheck.note}
                     </Part>
+                    {sourcesOf(c).length > 0 && (
+                      <div className="text-sm">
+                        <SourcesCited sources={sourcesOf(c)} />
+                      </div>
+                    )}
                     {c.priority && (
                       <Part label="Priority">
                         Buyer relevance{" "}
@@ -180,18 +169,27 @@ export function SampleActionCards({
                         </span>
                       </Part>
                     )}
-                    <Part label="Reason">{c.reason}</Part>
+                    {c.effort && (
+                      <Part label="Effort">
+                        <span className="inline-flex items-center gap-1">
+                          {EFFORT_LABELS[c.effort]}{" "}
+                          <InfoTip label="How effort is decided">
+                            {EFFORT_RULE}
+                          </InfoTip>
+                        </span>
+                      </Part>
+                    )}
+                    <Part label="Where">{c.destination}</Part>
+                    {c.supportingEvidence && (
+                      <Part label={c.supportingEvidence.label}>
+                        <EvidenceQuote
+                          quote={c.supportingEvidence.quote}
+                          attribution={c.supportingEvidence.attribution}
+                          sources={[]}
+                        />
+                      </Part>
+                    )}
                   </CardDetails>
-
-                  {c.drafts && (
-                    <CardDetails summary="Draft">
-                      <SampleDraftSwitch
-                        cardId={c.id}
-                        drafts={c.drafts}
-                        facts={c.facts}
-                      />
-                    </CardDetails>
-                  )}
                 </>
               )}
             </article>

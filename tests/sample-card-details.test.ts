@@ -26,11 +26,12 @@ describe("Tally sample card details", () => {
     expect(sampleActionsMarkdown("Tally", built)).not.toMatch(/evidence (low|medium|high)/);
   });
 
-  it("hides 'Citation evidence unavailable' for a quote from the same answer, and keeps it for a separate run", () => {
+  it("shows the second Claude pricing issue as its own AI said line, and keeps 'Citation evidence unavailable' for a separate run", () => {
     const { built } = sample();
     const html = renderToStaticMarkup(createElement(SampleActionCards, { brandName: "Tally", cards: built }));
     const plan = cardHtml(html, "fix-plan-features");
-    expect(plan).toContain("Also in the same answer");
+    expect(plan).toContain("Claude said");
+    expect(plan).toContain("$149 per month");
     expect(plan).not.toContain("Citation evidence unavailable");
     expect(cardHtml(html, "fix-tally-ai")).toContain("Citation evidence unavailable");
   });

@@ -20,7 +20,8 @@ import { loadSample } from "@/lib/sample-registry";
 import { overviewRows } from "@/lib/overview";
 import type { AssistantReport } from "@/lib/samples";
 import { buildSampleSummary } from "@/lib/summary";
-import { buildSampleActionCards, fixLinksByFinding, type SampleActionCard } from "@/lib/sample-actions";
+import { buildSampleActionCards, fixLinksByFinding, plainFindingsById, sampleSummaryLines, type PlainPoint, type SampleActionCard } from "@/lib/sample-actions";
+import { PlainFindingCard } from "@/components/marco/plain-finding";
 
 /** Pill tabs: the selected assistant is a solid indigo pill. */
 const PILL_LIST = "h-auto w-full gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm sm:w-fit";
@@ -61,6 +62,8 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
   // "What to fix" (Tally sample only): built from saved findings and facts by fixed rules, no AI.
   const fixCards = buildSampleActionCards(found.report);
   const fixLinks = fixCards ? fixLinksByFinding(fixCards) : {};
+  // Plain "AI said / Your website says / the problem" version of each top finding (Tally sample).
+  const plain = fixCards ? plainFindingsById(fixCards) : {};
   const date = longDate(sample.collectedOn);
   const recorded = assistants.filter((a) => a.modelShown !== "Not recorded");
   const unrecorded = assistants.filter((a) => a.modelShown === "Not recorded");
@@ -105,10 +108,14 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
         ) : undefined
       }
       note={`${first} ${second}`}
-      summary={buildSampleSummary(
-        assistants.map((a) => ({ label: a.label, results: a.results })),
-        sample.company.name,
-      )}
+      summary={
+        fixCards
+          ? { sentences: sampleSummaryLines(found.report, fixCards), startHereId: null }
+          : buildSampleSummary(
+              assistants.map((a) => ({ label: a.label, results: a.results })),
+              sample.company.name,
+            )
+      }
       overview={{
         columns: assistants.map((a) => ({ key: a.assistant, label: a.label })),
         rows: overviewRows(
@@ -155,6 +162,7 @@ export default async function SampleReportPage(props: PageProps<"/sample/[slug]"
                 brandName={sample.company.name}
                 date={date}
                 fixLinks={fixLinks}
+                plain={plain}
                 tabFix={fixCards?.find((c) => c.tabLinks.includes(a.assistant))}
               />
             </TabsContent>
@@ -171,12 +179,15 @@ function AssistantTab({
   brandName,
   date,
   fixLinks,
+  plain,
   tabFix,
 }: {
   report: AssistantReport;
   brandName: string;
   date: string;
   fixLinks: Record<string, { href: string; title: string }>;
+  /** Plain version of a finding, by id: shown instead of the full finding card. */
+  plain: Record<string, { point: PlainPoint; href: string }>;
   /** An action card for this assistant as a whole (e.g. "No correction recommended"). */
   tabFix?: SampleActionCard;
 }) {
@@ -215,7 +226,11 @@ function AssistantTab({
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} fixLink={fixLinks[f.id]} />
+              plain[f.id] ? (
+                <PlainFindingCard key={f.id} point={plain[f.id].point} fixHref={plain[f.id].href} />
+              ) : (
+                <FindingCard key={f.id} finding={f} fixLink={fixLinks[f.id]} />
+              )
             ))}
           </div>
         ) : (
