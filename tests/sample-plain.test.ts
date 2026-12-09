@@ -58,11 +58,13 @@ describe("Tally sample: plain findings", () => {
     const { built } = sample();
     for (const c of built)
       for (const p of [...c.points, ...c.findingPoints]) {
-        const fact = c.facts.find((f) => f.sourceUrl === p.website.href && p.website.text.split(/\W+/).filter((w) => w.length >= 4).every((w) => f.value.includes(w)));
-        expect(fact, `${c.id}: ${p.website.text}`).toBeDefined();
-        expect(p.website.page).toBe(factSourceLabel(fact!.sourceUrl));
-        expect(p.website.text.length).toBeLessThanOrEqual(80);
-        for (const d of dollars(p.website.text)) expect(fact!.value).toContain(d);
+        if (!p.website) throw new Error(`${c.id}: no website line`);
+        const website = p.website;
+        const fact = c.facts.find((f) => f.sourceUrl === website.href && website.text.split(/\W+/).filter((w) => w.length >= 4).every((w) => f.value.includes(w)));
+        expect(fact, `${c.id}: ${website.text}`).toBeDefined();
+        expect(website.page).toBe(factSourceLabel(fact!.sourceUrl));
+        expect(website.text.length).toBeLessThanOrEqual(80);
+        for (const d of dollars(website.text)) expect(fact!.value).toContain(d);
       }
   });
 

@@ -11,13 +11,14 @@
 import pages from "@/fixtures/samples/tally-pages.json";
 import scan from "@/fixtures/samples/tally-scan-answers.json";
 import { groupChecksByFact } from "@/lib/claim-groups";
+import type { PlainPoint } from "@/lib/plain-finding";
 import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
 import { DRAFT_FORMATS, type DraftFormat } from "@/lib/draft-formats";
 import { contentCheckLabel, factSourceLabel, factWithSource } from "@/lib/findings";
 import { effortFor, type Effort } from "@/lib/priority";
 import type { Finding } from "@/lib/results";
 import type { SampleReport } from "@/lib/samples";
-import type { ActionOutcome, ClaimCheck, ContentCheckResult, EvidenceStrength, Fact, FindingKind, RawCitation } from "@/lib/types";
+import type { ActionOutcome, ClaimCheck, ContentCheckResult, EvidenceStrength, Fact, FindingKind } from "@/lib/types";
 
 import { SAMPLE_ACTIONS_LABEL, SAMPLE_DRAFT_LABEL } from "@/lib/sample-labels";
 
@@ -31,22 +32,7 @@ export type SampleDraft = { format: DraftFormat; text: string; checks: ClaimChec
 /** A quote from a stored tally.so page, word for word. */
 export type PageQuote = { text: string; url: string };
 
-/**
- * One finding in plain words: what AI said, what the website says, and the problem in one sentence.
- * The quote is word for word from the saved answer; an omission has no quote, only the question and
- * what the answer left out.
- */
-export type PlainPoint = {
-  findingId: string | null;
-  kind: FindingKind;
-  /** The problem in one plain sentence, e.g. "Claude quoted $149/month for Business. It's $89." */
-  problem: string;
-  ai:
-    | { type: "quote"; quote: string; assistant: string; question: string; citations: RawCitation[] }
-    | { type: "omission"; assistant: string; question: string; missing: string };
-  /** The one fact that matters, in one short line, with its page. */
-  website: { page: string; href: string | null; text: string };
-};
+export type { PlainPoint };
 
 export type SampleActionCard = {
   /** Anchor id on the page, e.g. "fix-brand-confusion". */
@@ -245,7 +231,7 @@ export function buildSampleActionCards(report: SampleReport): SampleActionCard[]
     return null;
   const priorityOf = (f: Finding) => (f.priority ? { relevance: f.priority.relevance, impact: f.priority.impact, strength: f.priority.strength } : null);
   const host = (q: PageQuote) => factSourceLabel(q.url);
-  const site = (f: Fact, text: string): PlainPoint["website"] => ({ page: factSourceLabel(f.sourceUrl) ?? "", href: f.sourceUrl, text });
+  const site = (f: Fact, text: string): NonNullable<PlainPoint["website"]> => ({ page: factSourceLabel(f.sourceUrl) ?? "", href: f.sourceUrl, text });
   const said = (assistant: string, f: Finding): PlainPoint["ai"] => ({ type: "quote", quote: f.quote, assistant, question: f.question, citations: f.citations });
   const leftOut = (assistant: string, f: Finding): PlainPoint["ai"] => ({ type: "omission", assistant, question: f.question, missing: "Tally AI" });
 
@@ -451,7 +437,7 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       p.ai.type === "quote"
         ? `- AI said (${md(p.ai.assistant)}): “${md(p.ai.quote)}”`
         : `- AI said: Asked “${md(p.ai.question)}”. ${md(p.ai.assistant)} didn't mention: ${md(p.ai.missing)}.`,
-      `- Your website says: ${md(p.website.page)}: ${md(p.website.text)}`,
+      ...(p.website ? [`- Your website says: ${md(p.website.page)}: ${md(p.website.text)}`] : []),
     ]);
     lines.push(
       `## ${i + 1}. ${md(c.title)}`,

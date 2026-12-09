@@ -12,7 +12,10 @@ import { overviewRows } from "@/lib/overview";
 import { AnswerPreviews } from "@/components/marco/answer-previews";
 import { snapshotAnswersGated } from "@/lib/gating";
 import { AnswersList } from "@/components/marco/answers-list";
-import { FindingCard } from "@/components/marco/finding-card";
+import { NeedsVerificationNote } from "@/components/marco/finding-card";
+import { FindingFeedback } from "@/components/marco/finding-feedback";
+import { PlainFindingCard } from "@/components/marco/plain-finding";
+import { plainFromFinding } from "@/lib/plain-finding";
 import { JourneySteps } from "@/components/marco/journey-steps";
 import { Scorecard } from "@/components/marco/scorecard";
 import { Button } from "@/components/ui/button";
@@ -200,7 +203,13 @@ export default async function SnapshotResultsPage(props: PageProps<"/snapshot/[i
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} feedback={canFeedback ? { auditId: id, initial: feedbackMap[f.id] } : undefined} />
+              <PlainFindingCard
+                key={f.id}
+                point={plainFromFinding(f, { assistant: "Gemini", brand: brand.name })}
+                potential={f.potential}
+                extraDetails={f.needsVerification ? <NeedsVerificationNote /> : undefined}
+                after={canFeedback ? <FindingFeedback auditId={id} findingId={f.id} initial={feedbackMap[f.id]} /> : undefined}
+              />
             ))}
           </div>
         ) : (
