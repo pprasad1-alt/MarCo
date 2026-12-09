@@ -65,31 +65,7 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, forma
         {attribution && <p>{attribution}</p>}
 
         {hasSources ? (
-          <div>
-            <span className="font-medium text-slate-600">Sources cited by the AI: </span>
-            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-              {groupSources(sources!).map((g) => {
-                const href = g.href ? safeHref(g.href) : null;
-                const text = g.count > 1 ? `${g.label} (${g.count})` : g.label;
-                return (
-                  <li key={g.label} className="break-all">
-                    {href ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="text-indigo-600 underline-offset-4 hover:underline"
-                      >
-                        {text}
-                      </a>
-                    ) : (
-                      <span>{text}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <SourcesCited sources={sources!} />
         ) : hideMissingSources || answerListsSources(quote) ? null : (
           <p className="flex items-center gap-1.5">
             <Link2Off className="size-4 shrink-0" aria-hidden="true" />
@@ -105,5 +81,31 @@ export function EvidenceQuote({ quote, attribution, sources, whyItMatters, forma
         )}
       </figcaption>
     </figure>
+  );
+}
+
+/** "Sources cited by the AI: site (2), site": grouped by website, only http(s) links clickable. */
+export function SourcesCited({ sources }: { sources: Source[] }) {
+  return (
+    <div>
+      <span className="font-medium text-slate-600">Sources cited by the AI: </span>
+      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        {groupSources(sources).map((g) => {
+          const href = g.href ? safeHref(g.href) : null;
+          const text = g.count > 1 ? `${g.label} (${g.count})` : g.label;
+          return (
+            <li key={g.label} className="break-all">
+              {href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 underline-offset-4 hover:underline">
+                  {text}
+                </a>
+              ) : (
+                <span>{text}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
