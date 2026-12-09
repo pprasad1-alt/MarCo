@@ -11,7 +11,9 @@ import { ReportDetails } from "@/components/marco/report-layout";
 import { AnswerPreviews } from "@/components/marco/answer-previews";
 import { SHARE_GATED_MESSAGE } from "@/lib/gating";
 import { AuditModeNote } from "@/components/marco/audit-mode-note";
-import { FindingCard } from "@/components/marco/finding-card";
+import { NeedsVerificationNote } from "@/components/marco/finding-card";
+import { PlainFindingCard } from "@/components/marco/plain-finding";
+import { plainFromFinding } from "@/lib/plain-finding";
 import { LocalDate } from "@/components/marco/local-date";
 import { Logo } from "@/components/marco/logo";
 import { SampleNote } from "@/components/marco/sample-note";
@@ -93,7 +95,13 @@ export default async function SharedSnapshotPage(props: PageProps<"/s/[token]">)
         {results.topFindings.length > 0 ? (
           <div className="grid gap-4">
             {results.topFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} />
+              <PlainFindingCard
+                key={f.id}
+                point={plainFromFinding(f, { assistant: "Gemini", brand: brand.name, company: brand.name })}
+                potential={f.potential}
+                websiteLabel={`${brand.name}${/s$/i.test(brand.name) ? "'" : "'s"} website says`}
+                extraDetails={f.needsVerification ? <NeedsVerificationNote /> : undefined}
+              />
             ))}
           </div>
         ) : (

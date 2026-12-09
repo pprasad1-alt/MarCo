@@ -52,13 +52,7 @@ export function FindingCard({
           )}
         </p>
       )}
-      {finding.needsVerification && (
-        <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
-          <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match the website, so it
-          isn&apos;t labelled inaccurate.
-        </p>
-      )}
+      {finding.needsVerification && <NeedsVerificationNote />}
       {/* Priority lives in the action card's details; here only how often it showed up, when more than once. */}
       {finding.priority && finding.priority.occurrences > 1 && (
         <p className="text-sm text-slate-600">Seen in {finding.priority.occurrences} answers</p>
@@ -116,5 +110,16 @@ export function FactSource({ fact }: { fact: { value: string; sourceUrl?: string
       </span>{" "}
       {value}
     </>
+  );
+}
+
+/** The reading called this a conflict, but the numbers match the website. */
+export function NeedsVerificationNote() {
+  return (
+    <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950">
+      <ShieldQuestion className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      Needs verification: MarCo&apos;s reading called this a conflict, but the numbers match the website, so it
+      isn&apos;t labelled inaccurate.
+    </p>
   );
 }
