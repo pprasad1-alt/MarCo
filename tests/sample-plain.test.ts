@@ -114,12 +114,12 @@ describe("Tally sample: what the cards show", () => {
     expect(card).toContain("Why it matters:");
     expect(card).not.toContain("Why this matters and evidence");
     expect(card).toMatch(/<details open=""[^>]*>[^]*?Draft/);
-    // Every format is rendered (one is shown at a time): one tick per linked sentence in each.
+    // Every format is rendered (one is shown at a time): one tick per linked claim in each.
     expect(card.match(/aria-label="Linked to a fact"/g)?.length).toBe(built[0].drafts!.reduce((n, d) => n + d.checks.length, 0));
-    expect(card).toContain("Show where each sentence comes from");
+    expect(card).toContain("Show where each claim comes from");
     expect(card).toContain("More details");
     // Each source fact once in the page-section draft's source list, not once per sentence.
-    const list = card.slice(card.indexOf("Show where each sentence comes from"));
+    const list = card.slice(card.indexOf("Show where each claim comes from"));
     // Shown as link text once per fact in each of the 3 formats: 3 facts x 3 formats.
     expect(list.split(">tally.so/features</a>").length - 1).toBe(built[0].facts.length * built[0].drafts!.length);
   });

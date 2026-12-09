@@ -1,4 +1,4 @@
-/** The Gemini draft writer: sentences linked to facts, drift left unlinked, template after two failures. */
+/** The Gemini draft writer (mocked replies only): blocks linked to facts, drift left unlinked, format rules, template after two failures. */
 import { describe, expect, it } from "vitest";
 import { staysWithinFacts, writeDraft } from "@/lib/draft-writer";
 import { checkDraftClaims } from "@/lib/drafts";
@@ -23,29 +23,83 @@ const brand = { name: "Kira", category: "manufacturing operations software" };
 describe("writeDraft", () => {
   it("links each faithful sentence to its fact, so the draft can be approved", async () => {
     const call = (async () => ({
-      sentences: [
-        { text: "Kira replaces whiteboards and spreadsheets with an AI-guided operating system for daily huddles.", factIds: ["f1"] },
-        { text: "It tracks SQDIP, actions, KPIs and issues in real time.", factIds: ["f2"] },
-        { text: "Kira works alongside your existing MES, ERP or SCADA systems without replacing them.", factIds: ["f3"] },
+      blocks: [
+        { type: "heading", text: "Daily huddles" },
+        { type: "paragraph", text: "Kira replaces whiteboards and spreadsheets with an AI-guided operating system for daily huddles.", factIds: ["f1"] },
+        { type: "paragraph", text: "It tracks:", factIds: ["f2"] },
+        { type: "bullets", items: ["SQDIP", "Actions and KPIs", "Issues in real time"], factIds: ["f2"] },
+        { type: "paragraph", text: "Kira works alongside your existing MES, ERP or SCADA systems without replacing them.", factIds: ["f3"] },
       ],
     })) as never;
     const out = await writeDraft({ brand, facts: FACTS, destination: "Your product page", call });
     expect(out.writtenBy).toBe("ai");
-    expect(out.links).toHaveLength(3);
-    const checks = checkDraftClaims(out.text, FACTS, out.links);
+    expect(out.text).toBe(
+      "## Daily huddles\n\nKira replaces whiteboards and spreadsheets with an AI-guided operating system for daily huddles.\n\nIt tracks:\n\n- SQDIP\n- Actions and KPIs\n- Issues in real time\n\nKira works alongside your existing MES, ERP or SCADA systems without replacing them.",
+    );
+    expect(out.links.map((l) => l.factId)).toEqual(["f1", "f2", "f3"]);
+    const checks = checkDraftClaims(out.text, FACTS, out.links, "page_section");
     expect(canApproveDraft(checks)).toBe(true);
   });
 
   it("leaves a sentence that adds claims unlinked, which blocks approval", async () => {
     const call = (async () => ({
-      sentences: [
-        { text: "Kira tracks SQDIP, actions, KPIs, and issues in real time.", factIds: ["f2"] },
-        { text: "Kira is the leading platform, trusted by 500 global manufacturers to cut downtime by 40%.", factIds: ["f4"] },
+      blocks: [
+        { type: "heading", text: "Real-time tracking" },
+        { type: "paragraph", text: "Kira tracks SQDIP, actions, KPIs, and issues in real time.", factIds: ["f2"] },
+        { type: "paragraph", text: "Kira is trusted by 500 global manufacturers to cut downtime by 40%.", factIds: ["f4"] },
       ],
     })) as never;
     const out = await writeDraft({ brand, facts: FACTS, destination: "Your product page", call });
     expect(out.links.map((l) => l.factId)).toEqual(["f2"]);
-    expect(canApproveDraft(checkDraftClaims(out.text, FACTS, out.links))).toBe(false);
+    expect(canApproveDraft(checkDraftClaims(out.text, FACTS, out.links, "page_section"))).toBe(false);
+  });
+
+  it("a bullet with a number no fact states is never linked, even inside a lead-in group", async () => {
+    const call = (async () => ({
+      blocks: [
+        { type: "heading", text: "What Kira tracks" },
+        { type: "paragraph", text: "Kira tracks:", factIds: ["f2"] },
+        { type: "bullets", items: ["SQDIP", "KPIs", "Issues in real time, 24 hours a day"], factIds: ["f2"] },
+      ],
+    })) as never;
+    const out = await writeDraft({ brand, facts: FACTS, destination: "Your product page", call });
+    expect(out.writtenBy).toBe("ai");
+    const checks = checkDraftClaims(out.text, FACTS, out.links, "page_section");
+    expect(checks).toHaveLength(1);
+    expect(checks[0].supported).toBe(false);
+  });
+
+  it("a reply that breaks the format rules is retried, then the template is used", async () => {
+    const replies = [
+      // No heading.
+      { blocks: [{ type: "paragraph", text: "Kira tracks SQDIP, actions, KPIs, and issues in real time.", factIds: ["f2"] }] },
+      // A heading that makes a claim, and bullets with only 2 items.
+      { blocks: [{ type: "heading", text: "The #1 huddle tool" }, { type: "bullets", items: ["SQDIP", "KPIs"], factIds: ["f2"] }] },
+    ];
+    let calls = 0;
+    const call = (async () => replies[calls++]) as never;
+    const out = await writeDraft({ brand, facts: FACTS.slice(0, 2), destination: "Your product page", call });
+    expect(calls).toBe(2);
+    expect(out.writtenBy).toBe("template");
+    expect(out.text.startsWith("## ")).toBe(true);
+  });
+
+  it("an FAQ question must name the brand and never be a 'What are the best' question", async () => {
+    let calls = 0;
+    const call = (async () => {
+      calls++;
+      return {
+        blocks: [
+          { type: "heading", text: calls === 1 ? "What are the best manufacturing operations software tools?" : "Does Kira replace whiteboards?" },
+          { type: "paragraph", text: "Yes. Kira replaces whiteboards and spreadsheets with an AI-guided operating system for daily huddles.", factIds: ["f1"] },
+        ],
+      };
+    }) as never;
+    const out = await writeDraft({ brand, facts: FACTS, destination: "Your FAQ page", format: "faq", call });
+    expect(calls).toBe(2);
+    expect(out.writtenBy).toBe("ai");
+    expect(out.text.split("\n")[0]).toBe("## Does Kira replace whiteboards?");
+    expect(canApproveDraft(checkDraftClaims(out.text, FACTS, out.links, "faq"))).toBe(true);
   });
 
   it("falls back to the template after two failed calls", async () => {
@@ -57,9 +111,9 @@ describe("writeDraft", () => {
     const out = await writeDraft({ brand, facts: FACTS, destination: "Your product page", call });
     expect(calls).toBe(2);
     expect(out.writtenBy).toBe("template");
-    expect(out.text).toContain("Kira's AI-powered Manufacturing Intelligence finds");
+    expect(out.text.startsWith("## About Kira\n\n- Kira replaces whiteboards")).toBe(true);
     expect(out.text).not.toMatch(/offers replaces|aI-/);
-    expect(canApproveDraft(checkDraftClaims(out.text, FACTS))).toBe(true);
+    expect(canApproveDraft(checkDraftClaims(out.text, FACTS, out.links, "page_section"))).toBe(true);
   });
 
   it("checks numbers and wording against the linked facts", () => {

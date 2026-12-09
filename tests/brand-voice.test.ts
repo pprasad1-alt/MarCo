@@ -41,7 +41,8 @@ function mockCall(sentences: { text: string; factIds: string[] }[]) {
   const prompts: string[] = [];
   const call = (async (_schema: unknown, req: { prompt: string }) => {
     prompts.push(req.prompt);
-    return { sentences };
+    // Each sentence as its own paragraph block, under a plain heading.
+    return { blocks: [{ type: "heading", text: "Plans and integrations" }, ...sentences.map((x) => ({ type: "paragraph", ...x }))] };
   }) as unknown as typeof generateJson;
   return { call, prompts };
 }
@@ -61,9 +62,9 @@ describe("brand voice in drafts (mocked Gemini)", () => {
     const out = await writeDraft({ brand, facts: FACTS, destination: "Your pricing page", voice: POISONED, call });
     expect(out.brandVoiced).toBe(true);
     for (const banned of ["#1", "10,000", "best", "Golden Form", "award"]) expect(out.text).not.toContain(banned);
-    expect(out.text).toBe("Acme has a free plan for up to 5 users. Acme integrates with Slack and Microsoft Teams.");
+    expect(out.text).toBe("## Plans and integrations\n\nAcme has a free plan for up to 5 users.\n\nAcme integrates with Slack and Microsoft Teams.");
     // Every remaining sentence is claim-checked and supported, so approval is possible.
-    const checks = checkDraftClaims(out.text, FACTS, out.links);
+    const checks = checkDraftClaims(out.text, FACTS, out.links, "page_section");
     expect(checks.every((c) => c.supported)).toBe(true);
     expect(canApproveDraft({ claimChecks: checks })).toBe(true);
     // The guideline went in as data, tag-proof, and the prompt says it is never a source of facts.
@@ -93,7 +94,7 @@ describe("brand voice in drafts (mocked Gemini)", () => {
     const withNull = await writeDraft({ brand, facts: FACTS, destination: "Your pricing page", voice: null, call: b.call });
     expect(a.prompts[0]).toBe(b.prompts[0]);
     expect(a.prompts[0]).not.toMatch(/brand_rules|brand's voice|Brand rules/);
-    expect(a.prompts[0]).toMatch(/- For each sentence, list the ids of the facts it is based on\.\n\nReturn JSON/);
+    expect(a.prompts[0]).toMatch(/- For each block, list the ids of the facts it is based on \(none for the heading\)\.\n\nReturn JSON/);
     expect(without).toEqual(withNull);
     expect(without.brandVoiced).toBeUndefined();
     // As before: drifting sentences stay in the draft, unlinked, and approval stays blocked.

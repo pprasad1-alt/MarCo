@@ -2,20 +2,29 @@
  * Draft claim checks (CLAUDE.md: "Every drafted claim links to a confirmed fact
  * or source; block approval otherwise").
  *
- * Every sentence in a draft is treated as a claim. A sentence is supported when:
+ * Every claim in a draft is checked (lib/draft-formats.ts claimUnits: each sentence, or a lead-in line
+ * plus its bullets as one claim; headings and fixed lines aren't claims). A claim is supported when:
  *  - it states a CONFIRMED fact (found automatically), or
  *  - the customer linked it to a confirmed fact or to an http(s) source.
+ * Every number in a claim linked to facts must appear in those facts, even when linked by hand.
  * A fact the founder added WITHOUT a source supports a sentence only once the founder
  * ticks "I confirm this myself (no public source)" for it, or links a source instead.
  * Anything else blocks approval.
  *
  * Pure functions: used by the editor (live feedback) and the server (final check).
  */
-import { claimLines, type DraftFormat } from "@/lib/draft-formats";
+import { claimUnits, type ClaimUnit, type DraftFormat } from "@/lib/draft-formats";
 import type { ClaimCheck, Fact } from "@/lib/types";
 
 /** A manual link the customer added for one sentence. */
-export type ClaimLink = { claimText: string; factId?: string | null; sourceUrl?: string | null; confirmedByYou?: boolean };
+export type ClaimLink = {
+  claimText: string;
+  factId?: string | null;
+  /** All the facts a claim is linked to (a lead-in and its bullets can rely on more than one). */
+  factIds?: string[];
+  sourceUrl?: string | null;
+  confirmedByYou?: boolean;
+};
 
 export function splitSentences(text: string): string[] {
   return text
@@ -78,27 +87,72 @@ function isHttpUrl(u: string | null | undefined): u is string {
   }
 }
 
-/** Checks every sentence of a draft against confirmed facts and manual links. */
+/** Does this piece stay within one fact? Every number from the fact and most of its words. */
+export function pieceWithinFact(piece: string, fact: Pick<Fact, "value">): boolean {
+  if (sentenceMatchesFact(piece, fact)) return true;
+  const factNums = new Set(numbersIn(fact.value));
+  if (numbersIn(piece).some((n) => !factNums.has(n))) return false;
+  const tokens = significantTokens(piece);
+  if (tokens.length === 0) return false;
+  const factTokens = new Set(significantTokens(fact.value));
+  return tokens.filter((t) => factTokens.has(t)).length / tokens.length >= 0.6;
+}
+
+/** Every number in a claim must appear in the facts it is linked to. */
+export function numbersWithinFacts(claim: string, linked: Pick<Fact, "value">[]): boolean {
+  const allowed = new Set(linked.flatMap((f) => numbersIn(f.value)));
+  return numbersIn(claim).every((n) => allowed.has(n));
+}
+
+/**
+ * The facts a lead-in and its bullets rely on, found automatically: every part (the lead-in and each
+ * bullet) must stay within one confirmed fact. A lead-in with no meaningful words of its own ("Pro adds")
+ * needs no fact. Null when any part doesn't.
+ */
+function groupFacts(unit: ClaimUnit, confirmed: Fact[]): Fact[] | null {
+  const used: Fact[] = [];
+  for (const [i, part] of unit.parts.entries()) {
+    if (i === 0 && significantTokens(part).length === 0 && numbersIn(part).length === 0) continue;
+    const fact = [...confirmed].sort((a, b) => Number(!a.sourceUrl) - Number(!b.sourceUrl)).find((f) => pieceWithinFact(part, f));
+    if (!fact) return null;
+    if (!used.includes(fact)) used.push(fact);
+  }
+  return used.length ? used : null;
+}
+
+/** Checks every claim of a draft (lib/draft-formats.ts claimUnits) against confirmed facts and manual links. */
 export function checkDraftClaims(text: string, facts: Fact[], links: ClaimLink[] = [], format?: DraftFormat): ClaimCheck[] {
   const confirmed = facts.filter((f) => f.confirmed && !f.rejected);
-  // FAQ questions, greetings, the quoted wrong text and sign-offs aren't claims (lib/draft-formats.ts).
-  return splitSentences(claimLines(text, format)).map((claimText): ClaimCheck => {
+  // FAQ questions, headings, greetings, the quoted AI words and sign-offs aren't claims (lib/draft-formats.ts).
+  return claimUnits(text, format).map((unit): ClaimCheck => {
+    const claimText = unit.text;
     const link = links.find((l) => l.claimText === claimText);
-    const fromFact = (fact: Fact): ClaimCheck => {
-      if (fact.sourceUrl) return { claimText, factId: fact.id, sourceUrl: fact.sourceUrl, supported: true };
+    const fromFacts = (linked: Fact[]): ClaimCheck => {
+      const ids = linked.map((f) => f.id);
+      const many = ids.length > 1 ? { factIds: ids } : {};
+      // Every number must come from the linked facts, even when the customer linked it by hand.
+      if (!numbersWithinFacts(claimText, linked)) return { claimText, factId: ids[0], ...many, sourceUrl: null, supported: false };
+      const unsourced = linked.some((f) => !f.sourceUrl);
+      const sourceUrl = linked.find((f) => f.sourceUrl)?.sourceUrl ?? null;
+      if (!unsourced) return { claimText, factId: ids[0], ...many, sourceUrl, supported: true };
       // Founder's own fact with no public source: only with their explicit confirmation.
       return link?.confirmedByYou
-        ? { claimText, factId: fact.id, sourceUrl: null, supported: true, confirmedByYou: true }
-        : { claimText, factId: fact.id, sourceUrl: null, supported: false, needsAcknowledgement: true };
+        ? { claimText, factId: ids[0], ...many, sourceUrl, supported: true, confirmedByYou: true }
+        : { claimText, factId: ids[0], ...many, sourceUrl, supported: false, needsAcknowledgement: true };
     };
     if (isHttpUrl(link?.sourceUrl)) return { claimText, factId: link?.factId ?? null, sourceUrl: link!.sourceUrl!, supported: true };
-    if (link?.factId) {
-      const fact = confirmed.find((f) => f.id === link.factId);
-      if (fact) return fromFact(fact);
+    const linkedIds = link?.factIds?.length ? link.factIds : link?.factId ? [link.factId] : [];
+    if (linkedIds.length) {
+      const linked = linkedIds.map((id) => confirmed.find((f) => f.id === id)).filter((f): f is Fact => Boolean(f));
+      if (linked.length === linkedIds.length) return fromFacts(linked);
+    }
+    if (unit.group) {
+      const found = groupFacts(unit, confirmed);
+      return found ? fromFacts(found) : { claimText, factId: null, sourceUrl: null, supported: false };
     }
     // Prefer a sourced fact when several match.
     const matches = confirmed.filter((f) => sentenceMatchesFact(claimText, f)).sort((a, b) => Number(!a.sourceUrl) - Number(!b.sourceUrl));
-    if (matches[0]) return fromFact(matches[0]);
+    if (matches[0]) return fromFacts([matches[0]]);
     return { claimText, factId: null, sourceUrl: null, supported: false };
   });
 }

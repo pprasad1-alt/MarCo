@@ -7,6 +7,7 @@
  * http(s) sources.
  */
 import { FORMAT_LABELS } from "@/lib/draft-formats";
+import { inlineRuns, parseDraft, sourceLineUrl } from "@/lib/draft-markup";
 import type { Draft, Fact } from "@/lib/types";
 
 export type ExportContext = { brandName: string; destination: string; facts: Fact[]; approvedAt?: string | null };
@@ -16,9 +17,54 @@ function sourceFor(check: Draft["claimChecks"][number], facts: Fact[]) {
   return { fact, url: fact?.sourceUrl ?? check.sourceUrl ?? null };
 }
 
+/** Markdown special characters escaped so they show as typed. */
+const md = (t: string) => t.replace(/([\\`*_{}\[\]()#+!|<>])/g, "\\$1");
+
+/** A draft line with "**bold**" kept and every other Markdown character escaped. */
+function mdInline(line: string): string {
+  return inlineRuns(line)
+    .map((r) => (r.bold ? `**${md(r.text)}**` : md(r.text)))
+    .join("");
+}
+
+/**
+ * The draft itself as Markdown: "## " headings, paragraphs, "- " bullets and **bold** kept, everything
+ * else escaped (placeholders like [Your name] keep their brackets, escaped so they never become links).
+ */
+export function draftBodyMarkdown(text: string): string {
+  return parseDraft(text)
+    .map((b) =>
+      b.type === "heading"
+        ? `## ${mdInline(b.text)}`
+        : b.type === "bullets"
+          ? b.items.map((i) => `- ${mdInline(i)}`).join("\n")
+          : b.lines.map((l) => (sourceLineUrl(l) ? l.trim() : mdInline(l))).join("  \n"),
+    )
+    .join("\n\n");
+}
+
+/** The draft itself as safe HTML: only h2, p, ul/li, strong and br (plus the link on a "Source:" line). */
+export function draftBodyHtml(text: string, indent = "    "): string {
+  const inline = (line: string) =>
+    inlineRuns(line)
+      .map((r) => (r.bold ? `<strong>${escapeHtml(r.text)}</strong>` : escapeHtml(r.text)))
+      .join("");
+  const lineHtml = (l: string) => {
+    const url = sourceLineUrl(l);
+    return url ? `Source: <a href="${escapeHtml(url)}" rel="noopener noreferrer nofollow">${escapeHtml(url)}</a>` : inline(l);
+  };
+  return parseDraft(text)
+    .map((b) =>
+      b.type === "heading"
+        ? `${indent}<h2>${inline(b.text)}</h2>`
+        : b.type === "bullets"
+          ? `${indent}<ul>\n${b.items.map((i) => `${indent}  <li>${inline(i)}</li>`).join("\n")}\n${indent}</ul>`
+          : `${indent}<p>${b.lines.map(lineHtml).join("<br>\n" + indent + "   ")}</p>`,
+    )
+    .join("\n");
+}
+
 export function draftToMarkdown(d: Draft, ctx: ExportContext): string {
-  // Markdown special characters in the draft are escaped so they show as typed.
-  const md = (t: string) => t.replace(/([\\`*_{}\[\]()#+!|<>])/g, "\\$1");
   return [
     `# Correction draft for ${md(ctx.brandName)}`,
     "",
@@ -26,8 +72,13 @@ export function draftToMarkdown(d: Draft, ctx: ExportContext): string {
     `Format: ${FORMAT_LABELS[d.format ?? "page_section"]}`,
     `Revision ${d.revisionNumber}`,
     "",
-    ...d.text.split(/\n+/).map(md).flatMap((p) => [p, ""]),
-    "## Where each sentence comes from",
+    "---",
+    "",
+    draftBodyMarkdown(d.text),
+    "",
+    "---",
+    "",
+    "## Where each claim comes from",
     "",
     ...d.claimChecks.map((c) => {
       const { fact, url } = sourceFor(c, ctx.facts);
@@ -59,11 +110,7 @@ function safeUrl(u: string | null): string | null {
 }
 
 export function draftToHtml(d: Draft, ctx: ExportContext): string {
-  const paragraphs = d.text
-    .split(/\n+/)
-    .filter((p) => p.trim())
-    .map((p) => `    <p>${escapeHtml(p)}</p>`)
-    .join("\n");
+  const paragraphs = draftBodyHtml(d.text);
   const sources = d.claimChecks
     .map((c) => {
       const { fact, url } = sourceFor(c, ctx.facts);
@@ -87,7 +134,7 @@ ${paragraphs}
   <hr>
   <aside>
     <p>Destination: ${escapeHtml(ctx.destination)} · ${FORMAT_LABELS[d.format ?? "page_section"]} · Revision ${d.revisionNumber}</p>
-    <p>Where each sentence comes from:</p>
+    <p>Where each claim comes from:</p>
     <ul>
 ${sources}
     </ul>

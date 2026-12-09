@@ -13,6 +13,7 @@
  */
 import { citedListings, onSitePage, ownHosts, type CitedListing } from "@/lib/visibility-fix";
 import { checkDraftClaims, factSentence } from "@/lib/drafts";
+import { templateFormatDraft } from "@/lib/draft-templates";
 import { liveContentCheck } from "@/lib/live";
 import { type ModeInfo } from "@/lib/mode";
 import { MOCK_FIXTURE } from "@/lib/mock";
@@ -118,8 +119,9 @@ function uniqueRuns(occurrences: Occurrence[]): AuditRun[] {
   return [...new Map(occurrences.map((o) => [o.run.id, o.run])).values()];
 }
 
-function buildDraftText(brand: Brand, facts: Fact[]): string {
-  return facts.map((f) => factSentence(brand.name, f)).join(" ");
+/** The first draft: a page section built by fixed rules (heading, sentences, bullets), with its claim links. */
+function buildDraft(brand: Brand, facts: Fact[], kind: FindingKind) {
+  return templateFormatDraft("page_section", { brandName: brand.name, category: brand.category, facts, kind });
 }
 
 const FOCUS_RELEVANCE_FOR_ACCURATE: Record<FocusArea, 1 | 2 | 3> = {
@@ -353,13 +355,13 @@ export async function diagnose({ auditId, brand, facts: allFacts, runs, claims, 
     });
 
     if (outcome === "correction") {
-      const text = buildDraftText(brand, draftFacts);
+      const { text, links } = buildDraft(brand, draftFacts, g.kind);
       drafts.push({
         id: `${actionId}-d1`,
         actionId,
         revisionNumber: 1,
         text,
-        claimChecks: checkDraftClaims(text, facts),
+        claimChecks: checkDraftClaims(text, facts, links, "page_section"),
         approvedAt: null,
         exportedAt: null,
         publishedAt: null,

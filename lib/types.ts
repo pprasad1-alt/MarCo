@@ -544,6 +544,8 @@ export type Action = z.infer<typeof Action>;
 export const ClaimCheck = z.object({
   claimText: z.string().min(1),
   factId: Id.nullable(),
+  /** Every fact the claim relies on, when more than one (a lead-in and its bullets). factId is the first. */
+  factIds: z.array(Id).optional(),
   sourceUrl: HttpUrl.nullable(),
   supported: z.boolean(),
   /** Based on a fact the founder added without a source: needs their explicit confirmation. */

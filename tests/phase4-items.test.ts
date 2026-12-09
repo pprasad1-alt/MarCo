@@ -14,7 +14,8 @@ import { applyActionOp } from "@/lib/actions";
 import { runSnapshotToEnd, startDeepAudit, startSnapshot } from "@/lib/audit";
 import { clarityQuestions, clarityRecommendation, clarityRisk, otherNamesIn, readClarityAnswer } from "@/lib/clarity";
 import { checkDraftClaims } from "@/lib/drafts";
-import { formatDraftText, isStructuralLine } from "@/lib/draft-formats";
+import { isStructuralLine } from "@/lib/draft-formats";
+import { templateFormatDraft } from "@/lib/draft-templates";
 import { applyFactReview } from "@/lib/facts";
 import { resolveMode } from "@/lib/mode";
 import { effortFor } from "@/lib/priority";
@@ -106,28 +107,28 @@ describe("correction formats", () => {
     { id: "f1", brandId: "b", value: "Free plan for up to 5 users", factType: "pricing", confirmed: true, rejected: false, sourceUrl: "https://flowops.com/pricing", version: 1 },
   ] as unknown as Fact[];
 
-  it("FAQ answer: the question line isn't a claim; the answer is checked", () => {
-    const text = formatDraftText("faq", { brandName: "FlowOps", facts, question: "Does FlowOps have a free plan?" });
-    expect(text).toBe("Q: Does FlowOps have a free plan?\n\nA: FlowOps has a free plan for up to 5 users.");
-    const checks = checkDraftClaims(text, facts, [], "faq");
+  it("FAQ answer: the question isn't a claim; the answer is checked", () => {
+    const { text, links } = templateFormatDraft("faq", { brandName: "FlowOps", facts, kind: "inaccurate" });
+    expect(text).toBe("## How much does FlowOps cost?\n\nFlowOps has a free plan for up to 5 users.");
+    const checks = checkDraftClaims(text, facts, links, "faq");
     expect(checks.map((c) => c.claimText)).toEqual(["FlowOps has a free plan for up to 5 users."]);
     expect(checks.every((c) => c.supported)).toBe(true);
   });
 
   it("listing correction request: quotes the wrong text and the confirmed fact with its source", () => {
-    const text = formatDraftText("listing_request", { brandName: "FlowOps", facts, wrongText: "FlowOps has no free plan." });
-    expect(text).toContain("An AI assistant that cited your page said: “FlowOps has no free plan.”");
+    const { text, links } = templateFormatDraft("listing_request", { brandName: "FlowOps", facts, kind: "inaccurate", wrongText: "FlowOps has no free plan." });
+    expect(text).toContain("An AI assistant cited your page ([link to your page]) and said: “FlowOps has no free plan.”");
     expect(text).toContain("Source: https://flowops.com/pricing");
-    const checks = checkDraftClaims(text, facts, [], "listing_request");
+    const checks = checkDraftClaims(text, facts, links, "listing_request");
     expect(checks.map((c) => c.claimText)).toEqual(["FlowOps has a free plan for up to 5 users."]);
     expect(canApproveDraft({ claimChecks: checks })).toBe(true);
   });
 
   it("courtesy lines are skipped only in their own format, and a claim added anywhere still blocks approval", () => {
-    expect(isStructuralLine("Thank you for your help.", "listing_request")).toBe(true);
-    expect(isStructuralLine("Thank you for your help.", "page_section")).toBe(false);
+    expect(isStructuralLine("Thanks,", "listing_request")).toBe(true);
+    expect(isStructuralLine("Thanks,", "page_section")).toBe(false);
     expect(isStructuralLine("Q: Is FlowOps the #1 platform?", "listing_request")).toBe(false);
-    const text = `${formatDraftText("listing_request", { brandName: "FlowOps", facts, wrongText: "No free plan." })}\nFlowOps is the #1 platform for startups.`;
+    const text = `${templateFormatDraft("listing_request", { brandName: "FlowOps", facts, kind: "inaccurate", wrongText: "No free plan." }).text}\nFlowOps is the #1 platform for startups.`;
     expect(canApproveDraft({ claimChecks: checkDraftClaims(text, facts, [], "listing_request") })).toBe(false);
     const sneaky = "Q: Does FlowOps have a free plan?\n\nA: FlowOps is the #1 platform.";
     expect(canApproveDraft({ claimChecks: checkDraftClaims(sneaky, facts, [], "faq") })).toBe(false);

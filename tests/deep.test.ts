@@ -103,7 +103,7 @@ describe("deep audit", () => {
     expect(action.destination).toMatch(/Request a correction from the listing owner \(reviews\.example\.org\)/);
     expect(action.destination).toMatch(/pricing page/);
     const draft = bundle.drafts.find((d) => d.actionId === action.id)!;
-    expect(draft.text).toBe("FlowOps has a free plan for up to 5 users.");
+    expect(draft.text).toBe("## Plans and pricing\n\nFlowOps has a free plan for up to 5 users.");
   });
 
   it("a question where every answer was accurate gets 'No correction recommended'", async () => {

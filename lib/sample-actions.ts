@@ -13,7 +13,8 @@ import scan from "@/fixtures/samples/tally-scan-answers.json";
 import { groupChecksByFact } from "@/lib/claim-groups";
 import type { PlainPoint } from "@/lib/plain-finding";
 import { checkDraftClaims, type ClaimLink } from "@/lib/drafts";
-import { DRAFT_FORMATS, type DraftFormat } from "@/lib/draft-formats";
+import { claimUnits, DRAFT_FORMATS, type DraftFormat } from "@/lib/draft-formats";
+import { draftBodyMarkdown } from "@/lib/export";
 import { contentCheckLabel, factSourceLabel, factWithSource } from "@/lib/findings";
 import { effortFor, type Effort } from "@/lib/priority";
 import type { Finding } from "@/lib/results";
@@ -95,79 +96,112 @@ export function scanAiClaim(): { quote: string; question: string } | null {
 }
 
 /**
- * Hand-written drafts: each format's text, and the fact each claim sentence is linked to.
- * Lines that aren't claims (the FAQ question, greeting, quoted AI words, "Source:" lines and
- * sign-off) are skipped by the claim checks (lib/draft-formats.ts).
+ * Hand-written drafts: each format's text, and the facts each claim relies on, in the order the claims
+ * appear (lib/draft-formats.ts claimUnits: a lead-in and its bullets are one claim; a short FAQ opener
+ * goes with the next sentence). Headings, the FAQ question, Subject, greeting, "I'm [Your name] from
+ * Tally.", the line quoting the AI, "Source:" lines, the ask and sign-off aren't claims.
  */
-type WrittenDraft = { text: string; links: Record<string, string> };
+type WrittenDraft = { text: string; claims: string[][] };
 
 function draftsFrom(facts: Fact[], written: Record<DraftFormat, WrittenDraft>): SampleDraft[] {
   return DRAFT_FORMATS.map((format) => {
-    const { text, links } = written[format];
-    const claimLinks: ClaimLink[] = Object.entries(links).map(([claimText, factId]) => ({ claimText, factId }));
+    const { text, claims } = written[format];
+    const units = claimUnits(text, format);
+    if (units.length !== claims.length) throw new Error(`Sample ${format} draft has ${units.length} claims, expected ${claims.length}.`);
+    const claimLinks: ClaimLink[] = units.map((u, i) => ({ claimText: u.text, factId: claims[i][0], ...(claims[i].length > 1 ? { factIds: claims[i] } : {}) }));
     return { format, text, checks: checkDraftClaims(text, facts, claimLinks, format) };
   });
 }
 
+const signOff = (brand: string) => ["Thanks,", "[Your name]", `[Role], ${brand}`].join("\n");
+
 function tallyAiDrafts(brand: string, f7: Fact): SampleDraft[] {
-  const s1 = "Tally AI lets you generate, edit and fix forms in plain language, free.";
-  // Page section: three short sentences, no repetition, each linked to the Tally AI fact.
-  const p1 = "Tally AI is free.";
-  const p2 = "Describe the form you want in plain language, and Tally AI generates it.";
-  const p3 = "You can also ask it to edit or fix an existing form.";
-  const faq = "Tally AI lets you generate, edit and fix forms in plain language, and it's free.";
   return draftsFrom([f7], {
-    page_section: { text: `${p1} ${p2} ${p3}`, links: { [p1]: f7.id, [p2]: f7.id, [p3]: f7.id } },
-    faq: { text: `Q: Does ${brand} offer AI form generation?\n\nA: ${faq}`, links: { [faq]: f7.id } },
+    page_section: {
+      text: [
+        "## Tally AI",
+        "",
+        "Describe the form you want in plain language, and Tally AI builds it. You can also ask it to edit or fix an existing form. Tally AI is free.",
+      ].join("\n"),
+      claims: [[f7.id], [f7.id], [f7.id]],
+    },
+    faq: {
+      text: [`## Does ${brand} have AI form generation?`, "", "Yes. Tally AI generates, edits and fixes forms from plain-language instructions, and it's free."].join("\n"),
+      claims: [[f7.id]],
+    },
     listing_request: {
       text: [
-        "Hello,",
+        `Subject: Adding Tally AI to your page about ${brand}`,
         "",
-        `I'm writing on behalf of ${brand} about your page that mentions tools like ours.`,
-        "Your page doesn't mention Tally AI yet.",
+        "Hi [Name],",
         "",
-        s1,
+        `I'm [Your name] from ${brand}. Your page about form builders ([link to your page]) is cited by AI assistants, which didn't mention Tally AI when describing ${brand}.`,
+        "",
+        "- Tally AI generates, edits and fixes forms from plain-language instructions.",
+        "- It's free.",
+        "",
         `Source: ${f7.sourceUrl}`,
         "",
-        "Could you please consider adding it?",
-        "Thank you for your help.",
-        `The ${brand} team`,
+        "Could you consider adding it?",
+        "",
+        signOff(brand),
       ].join("\n"),
-      links: { [s1]: f7.id },
+      claims: [[f7.id], [f7.id]],
     },
   });
 }
 
 function planDrafts(brand: string, f3: Fact, f4: Fact, f5: Fact, wrong: string): SampleDraft[] {
-  const pro = `${brand} Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.`;
-  const business = `${brand} Business adds submission data retention controls, respondent email verification and 90-day version history.`;
-  const price = "Business costs $89/month, or $890/year.";
-  const proFaq = "Pro adds workspaces and folders, custom email domains, custom domains, branding removal and unlimited team members.";
-  const businessFaq = "Business adds submission data retention controls, respondent email verification and 90-day version history.";
-  const partOfPro = `Workspaces and custom email domains are part of ${brand} Pro.`;
+  const sources = [...new Set([f3.sourceUrl, f4.sourceUrl, f5.sourceUrl].filter(Boolean))];
   return draftsFrom([f3, f4, f5], {
-    page_section: { text: `${pro} ${business} ${price}`, links: { [pro]: f4.id, [business]: f5.id, [price]: f3.id } },
+    page_section: {
+      text: [
+        "## What each paid plan adds",
+        "",
+        "Pro adds:",
+        "",
+        "- Workspaces and folders",
+        "- Custom email domains",
+        "- Custom domains",
+        "- Branding removal",
+        "- Unlimited team members",
+        "",
+        "Business costs $89/month, or $890/year, and adds:",
+        "",
+        "- Submission data retention controls",
+        "- Respondent email verification",
+        "- 90-day version history",
+      ].join("\n"),
+      claims: [[f4.id], [f3.id, f5.id]],
+    },
     faq: {
-      text: `Q: What does each paid ${brand} plan add?\n\nA: ${proFaq} ${businessFaq} ${price}`,
-      links: { [proFaq]: f4.id, [businessFaq]: f5.id, [price]: f3.id },
+      text: [
+        `## Are workspaces and custom email domains in ${brand} Pro or Business?`,
+        "",
+        "They're in Pro. Pro also adds custom domains, branding removal and unlimited team members. Business costs $89/month, or $890/year, and adds data retention controls, respondent email verification and 90-day version history.",
+      ].join("\n"),
+      claims: [[f4.id], [f3.id, f5.id]],
     },
     listing_request: {
       text: [
-        "Hello,",
+        `Subject: A correction about ${brand}'s plans`,
         "",
-        `I'm writing on behalf of ${brand} about your page that mentions us.`,
-        `An AI assistant that cited your page said: “${wrong}”`,
+        "Hi [Name],",
         "",
-        partOfPro,
-        business,
-        price,
-        ...[...new Set([f3.sourceUrl, f4.sourceUrl, f5.sourceUrl])].map((u) => `Source: ${u}`),
+        `I'm [Your name] from ${brand}. An AI assistant cited your page ([link to your page]) and said: “${wrong}”`,
         "",
-        "Could you please update your page so it matches?",
-        "Thank you for your help.",
-        `The ${brand} team`,
+        `Here's what ${brand}'s plans include today:`,
+        "",
+        `- Workspaces and custom email domains are part of ${brand} Pro.`,
+        `- ${brand} Business costs $89/month, or $890/year, and adds submission data retention controls, respondent email verification and 90-day version history.`,
+        "",
+        ...sources.map((u) => `Source: ${u}`),
+        "",
+        "Could you update your page to match?",
+        "",
+        signOff(brand),
       ].join("\n"),
-      links: { [partOfPro]: f4.id, [business]: f5.id, [price]: f3.id },
+      claims: [[f4.id], [f3.id, f5.id]],
     },
   });
 }
@@ -455,7 +489,9 @@ export function sampleActionsMarkdown(brandName: string, cards: SampleActionCard
       "",
     );
     for (const d of c.drafts ?? []) {
-      lines.push(`### Draft: ${FORMAT_TEXT[d.format]}`, "", md(SAMPLE_DRAFT_LABEL), "", ...d.text.split(/\n+/).map(md).flatMap((p) => [p, ""]), "Where each sentence comes from:", "");
+      // The draft's own "## " heading sits under this "### Draft" heading, so it becomes "#### ".
+      const body = draftBodyMarkdown(d.text).replace(/^## /gm, "#### ");
+      lines.push(`### Draft: ${FORMAT_TEXT[d.format]}`, "", md(SAMPLE_DRAFT_LABEL), "", body, "", "Where each claim comes from:", "");
       for (const g of groupChecksByFact(d.checks)) {
         const f = c.facts.find((x) => x.id === g.factId);
         lines.push(`- ${f ? md(factWithSource(f)) : "Not linked to a fact"}`, ...g.claims.map((t) => `  - “${md(t)}”`));

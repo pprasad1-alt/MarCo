@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, Copy, Download, Link2, Loader2, Send } from "lucide-react";
 import { LocalDate } from "@/components/marco/local-date";
+import { DraftView } from "@/components/marco/draft-view";
 import { StatusPill } from "@/components/marco/status-pill";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +35,13 @@ type Props = {
 function linksFrom(draft: Draft): ClaimLink[] {
   return draft.claimChecks
     .filter((c) => c.factId || c.sourceUrl)
-    .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl, ...(c.confirmedByYou ? { confirmedByYou: true } : {}) }));
+    .map((c) => ({
+      claimText: c.claimText,
+      factId: c.factId,
+      ...(c.factIds?.length ? { factIds: c.factIds } : {}),
+      sourceUrl: c.sourceUrl,
+      ...(c.confirmedByYou ? { confirmedByYou: true } : {}),
+    }));
 }
 
 /** Link one unsupported sentence to a confirmed fact or a source URL. */
@@ -128,7 +135,13 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
               text: text.trim(),
               links: checks
                 .filter((c) => c.supported)
-                .map((c) => ({ claimText: c.claimText, factId: c.factId, sourceUrl: c.sourceUrl, ...(c.confirmedByYou ? { confirmedByYou: true } : {}) })),
+                .map((c) => ({
+                  claimText: c.claimText,
+                  factId: c.factId,
+                  ...(c.factIds?.length ? { factIds: c.factIds } : {}),
+                  sourceUrl: c.sourceUrl,
+                  ...(c.confirmedByYou ? { confirmedByYou: true } : {}),
+                })),
             }
           : { op },
       ),
@@ -206,19 +219,23 @@ export function DraftEditor({ actionId, initialAction, initialDraft, facts, bran
             id="draft-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={8}
+            rows={12}
             maxLength={5000}
             disabled={published}
             className="text-base"
           />
           <p className="text-sm text-slate-500">
-            Plain text. Every sentence must link to a confirmed fact or a source before you can approve it.
+            Use “## ” for a heading, “- ” for bullets and **bold**. Every claim must link to a confirmed fact or a source before you can approve it.
           </p>
+          <div className="space-y-1 pt-3">
+            <h3 className="text-sm font-medium text-slate-700">Preview</h3>
+            <DraftView text={text} format={draft.format} checks={checks} className="bg-white" />
+          </div>
         </div>
 
         <div className="space-y-2 lg:rounded-xl lg:border lg:bg-slate-50 lg:p-4">
           <h3 className="text-sm font-medium text-slate-700">
-            Claim checks: {checks.length - unsupported} of {checks.length} sentences linked
+            Claim checks: {checks.length - unsupported} of {checks.length} claims linked
           </h3>
           <ul className="space-y-2">
             {checks.map((c, i) => {

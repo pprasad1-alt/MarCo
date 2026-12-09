@@ -69,7 +69,10 @@ export default async function DraftPage(props: PageProps<"/action/[id]/draft">) 
         <AuditModeNote mode={bundle.audit.mode ?? (isMock ? "MOCK" : undefined)} brandName={bundle.brand!.name} />
         {bundle.audit.savedAsBackupAt && <BackupLabel ranAt={bundle.audit.createdAt} />}
       </PageBand>
+      {/* Keyed by revision: Next keeps an earlier visit to this page alive, and a new revision (another
+          format) must start the editor fresh rather than keep the old text. */}
       <DraftEditor
+        key={latestDraft.id}
         actionId={action.id}
         initialAction={action}
         initialDraft={latestDraft}
